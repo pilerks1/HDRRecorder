@@ -17,7 +17,7 @@ object CameraSliderScales {
 
     fun formatZoomFactor(ratio: Float): String = ratio.toDouble().trimmedDecimal(2) + "x"
 
-    fun zoom(state: CameraZoomState = CameraZoomState()): SliderScale<Float> = logarithmicScale(
+    fun zoom(state: CameraZoomState): SliderScale<Float> = logarithmicScale(
         lower = state.minRatio.toDouble(),
         upper = state.maxRatio.toDouble(),
         reference = 1.0,
@@ -125,7 +125,7 @@ object CameraSliderScales {
      * denominator cannot reach here because an unusable step disables the EV slider.
      */
     private fun formatEv(index: Int, stepNumerator: Int, stepDenominator: Int): String {
-        val denominator = stepDenominator.coerceAtLeast(1)
+        val denominator = stepDenominator
         val ev = index.toDouble() * stepNumerator / denominator
         val formatted = String.format(Locale.US, "%.${evDecimalPlaces(stepNumerator, denominator)}f", abs(ev))
         return when {

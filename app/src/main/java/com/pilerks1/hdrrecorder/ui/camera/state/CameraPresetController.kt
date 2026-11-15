@@ -7,6 +7,7 @@ import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.presets.CameraPreset
 import com.pilerks1.hdrrecorder.data.presets.PresetManager
+import com.pilerks1.hdrrecorder.data.presets.PresetRecordingControls
 import com.pilerks1.hdrrecorder.data.presets.PresetSettings
 import com.pilerks1.hdrrecorder.data.presets.presetNameError
 import com.pilerks1.hdrrecorder.data.storage.AppPreferences
@@ -32,7 +33,6 @@ internal class CameraPresetController(
     private val cameraRuntime: CameraRuntime,
     private val reporter: ErrorReporter,
     private val isRecordingBusy: () -> Boolean,
-    private val requestRebind: () -> Unit,
     private val bindImmediately: () -> Unit,
     private val cancelExposureTransition: () -> Unit,
     private val normalizeManualControls: () -> Unit
@@ -45,7 +45,7 @@ internal class CameraPresetController(
             CameraUiEvent.RetryPresets -> if (!uiState.value.arePresetsInitialized) initializePresets()
             is CameraUiEvent.AddPreset -> runPresetOperation {
                 val name = event.name.trim()
-                presetNameError(name, presetDocuments.map { it.name })?.let { throw IllegalArgumentException(it) }
+                presetNameError(name, presetDocuments.map { it.name })?.let { throw IllegalArgumentException("Invalid preset name") }
                 val preset = uiState.value.toPreset(PresetManager.newId(), name)
                 presetManager.save(preset, create = true)
                 refreshPresets()
@@ -59,11 +59,11 @@ internal class CameraPresetController(
                 selectSavedPreset(preset)
             }
             is CameraUiEvent.LoadPreset -> runPresetOperation {
-                val id = presetDocuments.first { it.name == event.name }.id
+                val id = presetDocuments.firstOrNull { it.name == event.name }?.id ?: return@runPresetOperation
                 val preset = presetManager.read(id)
                 applyPreset(preset)
                 selectSavedPreset(preset)
-                requestRebind()
+                bindImmediately()
             }
             is CameraUiEvent.DeletePreset -> runPresetOperation {
                 val id = presetDocuments.first { it.name == event.name }.id
@@ -112,9 +112,7 @@ internal class CameraPresetController(
     fun initializePresets() {
         runPresetOperation {
             refreshPresets()
-            if (presetDocuments.isEmpty()) createDefaultPreset()
-            val preset = presetDocuments.firstOrNull { it.id == preferencesManager.selectedPresetId }
-                ?: presetDocuments.first()
+            val preset = createDefaultPreset()
             applyPreset(preset)
             selectSavedPreset(preset)
             uiState.update { it.copy(arePresetsInitialized = true) }
@@ -133,8 +131,10 @@ internal class CameraPresetController(
     }
 
     private suspend fun createDefaultPreset(): CameraPreset {
-        val preset = CameraPreset(PresetManager.newId(), "Default", PresetSettings())
-        presetManager.save(preset, create = true)
+        val existing = presetDocuments.firstOrNull { it.name == "Default" }
+        val preset = CameraPreset(existing?.id ?: PresetManager.newId(), "Default", PresetSettings(),
+            recording = PresetRecordingControls())
+        presetManager.save(preset, create = existing == null)
         refreshPresets()
         return preset
     }
@@ -144,18 +144,9 @@ internal class CameraPresetController(
         val reset = presetDocuments.isEmpty()
         val preset = if (reset) createDefaultPreset() else
             presetDocuments.firstOrNull { it.name == "Default" } ?: presetDocuments.first()
-        if (reset) {
-            uiState.update { it.copy(
-                selectedFps = 30,
-                selectedResolution = Resolution.FHD,
-                selectedAspectRatio = RecordingAspectRatio.FOUR_THREE,
-                manualControlsState = ManualControlsState(),
-                zoomState = it.zoomState.copy(ratio = 1f)
-            ) }
-        }
         applyPreset(preset)
         selectSavedPreset(preset)
-        requestRebind()
+        bindImmediately()
     }
 
     private suspend fun applyPreset(preset: CameraPreset) {

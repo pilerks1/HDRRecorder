@@ -133,12 +133,12 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
         rows = listOf(
             StatRowModel(
                 "FREE",
-                snapshot.storageRemainingFormatted,
+                snapshot.storageAvailableBytes?.let(::formatDataSize) ?: "N/A",
                 dataSizeCeilingValues
             ),
             StatRowModel(
                 "TIME",
-                snapshot.storageRemainingTime,
+                snapshot.storageRemainingSeconds?.let(::formatRemainingTime) ?: "N/A",
                 timeCeilingValues
             ),
             StatRowModel(
@@ -174,7 +174,7 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
             ),
             StatRowModel(
                 "NET",
-                "%.1f W".format(snapshot.netPowerWatts),
+                "%.1f W".format(java.util.Locale.US, snapshot.netPowerWatts),
                 powerCeilingValues
             )
         )
@@ -219,6 +219,7 @@ private fun getThermalColorByStatus(status: ThermalStatus): Color = when (status
 }
 
 private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (forecast) {
+    ThermalForecast.Unavailable -> Color.Gray
     is ThermalForecast.Status -> getThermalColorByStatus(forecast.status)
     is ThermalForecast.Headroom -> when {
         forecast.value >= 1.0f -> Color.Red
@@ -229,6 +230,13 @@ private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (fo
 }
 
 private fun ThermalForecast.toDisplayText(): String = when (this) {
+    ThermalForecast.Unavailable -> "N/A"
     is ThermalForecast.Status -> status.toStatsLabel()
-    is ThermalForecast.Headroom -> "%.2f".format(value)
+    is ThermalForecast.Headroom -> "%.2f".format(java.util.Locale.US, value)
+}
+
+private fun formatRemainingTime(seconds: Long): String = when {
+    seconds <= 0L -> "0 Min"
+    seconds < 3_600L -> "${kotlin.math.round(seconds / 60.0).toInt()} Min"
+    else -> "${kotlin.math.round(seconds / 3_600.0).toInt()} Hr"
 }

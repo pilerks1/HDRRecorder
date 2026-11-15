@@ -1,8 +1,8 @@
 package com.pilerks1.hdrrecorder.ui.camera.state
 
 import androidx.core.net.toUri
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Control
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
@@ -57,7 +57,7 @@ internal class CameraSettingsController(
                 updateSettings(requiresHardRebind = true) { it.copy(audioBitrate = event.bitrate) }
             }
             is CameraUiEvent.SetGammaSettings -> if (uiState.value.encoding.supportsGammaCurveSelection &&
-                event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty()) {
+                (event.settings.mode == com.pilerks1.hdrrecorder.camera.model.GammaMode.AUTO || event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty())) {
                 updateSettings(requiresHardRebind = false) { state ->
                     state.copy(gammaSettings = event.settings)
                 }
@@ -94,7 +94,7 @@ internal class CameraSettingsController(
                 )
             }
 
-            is CameraUiEvent.SetWaitToLockAe -> updateSettings {
+            is CameraUiEvent.SetWaitToLockAe -> updatePresentation {
                 it.copy(isWaitToLockAeEnabled = event.enabled)
             }
 
@@ -112,7 +112,7 @@ internal class CameraSettingsController(
             }
 
             // Display headroom
-            is CameraUiEvent.SetForceDisplaySdr -> updateSettings(requiresHardRebind = false) {
+            is CameraUiEvent.SetForceDisplaySdr -> updatePresentation {
                 it.copy(isForceDisplaySdrEnabled = event.enabled)
             }
 
@@ -145,13 +145,18 @@ internal class CameraSettingsController(
         uiState.update { update(it).normalizeLowLightBoost() }
         if (!cameraRuntime.usesCameraHardware) return
 
-        if (wasBoostSelected && !uiState.value.manualControlsState.isLowLightBoostEnabled) applyCameraControls()
+        val boostWithdrawn = wasBoostSelected && !uiState.value.manualControlsState.isLowLightBoostEnabled
+        if (boostWithdrawn && (requiresHardRebind || uiState.value.isSettingsSheetVisible)) applyCameraControls()
         when {
             requiresHardRebind -> binding.requestRebind()
             // Defer changes while in settings UI
             uiState.value.isSettingsSheetVisible -> binding.deferSoftRebind()
             else -> applyCameraControls()
         }
+    }
+
+    private fun updatePresentation(update: (CameraUiState) -> CameraUiState) {
+        if (!isRecordingBusy()) uiState.update(update)
     }
 
     private fun updateCamera2Settings(update: (Camera2Settings) -> Camera2Settings) {

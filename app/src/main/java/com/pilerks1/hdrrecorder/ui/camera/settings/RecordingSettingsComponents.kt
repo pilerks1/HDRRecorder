@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -25,15 +27,14 @@ fun <T> RecordingChoiceRow(
     choices: List<Pair<T, String>>,
     onSelect: (T) -> Unit,
     isCompatible: (T) -> Boolean = { true },
-    enabled: Boolean = true,
-    textMaxWidth: Dp = SettingsDimensions.dropdownMaxWidth
+    enabled: Boolean = true
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), fontSize = UiTextStyles.Settings.rowTitleSize,
             color = if (enabled) Color.White else Color.Gray)
         SettingsChoiceDropdown(value, choices, onSelect, enabled = enabled,
-            isCompatible = isCompatible, textMaxWidth = textMaxWidth)
+            isCompatible = isCompatible)
     }
 }
 
@@ -52,7 +53,7 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(label, fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
-            Text("Target; CameraX may adjust", fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = Color.Gray)
+            Text(stringResource(R.string.ui_target_camerax_may_adjust), fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = Color.Gray)
         }
         OutlinedTextField(
             value = value,
@@ -60,7 +61,7 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
                 if (input.all { it.isDigit() } &&
                     (if (audio) Bitrate.isValidAudio(input) else Bitrate.isValid(input))) onChange(input)
             },
-            placeholder = { Text("Auto", color = Color.Gray) },
+            placeholder = { Text(stringResource(R.string.ui_auto), color = Color.Gray) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             textStyle = LocalTextStyle.current.copy(color = Color.White, textAlign = TextAlign.End),
@@ -74,7 +75,7 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
 @Composable
 fun AudioSettingsSection(codec: String?, codecs: List<String>, onCodecChange: (String?) -> Unit,
     bitrate: String, onBitrateChange: (String) -> Unit) {
-    SectionTitle("Audio")
-    CodecRow("Audio Codec", codec, codecs, onCodecChange)
-    RecordingBitrateRow("Bitrate (kbps)", bitrate, onBitrateChange, audio = true)
+    SectionTitle(stringResource(R.string.ui_audio))
+    CodecRow(stringResource(R.string.ui_audio_codec), codec, codecs, onCodecChange)
+    RecordingBitrateRow(stringResource(R.string.ui_bitrate_kbps), bitrate, onBitrateChange, audio = true)
 }

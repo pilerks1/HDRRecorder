@@ -6,7 +6,8 @@ import android.hardware.camera2.CaptureRequest
 import android.os.Build
 import android.util.Range
 import androidx.compose.foundation.layout.width
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.modeName
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCapabilitiesReader
 import com.pilerks1.hdrrecorder.camera.camera2.CameraMetadata
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
@@ -32,13 +33,13 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
                 C.LENS_FACING_BACK -> "Back"; C.LENS_FACING_FRONT -> "Front"; else -> "External"
             } } ?: S.NOT_REPORTED.label),
             listOf("Physical IDs", metadata.physicalCameraIds.sorted().joinToString().ifEmpty { "—" }),
-            listOf("Capabilities", modeNames("REQUEST_AVAILABLE_CAPABILITIES_", read(C.REQUEST_AVAILABLE_CAPABILITIES))),
+            listOf("Capabilities", modeNames(read(C.REQUEST_AVAILABLE_CAPABILITIES)) { value -> capabilityNames.getOrNull(value) ?: value.toString() }),
             listOf("Sensor size", read(C.SENSOR_INFO_PHYSICAL_SIZE)?.let { "${it.width} × ${it.height} mm" } ?: S.NOT_REPORTED.label),
             listOf("Pixel dimensions", read(C.SENSOR_INFO_PIXEL_ARRAY_SIZE)?.let { "${it.width} × ${it.height}" } ?: S.NOT_REPORTED.label),
             listOf("Active array", read(C.SENSOR_INFO_ACTIVE_ARRAY_SIZE)?.let { "${it.width()} × ${it.height()} · ${it.left}, ${it.top}" } ?: S.NOT_REPORTED.label),
             listOf("Focal lengths", read(C.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)?.joinToString { "$it mm" } ?: S.NOT_REPORTED.label),
             listOf("Apertures", read(C.LENS_INFO_AVAILABLE_APERTURES)?.joinToString { "f/$it" } ?: S.NOT_REPORTED.label),
-            listOf("Optical stabilization", modeNames("LENS_OPTICAL_STABILIZATION_MODE_", read(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)))
+            listOf("Optical stabilization", modeNames(read(C.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION)) { if (it == 0) "Off" else if (it == 1) "On" else it.toString() })
         )
         val aeModes = read(C.CONTROL_AE_AVAILABLE_MODES)
         val manualKeys = CaptureRequest.SENSOR_SENSITIVITY in requestKeys &&
@@ -70,14 +71,13 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
                 (if (it > 0f) " · ∞…${decimal(1.0 / it)} m" else "") } ?: S.NOT_REPORTED.label),
             listOf("Manual AE FPS", caps.fpsRanges.joinToString { "[${it.lower}, ${it.upper}]" }.ifEmpty { S.NOT_REPORTED.label }),
             listOf("Frame duration", caps.maxFrameDurationNanos?.let(::formatShutterNanos) ?: S.NOT_REPORTED.label),
-            listOf("CCT", range(caps.cctTemperatureRange, "K")),
-            listOf("Tint", S.NOT_REPORTED.label)
+            listOf("CCT", range(caps.cctTemperatureRange, "K"))
         )
         val processing = Camera2Control.entries.map { control ->
-            listOf(control.title, modeNames("${control.name}_", read(control.availableModesKey)))
+            listOf(control.title, modeNames(read(control.availableModesKey), control::modeName))
         }.toMutableList()
-        processing += listOf("White balance", modeNames("CONTROL_AWB_MODE_", read(C.CONTROL_AWB_AVAILABLE_MODES)))
-        processing += listOf("Tonemapping", modeNames("TONEMAP_MODE_", read(C.TONEMAP_AVAILABLE_TONE_MAP_MODES)))
+        processing += listOf("White balance", modeNames(read(C.CONTROL_AWB_AVAILABLE_MODES)) { listOf("Off", "Auto", "Incandescent", "Fluorescent", "Warm fluorescent", "Daylight", "Cloudy daylight", "Twilight", "Shade").getOrNull(it) ?: it.toString() })
+        processing += listOf("Tonemapping", modeNames(read(C.TONEMAP_AVAILABLE_TONE_MAP_MODES)) { value -> com.pilerks1.hdrrecorder.camera.model.GammaMode.entries.firstOrNull { it.camera2Value == value }?.displayName ?: value.toString() })
         return listOf(
             CompatibilityTable("Hardware", listOf("Field", "Value"), hardware),
             CompatibilityTable("Exposure", listOf("Mode", "ISO", "Shutter"), exposure),
@@ -100,13 +100,8 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
         else -> level.toString()
     }
 
-    private fun modeNames(prefix: String, values: IntArray?): String =
-        values?.joinToString { modeName(prefix, it) }?.ifEmpty { "—" } ?: S.NOT_REPORTED.label
-
-    private fun modeName(prefix: String, value: Int): String = M::class.java.fields.firstOrNull {
-        it.type == Int::class.javaPrimitiveType && it.name.startsWith(prefix) && it.getInt(null) == value
-    }?.name?.removePrefix(prefix)?.lowercase(java.util.Locale.ROOT)?.split('_')
-        ?.joinToString(" ") { it.replaceFirstChar(Char::uppercaseChar) } ?: value.toString()
+    private fun modeNames(values: IntArray?, name: (Int) -> String): String =
+        values?.joinToString(transform = name)?.ifEmpty { "—" } ?: S.NOT_REPORTED.label
 
     private fun <T : Comparable<T>> range(value: Range<T>?, unit: String = ""): String =
         value?.let { "${it.lower}…${it.upper}${if (unit.isEmpty()) "" else " $unit"}" } ?: S.NOT_REPORTED.label
@@ -114,3 +109,5 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
         value?.let { "${formatShutterNanos(it.lower)}…${formatShutterNanos(it.upper)}" } ?: S.NOT_REPORTED.label
     private fun decimal(value: Double): String = value.trimmedDecimal(3)
 }
+
+private val capabilityNames = listOf("Backward compatible", "Manual sensor", "Manual post processing", "RAW", "Private reprocessing", "Read sensor settings", "Burst capture", "YUV reprocessing", "Depth output", "Constrained high speed video", "Motion tracking", "Logical multi camera", "Monochrome", "Secure image data", "System camera", "Offline processing", "Ultra high resolution sensor", "Remosaic reprocessing", "Dynamic range ten bit", "Stream use case", "Color space profiles")

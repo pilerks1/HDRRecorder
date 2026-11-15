@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -29,7 +31,7 @@ internal fun ZoomControlPanel(
         actions = {
             lenses.forEach { lens ->
                 val lensRatio = lens.zoomRatio
-                val selected = kotlin.math.abs(zoomState.ratio - lensRatio) < 0.005f
+                val selected = abs(zoomState.ratio - lensRatio) < 0.005f
                 SliderActionButton(
                     text = CameraSliderScales.formatZoomFactor(lensRatio),
                     background = if (selected) Color.White else Color.DarkGray,
@@ -46,7 +48,7 @@ internal fun ZoomControlPanel(
                 },
                 axis = axis,
                 labelString = if (zoomState.isReady) scale.formatValue(zoomState.ratio) else CameraSliderScales.UNAVAILABLE_LABEL,
-                contentDescription = "Zoom",
+                contentDescription = stringResource(R.string.ui_zoom),
                 ruler = scale.ruler,
                 layoutLabels = scale.layoutLabels,
                 axisReservation = axisReservation,

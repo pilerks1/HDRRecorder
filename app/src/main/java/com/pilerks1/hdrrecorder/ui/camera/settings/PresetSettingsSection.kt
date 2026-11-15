@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
@@ -41,12 +43,12 @@ fun PresetSettingsSection(
     var showDeleteAllDialog by remember { mutableStateOf(false) }
     var newPresetName by remember { mutableStateOf("") }
 
-    SectionTitle("Preset")
+    SectionTitle(stringResource(R.string.ui_preset))
 
     val enabled = presetsEnabled && !presetBusy
     if (presetBusy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     if (!presetsEnabled && !presetBusy) {
-        TextButton(onClick = onRetryPresets) { Text("Retry loading presets") }
+        TextButton(onClick = onRetryPresets) { Text(stringResource(R.string.ui_retry_loading_presets)) }
     }
 
     // Current Preset Dropdown
@@ -55,7 +57,7 @@ fun PresetSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = "Current Preset", fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
+        Text(text = stringResource(R.string.ui_current_preset), fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap)
@@ -66,7 +68,7 @@ fun PresetSettingsSection(
                 colors = presetButtonColors(),
                 contentPadding = PaddingValues(horizontal = SettingsDimensions.presetButtonHorizontalPadding, vertical = SettingsDimensions.presetButtonVerticalPadding)
             ) {
-                Text("Add")
+                Text(stringResource(R.string.ui_add))
             }
             SettingsChoiceDropdown(
                 value = if (presetsList.isEmpty()) "No Presets" else currentPreset,
@@ -85,16 +87,16 @@ fun PresetSettingsSection(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap)
     ) {
-        PresetActionButton("Save", actionsEnabled, onSavePreset)
-        PresetActionButton("Delete Current", actionsEnabled) { showDeleteCurrentDialog = true }
-        PresetActionButton("Delete All", actionsEnabled) { showDeleteAllDialog = true }
+        PresetActionButton(stringResource(R.string.ui_save), actionsEnabled, onSavePreset)
+        PresetActionButton(stringResource(R.string.ui_delete_current), actionsEnabled) { showDeleteCurrentDialog = true }
+        PresetActionButton(stringResource(R.string.ui_delete_all), actionsEnabled) { showDeleteAllDialog = true }
     }
 
     Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))
 
     HdrSettingsSwitchRow(
-        label = "Save Recording Options",
-        description = "Include main camera controls, manual values, and zoom when saving this preset.",
+        label = stringResource(R.string.ui_save_recording_options),
+        description = stringResource(R.string.ui_include_main_camera_controls_manual_values_and_zoom_when_saving_this_p),
         checked = saveRecordingOptions,
         enabled = enabled,
         onCheckedChange = onSaveRecordingOptionsChange
@@ -103,8 +105,8 @@ fun PresetSettingsSection(
     Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))
 
     HdrSettingsSwitchRow(
-        label = "Save Storage Location",
-        description = "Include the currently selected storage folder when saving this preset.",
+        label = stringResource(R.string.ui_save_storage_location),
+        description = stringResource(R.string.ui_include_the_currently_selected_storage_folder_when_saving_this_preset),
         checked = saveStorageLocation,
         enabled = enabled,
         onCheckedChange = onSaveStorageLocationChange
@@ -121,15 +123,15 @@ fun PresetSettingsSection(
         }
         AlertDialog(
             onDismissRequest = dismissAdd,
-            title = { Text("Add Preset", color = Color.White) },
+            title = { Text(stringResource(R.string.ui_add_preset), color = Color.White) },
             text = {
                 OutlinedTextField(
                     value = newPresetName,
                     onValueChange = { newPresetName = it },
-                    label = { Text("Preset Name", color = Color.LightGray) },
+                    label = { Text(stringResource(R.string.ui_preset_name), color = Color.LightGray) },
                     singleLine = true,
                     isError = nameError != null,
-                    supportingText = { nameError?.let { Text(it) } },
+                    supportingText = { nameError?.let { Text(stringResource(it)) } },
                     colors = settingsTextFieldColors(unfocusedBorderColor = Color.Gray)
                 )
             },
@@ -150,8 +152,8 @@ fun PresetSettingsSection(
 
     if (showDeleteCurrentDialog) {
         ConfirmationDialog(
-            title = "Delete Preset",
-            message = "Are you sure you want to delete the preset '$currentPreset'?",
+            title = stringResource(R.string.ui_delete_preset),
+            message = stringResource(R.string.ui_delete_preset_confirmation, currentPreset),
             onConfirm = { onDeletePreset(currentPreset) },
             onDismiss = { showDeleteCurrentDialog = false }
         )
@@ -159,8 +161,8 @@ fun PresetSettingsSection(
 
     if (showDeleteAllDialog) {
         ConfirmationDialog(
-            title = "Delete All Presets",
-            message = "Are you sure you want to delete ALL presets? This cannot be undone.",
+            title = stringResource(R.string.ui_delete_all_presets),
+            message = stringResource(R.string.ui_are_you_sure_you_want_to_delete_all_presets_this_cannot_be_undone),
             onConfirm = onDeleteAllPresets,
             onDismiss = { showDeleteAllDialog = false }
         )
@@ -188,12 +190,12 @@ private fun RowScope.PresetActionButton(text: String, enabled: Boolean, onClick:
 
 @Composable
 private fun DialogConfirmText() {
-    Text("OK", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.ui_ok), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
 }
 
 @Composable
 private fun DialogCancelText() {
-    Text("Cancel", color = Color.LightGray)
+    Text(stringResource(R.string.ui_cancel), color = Color.LightGray)
 }
 
 /** OK confirms and dismisses; Cancel or outside taps only dismiss. */

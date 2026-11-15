@@ -59,14 +59,14 @@ internal class RangeSliderInteraction(
         width: Float,
         range: ClosedFloatingPointRange<Float>,
         deferOverlappingThumbs: Boolean
-    ): RangeThumb? {
-        if (singleThumb) return RangeThumb.END
+    ): FpsRangeBound? {
+        if (singleThumb) return FpsRangeBound.UPPER
         if (range.start != range.endInclusive) {
             val touchedValue = valueAt(positionX, width)
             return if (
                 abs(touchedValue - range.start) <=
                 abs(touchedValue - range.endInclusive)
-            ) RangeThumb.START else RangeThumb.END
+            ) FpsRangeBound.LOWER else FpsRangeBound.UPPER
         }
 
         val geometry = rangeSliderGeometry(
@@ -77,34 +77,28 @@ internal class RangeSliderInteraction(
         )
         val sharedPosition = geometry.positionAt(valueFraction(range.start, valueRange))
         return when {
-            positionX < sharedPosition - thumbHalfWidth -> RangeThumb.START
-            positionX > sharedPosition + thumbHalfWidth -> RangeThumb.END
+            positionX < sharedPosition - thumbHalfWidth -> FpsRangeBound.LOWER
+            positionX > sharedPosition + thumbHalfWidth -> FpsRangeBound.UPPER
             deferOverlappingThumbs -> null
-            positionX < sharedPosition -> RangeThumb.START
-            else -> RangeThumb.END
+            positionX < sharedPosition -> FpsRangeBound.LOWER
+            else -> FpsRangeBound.UPPER
         }
     }
 
     fun rangeWithValue(
         range: ClosedFloatingPointRange<Float>,
-        thumb: RangeThumb,
+        thumb: FpsRangeBound,
         newValue: Float
     ): ClosedFloatingPointRange<Float> {
         if (singleThumb) return newValue..newValue
         return when (thumb) {
-            RangeThumb.START -> newValue.coerceAtMost(range.endInclusive)..range.endInclusive
-            RangeThumb.END -> range.start..newValue.coerceAtLeast(range.start)
+            FpsRangeBound.LOWER -> newValue.coerceAtMost(range.endInclusive)..range.endInclusive
+            FpsRangeBound.UPPER -> range.start..newValue.coerceAtLeast(range.start)
         }
     }
 
 }
 
-internal enum class RangeThumb {
-    START,
-    END
-}
 
-internal fun RangeThumb.toFpsRangeBound(): FpsRangeBound = when (this) {
-    RangeThumb.START -> FpsRangeBound.LOWER
-    RangeThumb.END -> FpsRangeBound.UPPER
-}
+internal fun FpsRangeBound.endpoint(range: ClosedFloatingPointRange<Float>): Float =
+    if (this == FpsRangeBound.LOWER) range.start else range.endInclusive

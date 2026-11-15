@@ -84,7 +84,7 @@ private fun PermissionRequiredScreen(onShowDiagnostics: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Please grant camera and audio permissions to use the app.", color = Color.White)
+            Text(stringResource(R.string.ui_please_grant_camera_and_audio_permissions_to_use_the_app), color = Color.White)
             TextButton(onClick = onShowDiagnostics) {
                 Text(stringResource(R.string.diagnostics_title))
             }

@@ -54,7 +54,7 @@ internal fun <T : Any> AutoManualSlider(
     )
 }
 
-data class AutoManualSliderBinding<T : Any>(
+class AutoManualSliderBinding<T : Any>(
     val isManual: Boolean,
     val effectiveValue: T?,
     val onToggleAuto: () -> Unit,

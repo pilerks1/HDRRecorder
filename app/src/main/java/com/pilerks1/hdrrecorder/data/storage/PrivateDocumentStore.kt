@@ -17,7 +17,9 @@ import kotlinx.coroutines.withContext
  */
 class PrivateDocumentStore(private val directory: File) {
 
-    suspend fun write(id: String, document: String): Unit = withContext(Dispatchers.IO) {
+    suspend fun write(id: String, document: String): Unit = withContext(Dispatchers.IO) { writeNow(id, document) }
+
+    internal fun writeNow(id: String, document: String) {
         val file = documentFile(id)
         Files.createDirectories(directory.toPath())
         val temporary = File(file.path + ".new")
@@ -37,6 +39,8 @@ class PrivateDocumentStore(private val directory: File) {
         }
     }
 
+    suspend fun exists(id: String): Boolean = withContext(Dispatchers.IO) { documentFile(id).exists() }
+
     suspend fun read(id: String): String? = withContext(Dispatchers.IO) {
         try {
             String(Files.readAllBytes(documentFile(id).toPath()), Charsets.UTF_8)
@@ -53,11 +57,12 @@ class PrivateDocumentStore(private val directory: File) {
         }
     }
 
-    suspend fun delete(id: String) = withContext(Dispatchers.IO) {
+    suspend fun delete(id: String): Unit = withContext(Dispatchers.IO) { deleteNow(id) }
+
+    internal fun deleteNow(id: String) {
         val file = documentFile(id)
         Files.deleteIfExists(File(file.path + ".new").toPath())
         Files.deleteIfExists(file.toPath())
-        Unit
     }
 
     private fun documentFile(id: String): File {

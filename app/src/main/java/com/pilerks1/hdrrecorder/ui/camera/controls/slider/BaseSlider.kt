@@ -58,33 +58,17 @@ fun BaseSlider(
     primaryButtonColor: Color,
     primaryButtonTextColor: Color,
     onPrimaryButtonClick: () -> Unit,
-    secondaryButtonText: String? = null,
-    secondaryButtonEnabled: Boolean = false,
-    secondaryButtonColor: Color = Color.DarkGray,
-    secondaryButtonTextColor: Color = Color.LightGray,
-    onSecondaryButtonClick: (() -> Unit)? = null
+    secondaryAction: SliderAction? = null
 ) {
-    val actionCount = if (secondaryButtonText != null && onSecondaryButtonClick != null) 2 else 1
+    val buttonActions = listOf(SliderAction(primaryButtonText, primaryButtonEnabled,
+        primaryButtonColor, primaryButtonTextColor, onPrimaryButtonClick)) + listOfNotNull(secondaryAction)
     SliderPanelLayout(
         axis = axis,
         modifier = modifier.fillMaxSize(),
-        actionCount = actionCount,
+        actionCount = buttonActions.size,
         actions = {
-            SliderActionButton(
-                text = primaryButtonText,
-                enabled = primaryButtonEnabled,
-                background = primaryButtonColor,
-                textColor = primaryButtonTextColor,
-                onClick = onPrimaryButtonClick
-            )
-            if (secondaryButtonText != null && onSecondaryButtonClick != null) {
-                SliderActionButton(
-                    text = secondaryButtonText,
-                    enabled = secondaryButtonEnabled,
-                    background = secondaryButtonColor,
-                    textColor = secondaryButtonTextColor,
-                    onClick = onSecondaryButtonClick
-                )
+            buttonActions.forEach { action ->
+                SliderActionButton(action.text, action.enabled, action.background, action.textColor, action.onClick)
             }
         },
         content = { axisReservation ->
@@ -162,3 +146,11 @@ fun SliderActionButton(
         )
     }
 }
+
+data class SliderAction(
+    val text: String,
+    val enabled: Boolean,
+    val background: Color,
+    val textColor: Color,
+    val onClick: () -> Unit
+)

@@ -15,6 +15,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
 import com.pilerks1.hdrrecorder.ui.camera.layout.ActionRailSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
@@ -43,14 +44,13 @@ fun SecondaryControlsRail(
     ) { measurables, constraints ->
         val buttonSize = railSpec.buttonSize.roundToInt().coerceAtLeast(1)
         val placeables = measurables.map { measurable ->
-            measurable.measure(androidx.compose.ui.unit.Constraints.fixed(buttonSize, buttonSize))
+            measurable.measure(Constraints.fixed(buttonSize, buttonSize))
         }
         val vertical = axis.usesVerticalTrack
         val availablePrimary = if (vertical) constraints.maxHeight else constraints.maxWidth
         val primaryOrigins = evenlySpacedOrigins(
             availableLength = availablePrimary,
-            itemSize = buttonSize,
-            itemCount = placeables.size
+            sizes = IntArray(placeables.size) { buttonSize }
         )
         val crossOrigin = if (vertical) {
             ((constraints.maxWidth - buttonSize) / 2).coerceAtLeast(0)
@@ -73,20 +73,6 @@ fun SecondaryControlsRail(
                 placeable.place(x, y)
             }
         }
-    }
-}
-
-private fun evenlySpacedOrigins(
-    availableLength: Int,
-    itemSize: Int,
-    itemCount: Int
-): List<Int> {
-    if (itemCount <= 0) return emptyList()
-
-    val freeSpace = (availableLength - itemSize * itemCount).coerceAtLeast(0)
-    val gap = freeSpace.toFloat() / (itemCount + 1)
-    return List(itemCount) { index ->
-        (gap + index * (itemSize + gap)).roundToInt()
     }
 }
 

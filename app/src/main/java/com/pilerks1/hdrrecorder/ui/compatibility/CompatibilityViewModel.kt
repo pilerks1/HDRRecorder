@@ -7,6 +7,7 @@ import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityReport
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityScanner
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.StorageManager
+import com.pilerks1.hdrrecorder.storageManager
 import com.pilerks1.hdrrecorder.errorReporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +29,7 @@ data class CompatibilityUiState(
 
 class CompatibilityViewModel(application: Application) : AndroidViewModel(application) {
     private val reporter = application.errorReporter
-    private val scanner = CompatibilityScanner(application, StorageManager(application, reporter).compatibilityReports, reporter)
+    private val scanner = CompatibilityScanner(application, application.storageManager.compatibilityReports, reporter)
     private val _state = MutableStateFlow(CompatibilityUiState())
     val state = _state.asStateFlow()
     private var initialized = false
@@ -55,8 +56,8 @@ class CompatibilityViewModel(application: Application) : AndroidViewModel(applic
                     return@launch
                 }
                 _state.value = CompatibilityUiState(loading = false, scanning = true,
-                    report = if (refresh) null else saved)
-                val report = scanner.scan(if (refresh) null else saved) { progress ->
+                    report = null)
+                val report = scanner.scan { progress ->
                     _state.value = CompatibilityUiState(loading = false, scanning = true, report = progress)
                 }
                 _state.value = CompatibilityUiState(loading = false, report = report)

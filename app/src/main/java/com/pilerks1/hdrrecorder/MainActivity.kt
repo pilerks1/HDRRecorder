@@ -25,20 +25,10 @@ import kotlinx.coroutines.launch
  * request necessary permissions and set up the Jetpack Compose content view.
  */
 class MainActivity : ComponentActivity() {
-    private var startupReady = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val cameraRuntime = CameraRuntimeProvider.fromIntent(intent)
-        // Dismiss the launch window after the initial permission/UI composition.
-        window.decorView.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                if (!startupReady) return false
-                window.decorView.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
-            }
-        })
-
         setContent {
             MaterialTheme {
                 var hasPermissions by remember {
@@ -46,9 +36,6 @@ class MainActivity : ComponentActivity() {
                 }
                 val compatibilityViewModel: CompatibilityViewModel = viewModel()
                 val compatibilityState by compatibilityViewModel.state.collectAsStateWithLifecycle()
-                SideEffect {
-                    startupReady = true
-                }
 
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestMultiplePermissions()

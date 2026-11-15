@@ -3,6 +3,8 @@ package com.pilerks1.hdrrecorder.data.compatibility
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
+import com.pilerks1.hdrrecorder.data.storage.strings
+import com.pilerks1.hdrrecorder.data.storage.objects
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -18,7 +20,6 @@ internal object CompatibilityReportJson {
         put("completedAt", report.completedAt ?: JSONObject.NULL)
         put("total", report.total)
         put("videoCodecs", JSONArray(report.videoCodecs))
-        put("audioCodecs", JSONArray(report.audioCodecs))
         put("colors", JSONArray(report.colors.map { color -> JSONObject().apply {
             put("encoding", color.encoding); put("depth", color.depth); put("label", color.label)
         } }))
@@ -43,7 +44,6 @@ internal object CompatibilityReportJson {
             startedAt = root.getLong("startedAt"),
             completedAt = if (root.isNull("completedAt")) null else root.getLong("completedAt"),
             total = root.getInt("total"), videoCodecs = root.getJSONArray("videoCodecs").strings(),
-            audioCodecs = root.getJSONArray("audioCodecs").strings(),
             colors = root.getJSONArray("colors").objects().map {
                 CompatibilityColor(it.getString("encoding"), it.getInt("depth"), it.getString("label"))
             },
@@ -62,23 +62,7 @@ internal object CompatibilityReportJson {
                     CompatibilityStatus.valueOf(item.getString("boostStatus"))
                 )
             }
-        ).also { report ->
-            require(report.total > 0 && report.colors.isNotEmpty())
-            require(report.colors.distinct().size == report.colors.size)
-            require(report.colors.all { it.depth in listOf(8, 10) && VideoEncoding.fromStorageId(it.encoding) != null })
-            require(report.total == RecordingAspectRatio.entries.size * (report.videoCodecs.size + 1) *
-                2 * Resolution.entries.size * report.colors.size * CompatibilityConfiguration.SCAN_FPS.size)
-            require(report.combinations.all { result ->
-                val config = result.configuration
-                RecordingAspectRatio.fromStorageId(config.aspectRatio) != null &&
-                    Resolution.fromStorageId(config.resolution) != null && config.fps in CompatibilityConfiguration.SCAN_FPS &&
-                    (config.codec == null || config.codec in report.videoCodecs) &&
-                    report.colors.any { it.encoding == config.encoding && it.depth == config.depth }
-            })
-            require(report.combinations.size <= report.total)
-            require(report.combinations.map { it.configuration.key }.distinct().size == report.combinations.size)
-            require(report.completedAt == null || report.combinations.size == report.total)
-        }
+        )
     }
 
     private fun tables(tables: List<CompatibilityTable>) = JSONArray(tables.map { table -> JSONObject().apply {
@@ -94,6 +78,4 @@ internal object CompatibilityReportJson {
         }
     }
 
-    private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
-    private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 }

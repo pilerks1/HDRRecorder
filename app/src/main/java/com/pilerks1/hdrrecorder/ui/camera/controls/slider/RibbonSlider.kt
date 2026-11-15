@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -36,19 +37,6 @@ import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.cancel
-
-private val ClipXAxisShape = object : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return Outline.Rectangle(
-            Rect(
-                left = 0f,
-                top = -1000f, // Don't clip Y (which is the preview/black bar direction)
-                right = size.width,
-                bottom = size.height + 1000f
-            )
-        )
-    }
-}
 
 /**
  * @param modeKey changing this (for example, Auto to manual) cancels a fling in progress.
@@ -79,17 +67,28 @@ fun RibbonSlider(
     val textRotation = axis.contentCounterRotationDegrees
 
     val density = LocalDensity.current
-    val tickStartYOffsetPx = with(density) { tickStartYOffset.toPx() }
-    val tickToTextPaddingPx = with(density) { tickToTextPadding.toPx() }
-    val virtualLengthPx = with(density) { SliderDimensions.rulerTickSpacing.toPx() } * ruler.intervalCount
-    val labelGapPx = with(density) { SliderDimensions.rulerLabelGap.toPx() }
-    val tickHeightPx = with(density) { SliderDimensions.sliderTickHeight.toPx() }
-    val axisEdgePaddingPx = with(density) { SliderDimensions.sliderAxisEdgePadding.toPx() }
-    val axisReservedStartPx = with(density) { axisReservation.start.toPx() }
-    val axisReservedEndPx = with(density) { axisReservation.end.toPx() }
-    val centerIndicatorHalfHeightPx = with(density) { SliderDimensions.centerIndicatorHalfHeight.toPx() }
-    val standardElementGapPx = with(density) { SliderDimensions.standardElementGap.toPx() }
-    val standardPaneEdgePaddingPx = with(density) { SliderDimensions.standardPaneEdgePadding.toPx() }
+    val pixels = remember(density, axisReservation, ruler.intervalCount) {
+        with(density) { RibbonDrawingMetrics(
+            axisEdgePaddingPx = SliderDimensions.sliderAxisEdgePadding.toPx(),
+            axisReservedStartPx = axisReservation.start.toPx(),
+            axisReservedEndPx = axisReservation.end.toPx(),
+            standardPaneEdgePaddingPx = SliderDimensions.standardPaneEdgePadding.toPx(),
+            sliderTopExtentPx = 0f,
+            virtualLengthPx = SliderDimensions.rulerTickSpacing.toPx() * ruler.intervalCount,
+            labelGapPx = SliderDimensions.rulerLabelGap.toPx(),
+            tickStartYOffsetPx = tickStartYOffset.toPx(),
+            tickHeightPx = SliderDimensions.sliderTickHeight.toPx(),
+            tickToTextPaddingPx = tickToTextPadding.toPx(),
+            centerIndicatorHalfHeightPx = SliderDimensions.centerIndicatorHalfHeight.toPx()
+        ) }
+    }
+    val virtualLengthPx = pixels.virtualLengthPx
+    val axisEdgePaddingPx = pixels.axisEdgePaddingPx
+    val axisReservedStartPx = pixels.axisReservedStartPx
+    val axisReservedEndPx = pixels.axisReservedEndPx
+    val centerIndicatorHalfHeightPx = pixels.centerIndicatorHalfHeightPx
+    val standardPaneEdgePaddingPx = pixels.standardPaneEdgePaddingPx
+    val standardElementGapPx = remember(density) { with(density) { SliderDimensions.standardElementGap.toPx() } }
     val tickTextStyle = remember { UiTextStyles.Slider.tick.copy(color = Color.Gray) }
     val liveTextStyle = remember { UiTextStyles.Slider.liveReadout.copy(color = Color.White) }
     val textMeasurer = rememberTextMeasurer()
@@ -117,7 +116,8 @@ fun RibbonSlider(
         (regular + markers).sortedBy(RibbonTickLayout::fraction)
     }
     // Draw-time scratch storage for auxiliary label bounds; reused instead of allocated per frame.
-    val drawnAuxiliaryLabels = remember { ArrayList<ClosedFloatingPointRange<Float>>() }
+    val drawnAuxiliaryLabels = remember { ArrayList<RibbonLabelBounds>() }
+    val regularLabels = remember(tickLayouts) { tickLayouts.filter { !it.auxiliaryLabel && it.label != null } }
     val maximumLiveLabelSize = remember(layoutLabels, density, textMeasurer) {
         layoutLabels.maxMeasuredSize(textMeasurer, liveTextStyle)
     }
@@ -125,7 +125,7 @@ fun RibbonSlider(
         axis = axis,
         liveLabelWidthPx = maximumLiveLabelSize.width.toFloat(),
         liveLabelHeightPx = maximumLiveLabelSize.height.toFloat(),
-        dpToPx = { with(density) { it.toPx() } }
+        density = density
     )
     val liveLabelCrossExtentPx = if (axis.usesVerticalTrack) {
         maximumLiveLabelSize.width.toFloat()
@@ -137,19 +137,7 @@ fun RibbonSlider(
         )
     val maximumLiveLabelWidth = with(density) { maximumLiveLabelSize.width.toDp() }
 
-    val drawingMetrics = RibbonDrawingMetrics(
-        axisEdgePaddingPx = axisEdgePaddingPx,
-        axisReservedStartPx = axisReservedStartPx,
-        axisReservedEndPx = axisReservedEndPx,
-        standardPaneEdgePaddingPx = standardPaneEdgePaddingPx,
-        sliderTopExtentPx = sliderTopExtentPx,
-        virtualLengthPx = virtualLengthPx,
-        labelGapPx = labelGapPx,
-        tickStartYOffsetPx = tickStartYOffsetPx,
-        tickHeightPx = tickHeightPx,
-        tickToTextPaddingPx = tickToTextPaddingPx,
-        centerIndicatorHalfHeightPx = centerIndicatorHalfHeightPx
-    )
+    val drawingMetrics = remember(pixels, sliderTopExtentPx) { pixels.copy(sliderTopExtentPx = sliderTopExtentPx) }
 
     val currentVal by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
@@ -168,8 +156,7 @@ fun RibbonSlider(
             modifier = Modifier
                 .rotateForAxis(axis)
                 .fillMaxSize()
-                .clip(ClipXAxisShape)
-                .semantics {
+                .clearAndSetSemantics {
                     this.contentDescription = contentDescription
                     stateDescription = labelString
                     progressBarRangeInfo = ProgressBarRangeInfo(value.coerceIn(0f, 1f), 0f..1f)
@@ -197,7 +184,7 @@ fun RibbonSlider(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRibbonSlider(value, textRotation, tickLayouts, drawnAuxiliaryLabels, drawingMetrics)
+                drawRibbonSlider(value, textRotation, tickLayouts, regularLabels, drawnAuxiliaryLabels, drawingMetrics)
             }
 
             if (labelString.isNotEmpty()) {
@@ -205,7 +192,7 @@ fun RibbonSlider(
                     text = labelString,
                     style = liveTextStyle,
                     maxLines = 1,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         // Offsets depend on the slider surface size (the incoming constraints), so
                         // they are resolved during layout instead of feeding a size back into composition.

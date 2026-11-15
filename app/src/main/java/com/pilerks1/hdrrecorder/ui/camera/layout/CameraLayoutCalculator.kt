@@ -18,7 +18,7 @@ object CameraLayoutCalculator {
         statsHeightPx: Int,
         activePanelThicknessPx: Float,
         maximumPanelThicknessPx: Float,
-        cutoutInsets: EdgeInsets = EdgeInsets()
+        cutoutInsets: EdgeInsets
     ): CameraLayoutSpec {
         require(widthPx > 0 && heightPx > 0)
         require(density > 0f)

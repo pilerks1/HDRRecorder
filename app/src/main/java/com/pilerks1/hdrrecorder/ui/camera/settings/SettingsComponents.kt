@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -25,8 +27,6 @@ import androidx.compose.ui.unit.Dp
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
-/** Maximum text width per line, excluding dropdown padding. */
-
 @Composable
 fun SettingsHeader(onClose: () -> Unit) {
     Row(
@@ -35,7 +35,7 @@ fun SettingsHeader(onClose: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Settings",
+            text = stringResource(R.string.ui_settings),
             fontSize = UiTextStyles.Settings.headerSize,
             fontWeight = FontWeight.Bold,
             color = Color.White
@@ -43,7 +43,7 @@ fun SettingsHeader(onClose: () -> Unit) {
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = "Close",
+                contentDescription = stringResource(R.string.ui_close),
                 tint = Color.White
             )
         }
@@ -94,8 +94,7 @@ fun <T> SettingsChoiceDropdown(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    isCompatible: (T) -> Boolean = { true },
-    textMaxWidth: Dp = SettingsDimensions.dropdownMaxWidth
+    isCompatible: (T) -> Boolean = { true }
 ) {
     val available = enabled && choices.isNotEmpty()
     var expanded by remember(available, choices) { mutableStateOf(false) }
@@ -105,7 +104,7 @@ fun <T> SettingsChoiceDropdown(
         Button(
             onClick = { expanded = true },
             enabled = available,
-            modifier = if (value.contains(' ')) Modifier.widthIn(max = textMaxWidth + SettingsDimensions.dropdownExtraWidth) else Modifier,
+            modifier = if (value.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth + SettingsDimensions.dropdownExtraWidth) else Modifier,
             contentPadding = PaddingValues(horizontal = SettingsDimensions.dropdownHorizontalPadding, vertical = SettingsDimensions.dropdownVerticalPadding),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -114,7 +113,7 @@ fun <T> SettingsChoiceDropdown(
                 disabledContentColor = Color.Gray
             )
         ) {
-            Text(value, modifier = if (value.contains(' ')) Modifier.widthIn(max = textMaxWidth) else Modifier,
+            Text(value, modifier = if (value.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
                 fontSize = UiTextStyles.Settings.choiceLabelSize, lineHeight = UiTextStyles.Settings.choiceLineHeight, textAlign = TextAlign.Center,
                 softWrap = value.contains(' '), overflow = TextOverflow.Clip)
         }
@@ -144,7 +143,7 @@ fun <T> SettingsChoiceDropdown(
                 DropdownMenuItem(
                     text = {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(name, modifier = if (name.contains(' ')) Modifier.widthIn(max = textMaxWidth) else Modifier,
+                            Text(name, modifier = if (name.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
                                 color = if (isCompatible(choice)) LocalContentColor.current else Color.Gray,
                                 textAlign = TextAlign.Center, lineHeight = UiTextStyles.Settings.menuLineHeight,
                                 softWrap = name.contains(' '), overflow = TextOverflow.Clip)

@@ -37,11 +37,4 @@ data class LowLightBoostObservation(
     val state: LowLightBoostRuntimeState = LowLightBoostRuntimeState.OFF
 )
 
-enum class LowLightBoostRequestStatus { IDLE, PENDING, SUCCEEDED, FAILED }
-
-data class LowLightBoostRequestState(
-    val generation: Long? = null,
-    val revision: Long = 0,
-    val enabled: Boolean = false,
-    val status: LowLightBoostRequestStatus = LowLightBoostRequestStatus.IDLE
-)
+data class LowLightBoostRequestState(val generation: Long? = null)

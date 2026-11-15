@@ -13,6 +13,7 @@ import com.pilerks1.hdrrecorder.data.storage.StorageManager
 import com.pilerks1.hdrrecorder.data.telemetry.StatsManager
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryCoordinator
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryStore
+import com.pilerks1.hdrrecorder.storageManager
 import com.pilerks1.hdrrecorder.errorReporter
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 
@@ -33,12 +34,12 @@ internal class CameraViewModelFactory(
         }
         val telemetryStore = TelemetryStore()
         val reporter = application.errorReporter
-        val storageManager = StorageManager(application, reporter)
+        val storageManager = application.storageManager
         val statsManager = StatsManager(application, telemetryStore, storageManager.recordings, reporter)
         val resultReader = CameraResultReader()
         val telemetryCoordinator = TelemetryCoordinator(telemetryStore, statsManager, resultReader)
         val controlCoordinator = CameraControlCoordinator(resultReader, reporter)
-        val preferencesManager = AppPreferences(application)
+        val preferencesManager = storageManager.preferences
         val cameraManager = CameraXSessionManager(application, telemetryCoordinator, controlCoordinator, reporter)
         val recordingManager = CameraXRecordingManager(application, statsManager, storageManager.recordings, reporter)
 

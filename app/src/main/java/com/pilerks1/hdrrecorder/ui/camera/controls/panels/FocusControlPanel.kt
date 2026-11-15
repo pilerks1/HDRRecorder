@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -17,26 +19,25 @@ import kotlinx.coroutines.flow.StateFlow
 internal fun FocusControlPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    cameraTelemetry: StateFlow<CameraTelemetry>,
+    telemetry: CameraTelemetry,
     axis: AxisSpec,
     onSetFocus: (Boolean, Float?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val telemetry by cameraTelemetry.collectAsStateWithLifecycle()
-        val scale = remember(caps?.focusMinDistanceDiopters) { CameraSliderScales.focus(caps) }
-        AutoManualSlider(
-            scale = scale,
-            binding = autoManualBinding(
-                isManual = state.isManualFocus,
-                effectiveValue = if (state.isManualFocus) {
-                    state.focusDistanceDiopters
-                } else {
-                    telemetry.focusDistanceDiopters
-                },
-                onSet = onSetFocus
-            ),
-            contentDescription = "Focus distance",
-            axis = axis,
-            onInteractionFinished = onManualControlInteractionFinished
-        )
+    val scale = remember(caps?.focusMinDistanceDiopters) { CameraSliderScales.focus(caps) }
+    AutoManualSlider(
+        scale = scale,
+        binding = autoManualBinding(
+            isManual = state.isManualFocus,
+            effectiveValue = if (state.isManualFocus) {
+                state.focusDistanceDiopters
+            } else {
+                telemetry.focusDistanceDiopters
+            },
+            onSet = onSetFocus
+        ),
+        contentDescription = stringResource(R.string.ui_focus_distance),
+        axis = axis,
+        onInteractionFinished = onManualControlInteractionFinished
+    )
 }

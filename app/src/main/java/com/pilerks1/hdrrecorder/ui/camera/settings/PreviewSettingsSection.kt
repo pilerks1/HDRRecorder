@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import android.os.Build
 import android.util.Range
 import androidx.compose.foundation.layout.*
@@ -21,20 +23,20 @@ fun PreviewSettingsSection(
     isForceDisplaySdrEnabled: Boolean,
     onForceDisplaySdrChange: (Boolean) -> Unit
 ) {
-    SectionTitle("Preview")
+    SectionTitle(stringResource(R.string.ui_preview))
 
     fun frameRateLabel(range: Range<Int>): String =
         if (range.lower == range.upper) "${range.lower} FPS" else "${range.lower}–${range.upper} FPS"
 
     RecordingChoiceRow(
-        label = "Frame rate",
+        label = stringResource(R.string.ui_frame_rate),
         value = settings.frameRate?.let(::frameRateLabel) ?: "Auto",
         choices = listOf(null to "Auto") + options.frameRates.map { it to frameRateLabel(it) },
         onSelect = onFrameRateChange
     )
     Spacer(Modifier.height(SettingsDimensions.controlSpacing))
     RecordingChoiceRow(
-        label = "Dynamic range",
+        label = stringResource(R.string.ui_dynamic_range),
         value = settings.dynamicRange?.displayName ?: "Auto",
         choices = listOf(null to "Auto") + options.dynamicRanges.map { it to it.displayName },
         onSelect = onDynamicRangeChange
@@ -42,8 +44,8 @@ fun PreviewSettingsSection(
 
     Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
     HdrSettingsSwitchRow(
-        label = "Respect Display Cutouts",
-        description = "Keeps the preview and camera controls clear of notches and camera holes",
+        label = stringResource(R.string.ui_respect_display_cutouts),
+        description = stringResource(R.string.ui_keeps_the_preview_and_camera_controls_clear_of_notches_and_camera_hole),
         checked = isRespectDisplayCutoutsEnabled,
         onCheckedChange = onRespectDisplayCutoutsChange
     )
@@ -51,8 +53,8 @@ fun PreviewSettingsSection(
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
         Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
         HdrSettingsSwitchRow(
-            label = "Force Display SDR",
-            description = "Limits HDR headroom (Android 15+)",
+            label = stringResource(R.string.ui_force_display_sdr),
+            description = stringResource(R.string.ui_limits_hdr_headroom_android_15),
             checked = isForceDisplaySdrEnabled,
             onCheckedChange = onForceDisplaySdrChange
         )

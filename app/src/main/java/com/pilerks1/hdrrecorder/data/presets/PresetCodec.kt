@@ -1,12 +1,14 @@
 package com.pilerks1.hdrrecorder.data.presets
 
+import com.pilerks1.hdrrecorder.data.storage.putNullable
+import com.pilerks1.hdrrecorder.data.storage.nullable
 import android.util.Range
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Control
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2ModeOverride
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.camera2.GammaMode
-import com.pilerks1.hdrrecorder.camera.camera2.GammaPreset
-import com.pilerks1.hdrrecorder.camera.camera2.GammaSettings
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeOverride
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.GammaPreset
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
 import com.pilerks1.hdrrecorder.camera.model.GammaCurve
@@ -37,28 +39,17 @@ internal object PresetCodec {
         val json = JSONObject(text)
         require(json.get("schemaVersion") == SCHEMA_VERSION) { "Unsupported preset version" }
         val id = json.getString("id")
-        require(UUID.fromString(id).toString() == id) { "Invalid preset ID" }
         val name = json.getString("name")
-        require(presetNameError(name) == null && name == name.trim()) { "Invalid preset name" }
         val recordingEnabled = json.getBoolean("saveRecordingOptions")
         val storageEnabled = json.getBoolean("saveStorageLocation")
-        require(recordingEnabled == json.has("recording"))
-        require(storageEnabled == json.has("storageUri"))
         return CameraPreset(
-            id, name, decodeSettings(json.getJSONObject("settings")), recordingEnabled, storageEnabled,
+            id, name, decodeSettings(json.getJSONObject("settings")), storageEnabled,
             if (recordingEnabled) decodeRecording(json.getJSONObject("recording")) else null,
             if (storageEnabled) json.nullable("storageUri", JSONObject::getString) else null
         )
     }
 
     // --- Shared nullable and range codecs ---
-
-    private fun JSONObject.putNullable(key: String, value: Any?) {
-        put(key, value ?: JSONObject.NULL)
-    }
-
-    private fun <T> JSONObject.nullable(key: String, read: JSONObject.(String) -> T): T? =
-        if (get(key) == JSONObject.NULL) null else read(key)
 
     private fun JSONObject.putRange(key: String, range: Range<Int>?) =
         putNullable(key, range?.let { JSONObject().put("lower", it.lower).put("upper", it.upper) })

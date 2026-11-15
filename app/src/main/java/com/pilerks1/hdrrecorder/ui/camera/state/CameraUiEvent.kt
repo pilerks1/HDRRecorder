@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.ui.camera.state
 
 import android.util.Range
 import androidx.camera.core.MeteringPoint
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Control
-import com.pilerks1.hdrrecorder.camera.camera2.GammaSettings
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.MeteringAnchor
 import com.pilerks1.hdrrecorder.camera.model.MeteringMode
 import com.pilerks1.hdrrecorder.camera.model.PreviewDynamicRange

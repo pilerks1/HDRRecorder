@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -22,42 +24,39 @@ private data class EffectiveWhiteBalance(
 internal fun WhiteBalanceControlPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    cameraTelemetry: StateFlow<CameraTelemetry>,
+    telemetry: CameraTelemetry,
     axis: AxisSpec,
     onSetWb: (Boolean, Int?, Int?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val telemetry by cameraTelemetry.collectAsStateWithLifecycle()
-        val scale = remember(caps?.cctTemperatureRange) { CameraSliderScales.whiteBalance(caps) }
-        val effective = resolveEffectiveWhiteBalance(state, telemetry)
-        AutoManualSlider(
-            scale = scale,
-            binding = whiteBalanceBinding(state, effective, editsTemperature = true, onSetWb = onSetWb),
-            contentDescription = "White balance temperature",
-            axis = axis,
-            onInteractionFinished = onManualControlInteractionFinished
-        )
+    val scale = remember(caps?.cctTemperatureRange) { CameraSliderScales.whiteBalance(caps) }
+    val effective = resolveEffectiveWhiteBalance(state, telemetry)
+    AutoManualSlider(
+        scale = scale,
+        binding = whiteBalanceBinding(state, effective, editsTemperature = true, onSetWb = onSetWb),
+        contentDescription = stringResource(R.string.ui_white_balance_temperature),
+        axis = axis,
+        onInteractionFinished = onManualControlInteractionFinished
+    )
 }
 
 @Composable
 internal fun TintControlPanel(
     state: ManualControlsState,
-    caps: CameraCapabilities?,
-    cameraTelemetry: StateFlow<CameraTelemetry>,
+    telemetry: CameraTelemetry,
     axis: AxisSpec,
     onSetWb: (Boolean, Int?, Int?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val telemetry by cameraTelemetry.collectAsStateWithLifecycle()
-        val scale = remember { CameraSliderScales.tint() }
-        val effective = resolveEffectiveWhiteBalance(state, telemetry)
-        AutoManualSlider(
-            scale = scale,
-            binding = whiteBalanceBinding(state, effective, editsTemperature = false, onSetWb = onSetWb),
-            contentDescription = "White balance tint",
-            axis = axis,
-            onInteractionFinished = onManualControlInteractionFinished
-        )
+    val scale = remember { CameraSliderScales.tint() }
+    val effective = resolveEffectiveWhiteBalance(state, telemetry)
+    AutoManualSlider(
+        scale = scale,
+        binding = whiteBalanceBinding(state, effective, editsTemperature = false, onSetWb = onSetWb),
+        contentDescription = stringResource(R.string.ui_white_balance_tint),
+        axis = axis,
+        onInteractionFinished = onManualControlInteractionFinished
+    )
 }
 
 /** Temperature and tint share one Auto/manual mode; editing one keeps the other's current value. */

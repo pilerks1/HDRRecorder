@@ -19,9 +19,9 @@ fun FpsSlider(
     caps: CameraCapabilities?,
     onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
     axis: AxisSpec,
+    modifier: Modifier = Modifier,
     axisReservation: SliderAxisReservation = SliderAxisReservation(),
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    enabled: Boolean = true
 ) {
     val validRanges = caps?.fpsRanges.orEmpty()
     // Without reported ranges the slider is shown for layout only and cannot be edited.
@@ -35,76 +35,37 @@ fun FpsSlider(
             .sorted()
             .map { fps -> SliderTick(valueFraction(fps, minFps..maxFps), fps.roundToInt().toString()) }
     }
-    var localRange by remember(currentRange) { mutableStateOf(currentRange) }
-
-    if (isExposureFullyManual) {
-        val legalFrameRates = remember(caps?.fpsRanges) {
-            FixedFrameRates.fixedFrameRates(validRanges)
-        }
-        val requestedFps = currentRange.endInclusive.roundToInt()
-        val initialFps = FixedFrameRates.nearestFixedFrameRate(
-            requestedFps = requestedFps,
-            validRanges = validRanges
-        ) ?: requestedFps
-        val manualTicks = legalFrameRates.map { fps ->
-            SliderTick(
-                position = valueFraction(fps.toFloat(), minFps..maxFps),
-                label = fps.toString()
-            )
-        }
-        var manualRange by remember(initialFps, legalFrameRates) {
-            mutableStateOf(initialFps.toFloat()..initialFps.toFloat())
-        }
-        fun snapped(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float>? =
-            FixedFrameRates.nearestFixedFrameRate(range.endInclusive.roundToInt(), validRanges)
-                ?.toFloat()?.let { it..it }
-
-        RotatingRangeSlider(
-            value = manualRange,
-            onValueChange = { draggedRange ->
-                if (canEdit) snapped(draggedRange)?.let { manualRange = it }
-            },
-            onValueChangeFinished = { releasedRange, _, _, _ ->
-                if (canEdit) snapped(releasedRange)?.let {
-                    manualRange = it
-                    onValueChange(it)
-                }
-            },
-            valueRange = minFps..maxFps,
-            axis = axis,
-            ticks = manualTicks,
-            isActive = isManualFps,
-            singleThumb = true,
-            enabled = canEdit && legalFrameRates.isNotEmpty(),
-            axisReservation = axisReservation,
-            modifier = modifier.fillMaxSize()
-        )
-        return
+    val legalFrameRates = remember(validRanges) { FixedFrameRates.fixedFrameRates(validRanges) }
+    val initialFps = FixedFrameRates.nearestFixedFrameRate(currentRange.endInclusive.roundToInt(), validRanges)
+        ?: currentRange.endInclusive.roundToInt()
+    val initialRange = if (isExposureFullyManual) initialFps.toFloat().let { it..it } else currentRange
+    var localRange by remember(initialRange, isExposureFullyManual) { mutableStateOf(initialRange) }
+    val displayTicks = remember(isExposureFullyManual, legalFrameRates, ticks, minFps, maxFps) {
+        if (isExposureFullyManual) legalFrameRates.map { fps ->
+            SliderTick(valueFraction(fps.toFloat(), minFps..maxFps), fps.toString())
+        } else ticks
     }
+    fun snapped(range: ClosedFloatingPointRange<Float>): ClosedFloatingPointRange<Float>? =
+        FixedFrameRates.nearestFixedFrameRate(range.endInclusive.roundToInt(), validRanges)
+            ?.toFloat()?.let { it..it }
 
     RotatingRangeSlider(
         value = localRange,
-        onValueChange = { newRange ->
-            if (canEdit) localRange = newRange
+        onValueChange = { range ->
+            localRange = if (isExposureFullyManual) snapped(range) ?: localRange else range
         },
-        onValueChangeFinished = { releasedRange, startingRange, draggedBound, dragDirection ->
-            if (canEdit) {
-                val clamped = FpsRangeMath.clampToSupportedRange(
-                    newRange = releasedRange,
-                    oldRange = startingRange,
-                    draggedBound = draggedBound,
-                    dragDirection = dragDirection,
-                    validRanges = validRanges
-                )
-                localRange = clamped
-                onValueChange(clamped)
-            }
+        onValueChangeFinished = { released, starting, bound, direction ->
+            val committed = if (isExposureFullyManual) snapped(released) else FpsRangeMath.clampToSupportedRange(
+                released, starting, bound, direction, validRanges
+            )
+            committed?.let { localRange = it; onValueChange(it) }
         },
         valueRange = minFps..maxFps,
         axis = axis,
-        ticks = ticks,
+        ticks = displayTicks,
         isActive = isManualFps,
-        enabled = canEdit,
+        singleThumb = isExposureFullyManual,
+        enabled = canEdit && (!isExposureFullyManual || legalFrameRates.isNotEmpty()),
         axisReservation = axisReservation,
         modifier = modifier.fillMaxSize()
     )

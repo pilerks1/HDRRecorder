@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,7 @@ fun PrimaryCameraActions(
     val record = @Composable {
         IconAction(
             icon = if (isRecording) Icons.Filled.Stop else Icons.Filled.RadioButtonChecked,
-            contentDescription = if (isRecording) "Stop" else "Record",
+            contentDescription = if (isRecording) stringResource(R.string.ui_stop) else stringResource(R.string.ui_record),
             tint = if (isRecording) Color.White else Color.Red,
             sizeDp = CameraDimensions.RECORD_BUTTON_DP,
             enabled = recordEnabled,
@@ -74,13 +76,13 @@ fun PrimaryCameraActions(
         if (isRecording) {
             IconAction(
                 icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                contentDescription = if (isPaused) "Play" else "Pause",
+                contentDescription = if (isPaused) stringResource(R.string.ui_play) else stringResource(R.string.ui_pause),
                 onClick = { onEvent(CameraUiEvent.TogglePause) }
             )
         } else {
             IconAction(
                 icon = Icons.Filled.Settings,
-                contentDescription = "Settings",
+                contentDescription = stringResource(R.string.ui_settings),
                 onClick = { onEvent(CameraUiEvent.OpenSettings) }
             )
         }
@@ -137,7 +139,7 @@ fun ManualResetButton(
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "RES",
+            text = stringResource(R.string.ui_res),
             style = UiTextStyles.Slider.tick.copy(
                 color = if (enabled) Color.White else Color.Gray,
                 fontWeight = FontWeight.Bold

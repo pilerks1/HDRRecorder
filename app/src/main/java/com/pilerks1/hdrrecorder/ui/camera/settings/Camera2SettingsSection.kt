@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import android.hardware.camera2.CaptureRequest
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.filled.Settings
@@ -11,10 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Control
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2ModeCapabilities
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2ModeOverride
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.modeName
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeOverride
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
@@ -30,7 +33,7 @@ fun Camera2SettingsSection(
     isWaitToLockAeEnabled: Boolean,
     onWaitToLockAeChange: (Boolean) -> Unit
 ) {
-    SectionTitle("Camera2")
+    SectionTitle(stringResource(R.string.ui_camera2))
     val modes = capabilities?.modes.orEmpty()
     Camera2Control.entries.forEach { control ->
         Spacer(Modifier.height(SettingsDimensions.controlSpacing))
@@ -45,15 +48,15 @@ fun Camera2SettingsSection(
     }
     Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
     HdrSettingsSwitchRow(
-        label = "Extend Manual Ranges",
-        description = "Accept larger ranges for manual SS and ISO",
+        label = stringResource(R.string.ui_extend_manual_ranges),
+        description = stringResource(R.string.ui_accept_larger_ranges_for_manual_ss_and_iso),
         checked = isExtendManualRangesEnabled,
         onCheckedChange = onExtendManualRangesChange
     )
     Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))
     HdrSettingsSwitchRow(
-        label = "Wait to Lock AE",
-        description = "Read manual for further info",
+        label = stringResource(R.string.ui_wait_to_lock_ae),
+        description = stringResource(R.string.ui_read_manual_for_further_info),
         checked = isWaitToLockAeEnabled,
         onCheckedChange = onWaitToLockAeChange
     )
@@ -109,21 +112,3 @@ private val Camera2Control.description: String?
         Camera2Control.NOISE_REDUCTION_MODE -> null
         Camera2Control.SHADING_MODE -> "Corrects brightness falloff toward image corners"
     }
-
-private fun Camera2Control.modeName(mode: Int): String = when {
-    this == Camera2Control.CONTROL_AF_MODE -> when (mode) {
-        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO -> "Continuous Video"
-        CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE -> "Continuous Picture"
-        CaptureRequest.CONTROL_AF_MODE_EDOF -> "EDOF"
-        else -> mode.toString()
-    }
-    this == Camera2Control.EDGE_MODE && mode == CaptureRequest.EDGE_MODE_ZERO_SHUTTER_LAG -> "Zero Shutter Lag"
-    this == Camera2Control.NOISE_REDUCTION_MODE && mode == CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL -> "Minimal"
-    this == Camera2Control.NOISE_REDUCTION_MODE && mode == CaptureRequest.NOISE_REDUCTION_MODE_ZERO_SHUTTER_LAG -> "Zero Shutter Lag"
-    else -> when (mode) {
-        0 -> "Off"
-        1 -> "Fast"
-        2 -> "High Quality"
-        else -> mode.toString()
-    }
-}

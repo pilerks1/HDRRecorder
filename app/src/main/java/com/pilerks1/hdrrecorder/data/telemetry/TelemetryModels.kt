@@ -8,14 +8,7 @@ import android.os.PowerManager
  * These values are deliberately separate from persisted manual overrides: automatic controls
  * follow telemetry, while enabling manual mode snapshots the latest valid value as a hold.
  */
-data class CameraTelemetry(
-    val iso: Int? = null,
-    val postRawSensitivityBoost: Int? = null,
-    val shutterNanos: Long? = null,
-    val focusDistanceDiopters: Float? = null,
-    val cctTemperatureKelvin: Int? = null,
-    val cctTint: Int? = null
-)
+typealias CameraTelemetry = CameraSample
 
 /**
  * Represents a snapshot of all camera and hardware statistics at a single point in time.
@@ -30,14 +23,14 @@ data class StatsSnapshot(
 
     // Thermal Stats
     val thermalStatus: ThermalStatus = ThermalStatus.NONE,
-    val thermalForecast: ThermalForecast = ThermalForecast.Status(ThermalStatus.NONE),
+    val thermalForecast: ThermalForecast = ThermalForecast.Unavailable,
 
     // Power Stats
     val netPowerWatts: Double = 0.0,
 
     // Storage & Recording Stats
-    val storageRemainingFormatted: String = "N/A",
-    val storageRemainingTime: String = "N/A",
+    val storageAvailableBytes: Long? = null,
+    val storageRemainingSeconds: Long? = null,
     val actualBitrateMbps: Double = 0.0,
     val displayedFileSizeWrittenBytes: Long = 0L
 )
@@ -64,14 +57,8 @@ data class CameraSample(
     val cctTemperatureKelvin: Int? = null,
     val cctTint: Int? = null
 ) {
-    fun asCameraTelemetry(): CameraTelemetry = CameraTelemetry(
-        iso = sensorSensitivityIso,
-        postRawSensitivityBoost = postRawSensitivityBoost,
-        shutterNanos = shutterNanos,
-        focusDistanceDiopters = focusDistanceDiopters,
-        cctTemperatureKelvin = cctTemperatureKelvin,
-        cctTint = cctTint
-    )
+    val iso: Int? get() = sensorSensitivityIso
+    fun asCameraTelemetry(): CameraTelemetry = this
 }
 
 data class RecordingSample(
@@ -130,6 +117,7 @@ enum class ThermalStatus(val label: String) {
 
 /** A forecast is either an Android thermal status or the numeric headroom supplied by the device. */
 sealed interface ThermalForecast {
+    data object Unavailable : ThermalForecast
     data class Status(val status: ThermalStatus) : ThermalForecast
     data class Headroom(val value: Float) : ThermalForecast
 }

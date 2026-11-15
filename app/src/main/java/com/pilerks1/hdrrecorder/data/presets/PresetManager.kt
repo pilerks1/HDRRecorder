@@ -32,8 +32,8 @@ class PresetManager(private val store: PrivateDocumentStore, private val reporte
     /** New presets always receive a fresh UUID from [newId]; updates must target an existing file. */
     suspend fun save(preset: CameraPreset, create: Boolean = false) = mutex.withLock {
         require(presetNameError(preset.name) == null && preset.name == preset.name.trim()) { "Enter a preset name" }
-        if (!create) require(store.read(preset.id) != null) { "Preset no longer exists" }
-        store.write(preset.id, withContext(Dispatchers.Default) { PresetCodec.encode(preset) })
+        if (!create) require(store.exists(preset.id)) { "Preset no longer exists" }
+        store.write(preset.id, PresetCodec.encode(preset))
     }
 
     suspend fun delete(id: String) = mutex.withLock { store.delete(id) }

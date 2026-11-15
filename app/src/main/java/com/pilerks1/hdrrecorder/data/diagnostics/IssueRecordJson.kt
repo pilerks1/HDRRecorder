@@ -8,12 +8,15 @@ internal fun encodeIssueRecord(issue: IssueRecord) = JSONObject().apply {
     put("settings", JSONObject(issue.settings))
 }
 
-internal fun decodeIssueRecord(json: JSONObject) = IssueRecord(
-    json.getString("id").take(100), IssueCode.valueOf(json.getString("code")), json.getLong("time"),
-    json.getString("operation").take(100), json.getString("details").take(10_000), json.optInt("count", 1).coerceAtLeast(1),
+internal fun decodeIssueRecord(json: JSONObject): IssueRecord? {
+    val code = IssueCode.entries.firstOrNull { it.name == json.getString("code") } ?: return null
+    return IssueRecord(
+    json.getString("id"), code, json.getLong("time"),
+    json.getString("operation").take(100), json.getString("details"), json.optInt("count", 1).coerceAtLeast(1),
     json.optJSONObject("settings")?.let { settings ->
-        SETTINGS_KEYS.filter { settings.has(it) }.associateWith { settings.getString(it).take(160) }
+        SETTINGS_KEYS.filter { settings.has(it) }.associateWith { settings.getString(it) }
     }.orEmpty()
 )
+}
 
 internal val SETTINGS_KEYS = setOf("resolution", "fps", "bitDepth", "encoding", "videoCodec", "stabilization")

@@ -8,7 +8,6 @@ import com.pilerks1.hdrrecorder.data.presets.PresetSettings
 internal fun CameraUiState.toPreset(id: String, name: String) = CameraPreset(
     id = id,
     name = name,
-    saveRecordingOptions = saveRecordingOptions,
     saveStorageLocation = saveStorageLocation,
     storageUri = storageUri.takeIf { saveStorageLocation },
     settings = PresetSettings(
@@ -40,8 +39,6 @@ internal fun CameraUiState.withPreset(preset: CameraPreset): CameraUiState {
     val settings = preset.settings
     val recording = preset.recording
     return copy(
-        currentPresetId = preset.id,
-        currentPresetName = preset.name,
         saveRecordingOptions = preset.saveRecordingOptions,
         saveStorageLocation = preset.saveStorageLocation,
         videoCodec = settings.videoCodec,
@@ -70,6 +67,7 @@ internal fun CameraUiState.withPreset(preset: CameraPreset): CameraUiState {
 internal fun CameraUiState.toCaptureConfiguration() = CaptureConfiguration(
     fps = selectedFps,
     manualFpsRange = manualControlsState.fpsRange.takeIf { manualControlsState.isManualFps },
+    isManualFps = manualControlsState.isManualFps,
     resolution = selectedResolution,
     aspectRatio = selectedAspectRatio,
     encoding = encoding,
@@ -99,7 +97,7 @@ internal fun CameraUiState.withCaptureConfiguration(config: CaptureConfiguration
     previewSettings = config.previewSettings,
     isExtendManualRangesEnabled = config.isExtendManualRangesEnabled,
     manualControlsState = manualControlsState.copy(
-        isManualFps = config.manualFpsRange != null,
+        isManualFps = config.isManualFps,
         fpsRange = config.manualFpsRange
     )
 )

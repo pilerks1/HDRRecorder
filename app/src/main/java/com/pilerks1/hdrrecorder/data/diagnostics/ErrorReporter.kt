@@ -17,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Local, bounded diagnostics. No polling, network, or camera-frame work. */
-class ErrorReporter(context: Context) {
+class ErrorReporter(context: Context, private val store: com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writes = Channel<Unit>(Channel.CONFLATED)
@@ -31,9 +31,6 @@ class ErrorReporter(context: Context) {
     private var cleared = false
     @Volatile private var removeCrashFile = false
     @Volatile private var crashing = false
-    private val directory get() = File(appContext.noBackupFilesDir, "diagnostics")
-    private val historyFile get() = AtomicFile(File(directory, "history.json"))
-    private val crashFile get() = AtomicFile(File(directory, "crash.json"))
 
     init {
         scope.launch {
@@ -99,12 +96,13 @@ class ErrorReporter(context: Context) {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             crashing = true
             try {
-                val record = newIssueRecord(contextProvider, IssueCode.CRASH, "uncaughtException", error, emptyMap())
+                // Avoid context capture and regex processing on a crashing thread.
+                val record = IssueRecord(java.util.UUID.randomUUID().toString(), IssueCode.CRASH,
+                    System.currentTimeMillis(), "uncaughtException", error.javaClass.name + error.stackTrace.take(24).joinToString("\n", prefix = "\n"))
                 synchronized(crashLock) {
                     // A pending history write must not delete this new crash as an old import.
                     removeCrashFile = false
-                    directory.mkdirs()
-                    writeAtomic(crashFile, encodeIssueRecord(record).toString().toByteArray(Charsets.UTF_8))
+                    store.writeNow("crash", encodeIssueRecord(record).toString())
                 }
             } catch (_: Exception) {
                 // Low memory, full storage and abrupt termination can prevent crash capture.
@@ -114,27 +112,19 @@ class ErrorReporter(context: Context) {
         }
     }
 
-    private fun load() {
+    private suspend fun load() {
         val saved = try {
-            if (historyFile.baseFile.exists() || File(directory, "history.json.bak").exists()) {
-                val bytes = historyFile.openRead().use { it.readNBytes(MAX_REPORTS * MAX_RECORD_BYTES + 1) }
-                require(bytes.size <= MAX_REPORTS * MAX_RECORD_BYTES)
-                val array = JSONArray(bytes.toString(Charsets.UTF_8))
-                (0 until minOf(array.length(), MAX_REPORTS)).map { decodeIssueRecord(array.getJSONObject(it)) }
-            } else emptyList()
+            store.read("history")?.let { json ->
+                val array = JSONArray(json)
+                (0 until minOf(array.length(), MAX_REPORTS)).mapNotNull { decodeIssueRecord(array.getJSONObject(it)) }
+            }.orEmpty()
         } catch (_: Exception) {
             markPersistenceUnavailable()
             emptyList()
         }
         // A corrupt history must not prevent recovery of a separate crash report.
         val crash = try {
-            synchronized(crashLock) {
-                if (crashFile.baseFile.exists() || File(directory, "crash.json.bak").exists()) {
-                    val bytes = crashFile.openRead().use { it.readNBytes(MAX_RECORD_BYTES + 1) }
-                    require(bytes.size <= MAX_RECORD_BYTES)
-                    decodeIssueRecord(JSONObject(bytes.toString(Charsets.UTF_8)))
-                } else null
-            }
+            store.read("crash")?.let { decodeIssueRecord(JSONObject(it)) }
         } catch (_: Exception) {
             markPersistenceUnavailable()
             null
@@ -157,15 +147,13 @@ class ErrorReporter(context: Context) {
         mutableState.value = mutableState.value.copy(persistenceAvailable = false)
     }
 
-    private fun persist() {
+    private suspend fun persist() {
         try {
             val snapshot = synchronized(lock) { mutableState.value.history }
-            directory.mkdirs()
-            writeAtomic(historyFile, JSONArray().apply { snapshot.forEach { put(encodeIssueRecord(it)) } }
-                .toString().toByteArray(Charsets.UTF_8))
+            store.write("history", JSONArray().apply { snapshot.forEach { put(encodeIssueRecord(it)) } }.toString())
             synchronized(crashLock) {
                 if (removeCrashFile && !crashing) {
-                    crashFile.delete()
+                    store.deleteNow("crash")
                     removeCrashFile = false
                 }
             }
@@ -175,21 +163,7 @@ class ErrorReporter(context: Context) {
         }
     }
 
-    private fun writeAtomic(file: AtomicFile, bytes: ByteArray) {
-        val stream = file.startWrite()
-        try {
-            stream.write(bytes)
-            file.finishWrite(stream)
-        } catch (error: Exception) {
-            file.failWrite(stream)
-            throw error
-        }
-    }
-
     private companion object {
         const val MAX_REPORTS = 50
-        // Records are bounded by construction (details are capped at 4,000 characters); this
-        // limit only rejects corrupt files on load.
-        const val MAX_RECORD_BYTES = 32 * 1024
     }
 }

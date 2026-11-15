@@ -26,21 +26,6 @@ private fun CameraFrameMetadata.toCameraSample(): CameraSample = CameraSample(
     cctTint = if (Build.VERSION.SDK_INT >= 36) this[CaptureResult.COLOR_CORRECTION_COLOR_TINT] else null
 )
 
-/** Pure, target-optional frame-rate math used by [StatsManager]. */
-private object FrameRateEstimator {
-    data class Sample(val effectiveFps: Int, val droppedFrames: Int?)
-
-    fun sample(frameCount: Int, durationNanos: Long, targetFps: Int?): Sample {
-        require(durationNanos > 0L)
-        val effectiveFps = ((frameCount * NANOS_PER_SECOND) / durationNanos).toInt()
-        val droppedFrames = targetFps?.let { target ->
-            val expectedFrames = (target * durationNanos / NANOS_PER_SECOND).toInt()
-            (expectedFrames - frameCount).coerceAtLeast(0)
-        }
-        return Sample(effectiveFps, droppedFrames)
-    }
-}
-
 /**
  * Consumes shared Camera2 frames and presents the telemetry bank to UI at fixed rates.
  * Acquisition only latches values; presentation updates Compose-facing state separately.
@@ -111,11 +96,14 @@ class TelemetryCoordinator(
         videoFrameCount++
         val duration = frameTimestamp - lastVideoTimestampNanos
         if (duration < NANOS_PER_SECOND) return
-        val measured = FrameRateEstimator.sample(videoFrameCount, duration, store.snapshot().recording.targetFps)
+        val effectiveFps = (videoFrameCount * NANOS_PER_SECOND / duration).toInt()
+        val droppedFrames = store.snapshot().recording.targetFps?.let { target ->
+            ((target * duration / NANOS_PER_SECOND).toInt() - videoFrameCount).coerceAtLeast(0)
+        } ?: 0
         store.updateRecording { recording ->
             recording.copy(
-                effectiveFps = measured.effectiveFps,
-                droppedFrames = recording.droppedFrames + (measured.droppedFrames ?: 0)
+                effectiveFps = effectiveFps,
+                droppedFrames = recording.droppedFrames + droppedFrames
             )
         }
         videoFrameCount = 0
@@ -143,25 +131,21 @@ class TelemetryCoordinator(
     private fun startPresentation(generation: Long): Job = scope.launch {
         var tick = 0L
         while (isActive) {
-            synchronized(this@TelemetryCoordinator) {
-                val snapshot = store.snapshot()
-                if (snapshot.cameraGeneration == generation) {
-                    val telemetry = snapshot.camera.asCameraTelemetry()
-                    if (_sliderTelemetry.value != telemetry) {
+            // Snapshot acquisition is atomic in TelemetryStore; expensive formatting does not
+            // hold the capture-callback monitor. Recheck generation before publication.
+            val snapshot = store.snapshot()
+            if (snapshot.cameraGeneration == generation) {
+                val telemetry = snapshot.camera.asCameraTelemetry()
+                val stats = if (tick % STATS_DIVISOR == 0L) statsManager.buildSnapshot(
+                    telemetry = snapshot,
+                    previous = _statsState.value,
+                    statsTick = tick / STATS_DIVISOR
+                ) else null
+                synchronized(this@TelemetryCoordinator) {
+                    if (store.snapshot().cameraGeneration == generation && presentationJob?.isActive == true) {
                         _sliderTelemetry.value = telemetry
-                    }
-
-                    if (tick % STATS_DIVISOR == 0L) {
-                        val durationNanos = snapshot.recording.hardwareDurationNanos
-                        if (_recordingDurationNanos.value != durationNanos) {
-                            _recordingDurationNanos.value = durationNanos
-                        }
-                        val stats = statsManager.buildSnapshot(
-                            telemetry = snapshot,
-                            previous = _statsState.value,
-                            statsTick = tick / STATS_DIVISOR
-                        )
-                        if (_statsState.value != stats) {
+                        if (stats != null) {
+                            _recordingDurationNanos.value = snapshot.recording.hardwareDurationNanos
                             _statsState.value = stats
                         }
                     }

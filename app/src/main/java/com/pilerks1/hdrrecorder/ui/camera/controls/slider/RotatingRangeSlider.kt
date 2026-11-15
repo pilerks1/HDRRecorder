@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
@@ -33,7 +34,7 @@ internal fun RotatingRangeSlider(
         startingRange: ClosedFloatingPointRange<Float>,
         draggedBound: FpsRangeBound,
         dragDirection: Float
-    ) -> Unit)? = null,
+    ) -> Unit),
     enabled: Boolean = true,
     isActive: Boolean = true,
     singleThumb: Boolean = false,
@@ -69,11 +70,20 @@ internal fun RotatingRangeSlider(
         valueRange, reservedStartPx, reservedEndPx, thumbHalfWidthPx, singleThumb
     )
 
+    val gestureKeys = arrayOf(enabled, singleThumb, resolvedAxisReservation, valueRange, thumbHalfWidthPx)
+    val finish: RangeSliderFinished = { released, starting, bound, direction ->
+        currentOnFinished(released, starting, bound, direction)
+    }
+
+    val thumb: @Composable (Float) -> Unit = { thumbValue ->
+        FpsSliderThumb(thumbValue, mainColor, textRotation)
+    }
+
     val sliderContent = @Composable {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .semantics {
+                .clearAndSetSemantics {
                     contentDescription = "Frame rate"
                     stateDescription = if (value.start == value.endInclusive) "${value.endInclusive.roundToInt()} FPS"
                         else "${value.start.roundToInt()}–${value.endInclusive.roundToInt()} FPS"
@@ -82,46 +92,30 @@ internal fun RotatingRangeSlider(
                         // Accessibility adjusts the upper bound, matching the single-thumb slider.
                         setProgress { target ->
                             val startingRange = currentValue
-                            val released = interaction.rangeWithValue(startingRange, RangeThumb.END, target.coerceIn(valueRange))
+                            val released = interaction.rangeWithValue(startingRange, FpsRangeBound.UPPER, target.coerceIn(valueRange))
                             currentOnValueChange(released)
-                            currentOnFinished?.invoke(released, startingRange, FpsRangeBound.UPPER,
+                            currentOnFinished.invoke(released, startingRange, FpsRangeBound.UPPER,
                                 released.endInclusive - startingRange.endInclusive)
                             true
                         }
                     } else disabled()
                 }
-                .pointerInput(
-                    enabled,
-                    singleThumb,
-                    resolvedAxisReservation,
-                    valueRange,
-                    thumbHalfWidthPx
-                ) {
+                .pointerInput(*gestureKeys) {
                     if (!enabled) return@pointerInput
                     detectRangeSliderTaps(
                         interaction = interaction,
                         currentValue = { currentValue },
                         onValueChange = { currentOnValueChange(it) },
-                        onFinished = { released, starting, bound, direction ->
-                            currentOnFinished?.invoke(released, starting, bound, direction)
-                        }
+                        onFinished = finish
                     )
                 }
-                .pointerInput(
-                    enabled,
-                    singleThumb,
-                    resolvedAxisReservation,
-                    valueRange,
-                    thumbHalfWidthPx
-                ) {
+                .pointerInput(*gestureKeys) {
                     if (!enabled) return@pointerInput
                     detectRangeSliderDrags(
                         interaction = interaction,
                         currentValue = { currentValue },
                         onValueChange = { currentOnValueChange(it) },
-                        onFinished = { released, starting, bound, direction ->
-                            currentOnFinished?.invoke(released, starting, bound, direction)
-                        }
+                        onFinished = finish
                     )
             },
             contentAlignment = Alignment.Center
@@ -151,12 +145,7 @@ internal fun RotatingRangeSlider(
                         enabled = false,
                         colors = sliderColors,
                         thumb = {
-                            FpsSliderThumb(
-                                value = value.endInclusive,
-                                color = mainColor,
-                                textColor = if (isActive) Color.White else mainColor,
-                                textRotation = textRotation
-                            )
+                            thumb(value.endInclusive)
                         },
                         track = { sliderState ->
                             SliderDefaults.Track(
@@ -176,20 +165,10 @@ internal fun RotatingRangeSlider(
                         enabled = false,
                         colors = sliderColors,
                         startThumb = {
-                            FpsSliderThumb(
-                                value = value.start,
-                                color = mainColor,
-                                textColor = if (isActive) Color.White else mainColor,
-                                textRotation = textRotation
-                            )
+                            thumb(value.start)
                         },
                         endThumb = {
-                            FpsSliderThumb(
-                                value = value.endInclusive,
-                                color = mainColor,
-                                textColor = if (isActive) Color.White else mainColor,
-                                textRotation = textRotation
-                            )
+                            thumb(value.endInclusive)
                         },
                         track = { rangeSliderState ->
                             SliderDefaults.Track(

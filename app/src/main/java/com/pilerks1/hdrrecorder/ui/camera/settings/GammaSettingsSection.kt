@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -16,19 +18,19 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import com.pilerks1.hdrrecorder.camera.camera2.GammaMode
-import com.pilerks1.hdrrecorder.camera.camera2.GammaPreset
-import com.pilerks1.hdrrecorder.camera.camera2.GammaSettings
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.GammaPreset
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 @Composable
 fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChange: (GammaSettings) -> Unit) {
-    SectionTitle("Gamma")
-    val mode = settings.supportedMode(modes)
+    SectionTitle(stringResource(R.string.ui_gamma))
+    val mode = if (settings.mode == GammaMode.AUTO) GammaMode.AUTO else settings.supportedMode(modes)
     RecordingChoiceRow(
-        label = "Mode",
+        label = stringResource(R.string.ui_mode),
         value = mode?.displayName ?: "Unavailable",
         choices = modes.map { it to it.displayName },
         onSelect = { onChange(settings.copy(mode = it)) },
@@ -44,7 +46,7 @@ fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChan
         GammaMode.CONTRAST_CURVE -> {
             Spacer(Modifier.height(SettingsDimensions.smallGap))
             RecordingChoiceRow(
-                label = "Custom Curve",
+                label = stringResource(R.string.ui_custom_curve),
                 value = settings.curve.displayName,
                 choices = GammaCurve.entries.map { it to it.displayName },
                 onSelect = { onChange(activeSettings.copy(curve = it)) }
@@ -53,13 +55,13 @@ fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChan
         GammaMode.PRESET_CURVE -> {
             Spacer(Modifier.height(SettingsDimensions.smallGap))
             RecordingChoiceRow(
-                label = "Preset Curve",
+                label = stringResource(R.string.ui_preset_curve),
                 value = settings.preset.displayName,
                 choices = GammaPreset.entries.map { it to it.displayName },
                 onSelect = { onChange(activeSettings.copy(preset = it)) }
             )
         }
-        GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
+        GammaMode.AUTO, GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
     }
 }
 
@@ -78,7 +80,7 @@ private fun GammaValueRow(value: Float, onChange: (Float) -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
-        Text("Gamma Value", fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.ui_gamma_value), fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White, modifier = Modifier.weight(1f))
         OutlinedTextField(
             value = text,
             onValueChange = { input ->

@@ -34,8 +34,7 @@ object FixedFrameRates {
         val shutterLimitedFps = NANOS_PER_SECOND.toDouble() / shutterNanos.toDouble()
         val maximumWholeFps = floor(shutterLimitedFps).toInt().coerceAtLeast(1)
         val achievableRates = fixedRates.filter { it <= maximumWholeFps }
-        val candidates = achievableRates.ifEmpty { fixedRates }
-        return candidates.minWithOrNull(
+        return achievableRates.minWithOrNull(
             compareBy<Int> { fps -> abs(fps - shutterLimitedFps) }
                 .thenByDescending { fps -> fps }
         )

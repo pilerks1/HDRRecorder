@@ -1,5 +1,13 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
@@ -69,6 +77,9 @@ class CameraXSessionManager(
         fun remove() = source.removeObserver(observer)
     }
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var bindJob: Job? = null
+    private val discoveredOptions = mutableMapOf<String, Pair<PreviewOptions, RecordingOptions>>()
     private var cameraProvider: ProcessCameraProvider? = null
     private var activeCameraGeneration: Long? = null
     private var currentBind: BindRequest? = null
@@ -85,7 +96,10 @@ class CameraXSessionManager(
     private var observedLifecycle: Lifecycle? = null
     private val lifecycleObserver: LifecycleEventObserver = LifecycleEventObserver { _, event ->
         when (event) {
-            Lifecycle.Event.ON_STOP -> invalidateAttachment()
+            Lifecycle.Event.ON_STOP -> {
+                bindJob?.cancel()
+                invalidateAttachment()
+            }
             Lifecycle.Event.ON_START -> {
                 if (activeCameraGeneration == null) {
                     val provider = cameraProvider
@@ -95,10 +109,7 @@ class CameraXSessionManager(
             }
             // Bind requests hold the Activity as lifecycle owner; never retain it past destruction.
             Lifecycle.Event.ON_DESTROY -> {
-                observedLifecycle?.removeObserver(lifecycleObserver)
-                observedLifecycle = null
-                currentBind = null
-                pendingBind = null
+                clearBindOwner()
             }
             else -> Unit
         }
@@ -114,7 +125,7 @@ class CameraXSessionManager(
     private var isWaitingForProvider = false
 
     // Only capture-result processing runs here; the Recorder uses CameraX's own executor.
-    private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+    private val cameraExecutor: ExecutorService get() = captureExecutor
 
     /**
      * Queues the newest configuration until CameraX's process provider is ready. Repeated
@@ -163,6 +174,11 @@ class CameraXSessionManager(
     }
 
     private fun bindUseCases(cameraProvider: ProcessCameraProvider, request: BindRequest) {
+        bindJob?.cancel()
+        bindJob = scope.launch { bindUseCasesNow(cameraProvider, request) }
+    }
+
+    private suspend fun bindUseCasesNow(cameraProvider: ProcessCameraProvider, request: BindRequest) {
         val cameraInfo = try {
             defaultBackCamera.cameraInfo(cameraProvider)
         } catch (error: Exception) {
@@ -171,23 +187,22 @@ class CameraXSessionManager(
             return
         }
         val cameraSelector = cameraInfo.cameraSelector
-        val prepared = try {
-            CameraXSessionPreparation.prepare(
-                cameraInfo = cameraInfo,
-                requested = request.configuration,
-                displayRotation = request.displayRotation,
-                onRecordingOptions = { _recordingOptions.value = it }
-            )
+        val config = request.configuration
+        val outputs = try {
+            val options = discoveredOptions[cameraInfo.cameraId] ?: withContext(Dispatchers.Default) {
+                CameraXPreviewConfiguration.queryOptions(cameraInfo) to CameraXRecordingConfiguration.queryOptions(cameraInfo)
+            }.also { discoveredOptions[cameraInfo.cameraId] = it }
+            _recordingOptions.value = options.second
+            Triple(options.first, CameraXSessionFactory.preview(config, request.displayRotation),
+                CameraXSessionFactory.video(config, request.displayRotation))
         } catch (error: Exception) {
-            reporter.report(IssueCode.CAMERA_CONFIGURATION,
-                "prepareCamera", error, CameraXRecordingConfiguration.diagnosticContext(request.configuration))
+            if (error is CancellationException) throw error
+            reporter.report(IssueCode.CAMERA_CONFIGURATION, "prepareCamera", error,
+                CameraXRecordingConfiguration.diagnosticContext(config))
             rejectBeforeTeardown(request)
             return
         }
-        val previewOptions = prepared.previewOptions
-        val config = prepared.configuration
-        val newPreview = prepared.preview
-        val newVideoCapture = prepared.videoCapture
+        val (previewOptions, newPreview, newVideoCapture) = outputs
         invalidateAttachment()
         val cameraGeneration = telemetryCoordinator.beginCameraGeneration()
         activeCameraGeneration = cameraGeneration
@@ -232,7 +247,7 @@ class CameraXSessionManager(
             ).copy(
                 camera2Modes = CameraCapabilitiesReader.extractCamera2Modes(metadata)
             )
-            controls.attach(CameraXRequestBackend(cameraGeneration, boundCamera.cameraControl))
+            controls.attach(CameraXRequestBackend(cameraGeneration, boundCamera.cameraControl, controls::isCurrent))
             observeZoom(boundCamera.cameraInfo, defaultBackCamera.zoomInventory(cameraInfo))
             val savedZoom = config.zoomRatio.coerceIn(_zoomState.value.minRatio, _zoomState.value.maxRatio)
             confirmedZoomRatio = _zoomState.value.ratio
@@ -308,6 +323,8 @@ class CameraXSessionManager(
     }
 
     fun updateRotation(rotation: Int) {
+        currentBind = currentBind?.copy(displayRotation = rotation)
+        pendingBind = pendingBind?.copy(displayRotation = rotation)
         preview?.targetRotation = rotation
         videoCapture?.targetRotation = rotation
     }
@@ -337,11 +354,18 @@ class CameraXSessionManager(
         }
     }
 
-    fun release() {
+    private fun clearBindOwner() {
         observedLifecycle?.removeObserver(lifecycleObserver)
         observedLifecycle = null
+        bindJob?.cancel()
         currentBind = null
         pendingBind = null
+    }
+
+    fun release() {
+        scope.cancel()
+        invalidateAttachment()
+        clearBindOwner()
         try {
             cameraProvider?.unbindAll()
         } catch (error: Exception) {
@@ -349,9 +373,7 @@ class CameraXSessionManager(
         }
         preview = null
         videoCapture = null
-        invalidateAttachment()
-        // Teardown above may still deliver capture callbacks to this executor.
-        cameraExecutor.shutdown()
+        // Late callbacks are harmless after invalidation; the process-wide executor stays available.
     }
 
     private fun observeLowLightBoostState(cameraInfo: CameraInfo, generation: Long) {
@@ -371,6 +393,10 @@ class CameraXSessionManager(
         lowLightBoostObservation?.remove()
         lowLightBoostObservation = null
         _lowLightBoostState.value = LowLightBoostObservation()
+    }
+
+    private companion object {
+        val captureExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     }
 
     private data class BindRequest(

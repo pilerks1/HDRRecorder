@@ -76,10 +76,10 @@ private fun <T : Any> rulerScale(
     val maximum = toCoordinate(upper)
     val span = maximum - minimum
     fun progress(number: Double): Float = if (span > 0.0) {
-        ((toCoordinate(number.coerceIn(lower, upper)) - minimum) / span).toFloat().finiteProgress()
+        ((toCoordinate(number.coerceIn(lower, upper)) - minimum) / span).toFloat()
     } else 0.5f
     fun value(position: Float): T = decode(
-        fromCoordinate(minimum + position.finiteProgress() * span).coerceIn(lower, upper)
+        fromCoordinate(minimum + position * span).coerceIn(lower, upper)
     )
     val ticks = if (span <= 0.0) {
         listOf(SliderTick(0.5f, tickFormat(decode(lower))))

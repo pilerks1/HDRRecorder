@@ -13,9 +13,9 @@ import kotlinx.coroutines.guava.await
 /** Only this adapter writes CameraX interop. Its caller serializes all operations. */
 class CameraXRequestBackend(
     val generation: Long,
-    private val control: CameraControl
+    private val control: CameraControl,
+    private val isCurrent: (CameraXRequestBackend) -> Boolean
 ) {
-    private val active = AtomicBoolean(true)
     private var successful: CameraRequestOverrides? = null
     private val ownedKeys = mutableSetOf<CaptureRequest.Key<*>>()
 
@@ -23,13 +23,15 @@ class CameraXRequestBackend(
         ensureActive()
         val changed = overrides.changedKeys(successful)
         val removed = ownedKeys - overrides.keys
-        if (changed.isEmpty() && removed.isEmpty()) return
+        if (successful != null && changed.isEmpty() && removed.isEmpty()) return
         ownedKeys.addAll(overrides.keys)
         try {
             control.applyCamera2Interop {
-                removed.forEach { clearCaptureRequestOption(it) }
+                // CameraX may reuse CameraControl across binds. Replace the whole app-owned
+                // key set, including overrides a new backend has never seen. Callbacks remain.
+                clearAllCaptureRequestOptions()
                 overrides.forEach { key, value ->
-                    if (key in changed) setCaptureRequestOption(key, value)
+                    setCaptureRequestOption(key, value)
                 }
             }
             ensureActive()
@@ -42,35 +44,22 @@ class CameraXRequestBackend(
         }
     }
 
-    suspend fun setLowLightBoost(enabled: Boolean) {
-        ensureActive()
-        try {
-            control.enableLowLightBoostAsync(enabled).await()
-            ensureActive()
-        } catch (error: Exception) {
-            if (error is CameraControl.OperationCanceledException) throw CameraRequestSupersededException(error)
-            throw error
-        }
+    suspend fun setLowLightBoost(enabled: Boolean) = awaitCurrent {
+        control.enableLowLightBoostAsync(enabled).await()
     }
 
-    suspend fun applyMetering(point: MeteringPoint, flags: Int) {
-        ensureActive()
-        try {
-            control.startFocusAndMetering(FocusMeteringAction.Builder(point, flags)
-                .setLockingMode(0)
-                .disableAutoCancel()
-                .build()).await()
-            ensureActive()
-        } catch (error: CameraControl.OperationCanceledException) {
-            throw CameraRequestSupersededException(error)
-        }
+    suspend fun applyMetering(point: MeteringPoint, flags: Int) = awaitCurrent {
+        control.startFocusAndMetering(FocusMeteringAction.Builder(point, flags)
+            .setLockingMode(0).disableAutoCancel().build()).await()
+        Unit
     }
 
-    suspend fun cancelMetering() {
+    suspend fun cancelMetering() = awaitCurrent { control.cancelFocusAndMetering().await() }
+
+    private suspend fun <T> awaitCurrent(block: suspend () -> T): T {
         ensureActive()
         try {
-            control.cancelFocusAndMetering().await()
-            ensureActive()
+            return block().also { ensureActive() }
         } catch (error: CameraControl.OperationCanceledException) {
             throw CameraRequestSupersededException(error)
         }
@@ -82,13 +71,10 @@ class CameraXRequestBackend(
     }
 
     private fun ensureActive() {
-        if (!active.get()) throw CameraRequestSupersededException()
+        if (!isCurrent(this)) throw CameraRequestSupersededException()
     }
 
     fun detach() {
-        if (active.getAndSet(false)) {
-            // Submit cleanup to this camera before its lifecycle closes or a replacement binds.
-            control.cancelFocusAndMetering()
-        }
+        control.cancelFocusAndMetering()
     }
 }

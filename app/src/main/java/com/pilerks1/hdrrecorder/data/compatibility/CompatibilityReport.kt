@@ -27,9 +27,6 @@ data class CompatibilityConfiguration(
     val depth: Int,
     val fps: Int
 ) {
-    val key: String get() = listOf(aspectRatio, codec ?: "auto", stabilization.toString(),
-        resolution, encoding, depth.toString(), fps.toString()).joinToString("|")
-
     companion object {
         /** Recording frame rates evaluated by every compatibility scan. */
         val SCAN_FPS = listOf(24, 30, 60)
@@ -50,7 +47,6 @@ data class CompatibilityReport(
     val completedAt: Long? = null,
     val total: Int,
     val videoCodecs: List<String>,
-    val audioCodecs: List<String>,
     val colors: List<CompatibilityColor>,
     val cameraX: List<CompatibilityTable>,
     val camera2: List<CompatibilityTable>,

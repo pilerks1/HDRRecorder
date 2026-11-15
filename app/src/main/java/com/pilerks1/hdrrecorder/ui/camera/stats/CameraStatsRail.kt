@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.layout.Layout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
+import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
@@ -55,11 +58,21 @@ internal class StatsRail(
     private val isRecording: State<Boolean>,
     private val cache: StatsMetricsCache
 ) {
-    val blocks: List<StatBlockModel> get() = statsBlocks(snapshot.value, isRecording.value)
+    private val blockState = derivedStateOf { statsBlocks(snapshot.value, isRecording.value) }
+    val blocks: List<StatBlockModel> get() = blockState.value
+    private var cachedBlocks: List<StatBlockModel>? = null
+    private val arrangements = mutableMapOf<Triple<AxisSpec, Int, Int>, StatsArrangement>()
 
     fun size(axis: AxisSpec, maxWidth: Int, maxHeight: Int): IntSize = arrange(blocks, axis, maxWidth, maxHeight).size
 
     fun arrange(blocks: List<StatBlockModel>, axis: AxisSpec, maxWidth: Int, maxHeight: Int): StatsArrangement {
+        if (cachedBlocks != blocks) {
+            cachedBlocks = blocks
+            arrangements.clear()
+        }
+        val key = Triple(axis, maxWidth, maxHeight)
+        arrangements[key]?.let { return it }
+        fun cached(value: StatsArrangement): StatsArrangement = value.also { arrangements[key] = it }
         fun heights(typography: StatsTypography, metrics: List<StatBlockMetrics>, widths: List<Int>, wrap: Boolean) =
             blocks.mapIndexed { index, block ->
                 val line = cache.lineHeight(typography)
@@ -90,10 +103,10 @@ internal class StatsRail(
 
         val natural = { metrics: List<StatBlockMetrics> -> metrics.map { it.naturalWidth } }
         val (normal, normalFits) = candidate(NormalStatsTypography, wrap = false, natural)
-        if (normalFits) return normal
+        if (normalFits) return cached(normal)
         val (compact, compactFits) = candidate(CompactStatsTypography, wrap = false, natural)
-        if (compactFits || axis.usesVerticalTrack) return compact
-        return candidate(CompactStatsTypography, wrap = true) { allocateWrappedWidths(it, maxWidth) }.first
+        if (compactFits || axis.usesVerticalTrack) return cached(compact)
+        return cached(candidate(CompactStatsTypography, wrap = true) { allocateWrappedWidths(it, maxWidth) }.first)
     }
 }
 
@@ -111,14 +124,13 @@ internal fun rememberStatsRail(stats: StateFlow<StatsSnapshot>, isRecording: Boo
 internal fun CameraStatsRail(
     rail: StatsRail,
     axis: AxisSpec,
+    maxWidth: Int,
+    maxHeight: Int,
     modifier: Modifier = Modifier
 ) {
-    SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
-        check(constraints.maxWidth != Constraints.Infinity && constraints.maxHeight != Constraints.Infinity)
-        val blocks = rail.blocks
-        val arrangement = rail.arrange(blocks, axis, constraints.maxWidth, constraints.maxHeight)
-        // Only the selected arrangement is composed.
-        val placeables = subcompose(Unit) {
+    val blocks = rail.blocks
+    val arrangement = rail.arrange(blocks, axis, maxWidth, maxHeight)
+    Layout(modifier = modifier.clipToBounds(), content = {
             blocks.forEachIndexed { index, block ->
                 StatBlock(
                     block = block,
@@ -128,7 +140,8 @@ internal fun CameraStatsRail(
                     allowValueWrap = arrangement.allowValueWrap
                 )
             }
-        }.mapIndexed { index, measurable ->
+        }) { measurables, constraints ->
+        val placeables = measurables.mapIndexed { index, measurable ->
             measurable.measure(Constraints.fixedWidth(arrangement.widths[index].coerceAtLeast(0)))
         }
 
@@ -142,22 +155,7 @@ internal fun CameraStatsRail(
         val primarySizes = placeables.map {
             if (axis.usesVerticalTrack) it.height else it.width
         }.toIntArray()
-        val positions = IntArray(placeables.size)
-        if (primarySizes.sum() <= primaryAvailable) {
-            val gap = (primaryAvailable - primarySizes.sum()).toFloat() /
-                (primarySizes.size + 1)
-            var next = gap
-            primarySizes.forEachIndexed { index, size ->
-                positions[index] = next.roundToInt()
-                next += size + gap
-            }
-        } else {
-            var next = 0
-            primarySizes.forEachIndexed { index, size ->
-                positions[index] = next
-                next += size
-            }
-        }
+        val positions = evenlySpacedOrigins(primaryAvailable, primarySizes)
 
         layout(width, height) {
             placeables.forEachIndexed { index, placeable ->

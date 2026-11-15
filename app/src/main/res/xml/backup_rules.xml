@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Auto Backup rules for Android 11 and lower. -->
-<full-backup-content>
-    <!-- Storage-folder URIs are useless without their SAF grants, which are never restored. -->
-    <exclude domain="sharedpref" path="hdr_recorder_prefs.xml" />
-    <!-- Compatibility reports describe the original device only. -->
-    <exclude domain="file" path="compatibility/" />
-</full-backup-content>

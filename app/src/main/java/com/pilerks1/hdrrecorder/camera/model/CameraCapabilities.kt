@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.camera.model
 
 import android.util.Range
 import android.util.Rational
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2ModeCapabilities
-import com.pilerks1.hdrrecorder.camera.camera2.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
 
 data class CameraCapabilities(
     val isoRange: Range<Int>? = null,

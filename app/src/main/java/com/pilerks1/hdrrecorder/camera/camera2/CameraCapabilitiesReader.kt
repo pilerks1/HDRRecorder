@@ -1,5 +1,8 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest

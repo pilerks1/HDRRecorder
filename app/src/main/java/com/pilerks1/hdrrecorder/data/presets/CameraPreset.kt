@@ -1,7 +1,8 @@
 package com.pilerks1.hdrrecorder.data.presets
 
-import com.pilerks1.hdrrecorder.camera.camera2.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.camera2.GammaSettings
+import com.pilerks1.hdrrecorder.R
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
 import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
@@ -13,18 +14,19 @@ data class CameraPreset(
     val id: String,
     val name: String,
     val settings: PresetSettings,
-    val saveRecordingOptions: Boolean = false,
     val saveStorageLocation: Boolean = false,
     val recording: PresetRecordingControls? = null,
     val storageUri: String? = null
-)
+) {
+    val saveRecordingOptions: Boolean get() = recording != null
+}
 
 data class PresetSettings(
     val videoCodec: String? = null,
     val audioCodec: String? = null,
     val audioBitrate: String = "",
-    val videoBitDepth: Int = 10,
-    val encoding: VideoEncoding = VideoEncoding.HLG,
+    val videoBitDepth: Int = 8,
+    val encoding: VideoEncoding = VideoEncoding.SDR,
     val bitrate: String = "",
     val isStabilizationEnabled: Boolean = true,
     val isForceDisplaySdrEnabled: Boolean = false,
@@ -45,8 +47,8 @@ data class PresetRecordingControls(
 )
 
 /** The authoritative preset-name rule; returns a user-facing error, or null when valid. */
-fun presetNameError(name: String, existingNames: List<String> = emptyList()): String? = when {
-    name.isBlank() -> "Enter a preset name"
-    existingNames.any { it.equals(name.trim(), ignoreCase = true) } -> "A preset with that name already exists"
+fun presetNameError(name: String, existingNames: List<String> = emptyList()): Int? = when {
+    name.isBlank() -> R.string.ui_preset_name_required
+    existingNames.any { it.equals(name.trim(), ignoreCase = true) } -> R.string.ui_preset_name_duplicate
     else -> null
 }

@@ -7,6 +7,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
@@ -56,14 +57,6 @@ internal fun rememberSliderPaneSizing(
                         .map(SliderTick::label)
                         .filter(String::isNotEmpty)
                         .ifEmpty { liveLabels }
-                    val standardLiveSize = liveLabels.maxMeasuredSize(
-                        textMeasurer,
-                        UiTextStyles.Slider.liveReadout
-                    )
-                    val standardTickSize = tickLabels.maxMeasuredSize(
-                        textMeasurer,
-                        UiTextStyles.Slider.tick
-                    )
                     val thickness = with(density) {
                         if (panel == CameraControlPanel.RESOLUTION) {
                             val fpsLabels = fpsLayoutLabels(caps)
@@ -81,16 +74,24 @@ internal fun rememberSliderPaneSizing(
                                 thumbLabelHeightPx = thumbSize.height.toFloat(),
                                 tickLabelWidthPx = tickSize.width.toFloat(),
                                 tickLabelHeightPx = tickSize.height.toFloat(),
-                                dpToPx = { it.toPx() }
+                                density = this
                             )
                         } else {
+                            val standardLiveSize = liveLabels.maxMeasuredSize(
+                                textMeasurer,
+                                UiTextStyles.Slider.liveReadout
+                            )
+                            val standardTickSize = tickLabels.maxMeasuredSize(
+                                textMeasurer,
+                                UiTextStyles.Slider.tick
+                            )
                             standardPaneThicknessPx(
                                 axis = axis,
                                 liveLabelWidthPx = standardLiveSize.width.toFloat(),
                                 liveLabelHeightPx = standardLiveSize.height.toFloat(),
                                 tickLabelWidthPx = standardTickSize.width.toFloat(),
                                 tickLabelHeightPx = standardTickSize.height.toFloat(),
-                                dpToPx = { it.toPx() }
+                                density = this
                             )
                         }
                     }
@@ -114,22 +115,22 @@ internal fun standardPaneThicknessPx(
     liveLabelHeightPx: Float,
     tickLabelWidthPx: Float,
     tickLabelHeightPx: Float,
-    dpToPx: (Dp) -> Float
+    density: Density
 ): Float {
     val upperExtent = standardSliderTopExtentPx(
         axis = axis,
         liveLabelWidthPx = liveLabelWidthPx,
         liveLabelHeightPx = liveLabelHeightPx,
-        dpToPx = dpToPx
+        density = density
     )
     val lowerExtent = standardSliderBottomExtentPx(
         axis = axis,
         tickLabelWidthPx = tickLabelWidthPx,
         tickLabelHeightPx = tickLabelHeightPx,
-        dpToPx = dpToPx
+        density = density
     )
-    val actionMinimum = dpToPx(SliderDimensions.actionButtonSize)
-    val edgePadding = 2f * dpToPx(SliderDimensions.standardPaneEdgePadding)
+    val actionMinimum = with(density) { SliderDimensions.actionButtonSize.toPx() }
+    val edgePadding = 2f * with(density) { SliderDimensions.standardPaneEdgePadding.toPx() }
     return max(actionMinimum, upperExtent + lowerExtent + edgePadding)
 }
 
@@ -137,11 +138,11 @@ internal fun standardSliderTopExtentPx(
     axis: AxisSpec,
     liveLabelWidthPx: Float,
     liveLabelHeightPx: Float,
-    dpToPx: (Dp) -> Float
+    density: Density
 ): Float {
     val liveCrossExtent = if (axis.usesVerticalTrack) liveLabelWidthPx else liveLabelHeightPx
-    return dpToPx(SliderDimensions.centerIndicatorHalfHeight) +
-        dpToPx(SliderDimensions.standardElementGap) +
+    return with(density) { SliderDimensions.centerIndicatorHalfHeight.toPx() } +
+        with(density) { SliderDimensions.standardElementGap.toPx() } +
         liveCrossExtent
 }
 
@@ -149,13 +150,13 @@ internal fun standardSliderBottomExtentPx(
     axis: AxisSpec,
     tickLabelWidthPx: Float,
     tickLabelHeightPx: Float,
-    dpToPx: (Dp) -> Float
+    density: Density
 ): Float {
     val labelCrossExtent = if (axis.usesVerticalTrack) tickLabelWidthPx else tickLabelHeightPx
-    return dpToPx(SliderDimensions.centerIndicatorHalfHeight) +
-        dpToPx(SliderDimensions.standardElementGap) +
-        dpToPx(SliderDimensions.sliderTickHeight) +
-        dpToPx(SliderDimensions.standardElementGap) +
+    return with(density) { SliderDimensions.centerIndicatorHalfHeight.toPx() } +
+        with(density) { SliderDimensions.standardElementGap.toPx() } +
+        with(density) { SliderDimensions.sliderTickHeight.toPx() } +
+        with(density) { SliderDimensions.standardElementGap.toPx() } +
         labelCrossExtent
 }
 
@@ -165,22 +166,22 @@ internal fun rangePaneThicknessPx(
     thumbLabelHeightPx: Float,
     tickLabelWidthPx: Float,
     tickLabelHeightPx: Float,
-    dpToPx: (Dp) -> Float
+    density: Density
 ): Float {
     val thumbCrossHalf = if (axis.usesVerticalTrack) thumbLabelWidthPx / 2f else thumbLabelHeightPx / 2f
     val tickCrossHalf = if (axis.usesVerticalTrack) tickLabelWidthPx / 2f else tickLabelHeightPx / 2f
-    val tickCenterOffset = dpToPx(SliderDimensions.rangeTickOffset) +
-        dpToPx(SliderDimensions.sliderTickHeight) +
-        dpToPx(SliderDimensions.rangeTickTextPadding) +
+    val tickCenterOffset = with(density) { SliderDimensions.rangeTickOffset.toPx() } +
+        with(density) { SliderDimensions.sliderTickHeight.toPx() } +
+        with(density) { SliderDimensions.rangeTickTextPadding.toPx() } +
         tickLabelHeightPx / 2f
     val upperExtent = max(
-        dpToPx(SliderDimensions.rangeThumbHalfHeight),
-        dpToPx(SliderDimensions.rangeThumbLabelOffset) + thumbCrossHalf
+        with(density) { SliderDimensions.rangeThumbHalfHeight.toPx() },
+        with(density) { SliderDimensions.rangeThumbLabelOffset.toPx() } + thumbCrossHalf
     )
-    val lowerExtent = max(dpToPx(SliderDimensions.rangeThumbHalfHeight), tickCenterOffset + tickCrossHalf)
+    val lowerExtent = max(with(density) { SliderDimensions.rangeThumbHalfHeight.toPx() }, tickCenterOffset + tickCrossHalf)
     val contentThickness = 2f * max(upperExtent, lowerExtent)
-    val padding = 2f * dpToPx(SliderDimensions.resolutionContentPadding)
-    val actionMinimum = dpToPx(SliderDimensions.actionButtonSize) + padding
+    val padding = 2f * with(density) { SliderDimensions.resolutionContentPadding.toPx() }
+    val actionMinimum = with(density) { SliderDimensions.actionButtonSize.toPx() } + padding
     return max(actionMinimum, contentThickness + padding)
 }
 
@@ -208,9 +209,9 @@ private fun fpsLayoutLabels(caps: CameraCapabilities?): List<String> {
 }
 
 internal fun List<String>.maxMeasuredSize(
-    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+    textMeasurer: TextMeasurer,
     style: TextStyle
-): androidx.compose.ui.unit.IntSize {
+): IntSize {
     var maxWidth = 0
     var maxHeight = 0
     forEach { label ->
@@ -218,5 +219,5 @@ internal fun List<String>.maxMeasuredSize(
         maxWidth = max(maxWidth, size.width)
         maxHeight = max(maxHeight, size.height)
     }
-    return androidx.compose.ui.unit.IntSize(maxWidth, maxHeight)
+    return IntSize(maxWidth, maxHeight)
 }

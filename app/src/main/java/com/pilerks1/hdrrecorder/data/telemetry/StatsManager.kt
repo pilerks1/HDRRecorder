@@ -1,5 +1,8 @@
 package com.pilerks1.hdrrecorder.data.telemetry
 
+import android.os.SystemClock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
@@ -33,6 +36,9 @@ class StatsManager(
 ) {
     private val thermalManager = ThermalManager(context, reporter)
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val storageMutex = Mutex()
+    private var lastStoragePollMs: Long? = null
+    private var lastPolledStorageGeneration: Long? = null
     private val storageGeneration = AtomicLong(0L)
     // Thermal and power polling only run while a camera generation is active.
     private var thermalPollingJob: Job? = null
@@ -49,20 +55,40 @@ class StatsManager(
         refreshStorage(null)
     }
 
-    fun updateStorageUri(uri: String?) = refreshStorage(uri)
+    fun updateStorageUri(uri: String?) {
+        selectStorage(uri)
+        refreshStorage(uri)
+    }
+
+    private fun selectStorage(uri: String?) {
+        telemetryStore.updateStorage { current ->
+            if (current.uri == uri) current
+            else StorageSample(storageGeneration = storageGeneration.incrementAndGet(), uri = uri)
+        }
+    }
 
     @Synchronized
     fun setTelemetryActive(active: Boolean) {
         thermalPollingJob?.cancel()
         thermalPollingJob = if (active) startThermalPolling() else null
+
     }
 
-    fun setRecordingState(
+    suspend fun setRecordingState(
         recording: Boolean,
         targetFps: Int?,
         targetBitrate: Int,
         storageUri: String? = null
-    ) {
+    ) = storageMutex.withLock {
+        val previous = telemetryStore.snapshot()
+        if (!recording && previous.recording.isRecording) {
+            telemetryStore.updateStorage { current -> current.copy(
+                baselineAvailableBytes = current.baselineAvailableBytes?.let {
+                    (it - previous.recording.recordedBytes).coerceAtLeast(0L)
+                }
+            ) }
+        }
+        selectStorage(storageUri)
         telemetryStore.updateRecording { current ->
             current.copy(
                 isRecording = recording,
@@ -75,7 +101,6 @@ class StatsManager(
                 droppedFrames = if (recording) 0 else current.droppedFrames
             )
         }
-        refreshStorage(storageUri)
     }
 
     /** Called directly from CameraX's recording-status callback. */
@@ -109,28 +134,14 @@ class StatsManager(
             ?.let { NANOS_PER_SECOND.toDouble() / it }
             ?: 0.0
 
-        val refreshSlowDisplay = !recording.isRecording ||
-            statsTick % SLOW_DISPLAY_TICKS == 0L ||
-            previous.storageRemainingFormatted == "N/A" || telemetry.storage.baselineAvailableBytes == null
+        val refreshSlowDisplay = !recording.isRecording || statsTick % SLOW_DISPLAY_TICKS == 0L ||
+            previous.storageAvailableBytes == null || telemetry.storage.baselineAvailableBytes == null
         val availableBytes = telemetry.storage.baselineAvailableBytes?.let { baseline ->
-            if (recording.isRecording) (baseline - recording.recordedBytes).coerceAtLeast(0L)
-            else baseline
+            if (recording.isRecording) (baseline - recording.recordedBytes).coerceAtLeast(0L) else baseline
         }
-        val storageData = if (refreshSlowDisplay) {
-            formatStorageInfo(
-                availableBytes = availableBytes,
-                currentBitrate = recording.actualBitrateMbps,
-                targetBitrate = recording.targetBitrateMbps,
-                isRecording = recording.isRecording
-            )
-        } else {
-            previous.storageRemainingTime to previous.storageRemainingFormatted
-        }
-        val displayedSize = if (refreshSlowDisplay) {
-            recording.recordedBytes
-        } else {
-            previous.displayedFileSizeWrittenBytes
-        }
+        val bitrate = if (recording.isRecording && recording.actualBitrateMbps > 0.0)
+            recording.actualBitrateMbps else recording.targetBitrateMbps.toDouble()
+        val remainingSeconds = if (bitrate > 0.0) availableBytes?.let { (it * 8.0 / (bitrate * 1_000_000.0)).toLong() } else null
 
         return StatsSnapshot(
             iso = effectiveIso,
@@ -141,10 +152,10 @@ class StatsManager(
             thermalStatus = thermalPower.thermalStatus,
             thermalForecast = thermalPower.thermalForecast,
             netPowerWatts = normalizePower(thermalPower.netPowerWatts),
-            storageRemainingFormatted = storageData.second,
-            storageRemainingTime = storageData.first,
+            storageAvailableBytes = if (refreshSlowDisplay) availableBytes else previous.storageAvailableBytes,
+            storageRemainingSeconds = if (refreshSlowDisplay) remainingSeconds else previous.storageRemainingSeconds,
             actualBitrateMbps = recording.actualBitrateMbps,
-            displayedFileSizeWrittenBytes = displayedSize
+            displayedFileSizeWrittenBytes = if (refreshSlowDisplay) recording.recordedBytes else previous.displayedFileSizeWrittenBytes
         )
     }
 
@@ -173,37 +184,26 @@ class StatsManager(
      * only the most recent request may replace the baseline.
      */
     private fun refreshStorage(uri: String?) {
-        val generation = storageGeneration.incrementAndGet()
-        telemetryStore.updateStorage { StorageSample(storageGeneration = generation, uri = uri) }
+        selectStorage(uri)
         scope.launch(Dispatchers.IO) {
-            val availableBytes = recordingStorage.availableBytes(RecordingDestination.fromStorageUri(uri))
-            telemetryStore.updateStorage { current ->
-                if (current.storageGeneration != generation) current
-                else current.copy(baselineAvailableBytes = availableBytes)
+            storageMutex.withLock {
+                val snapshot = telemetryStore.snapshot()
+                if (snapshot.recording.isRecording) return@withLock
+                val now = SystemClock.elapsedRealtime()
+                val requested = snapshot.storage
+                // A newly selected destination gets one immediate read; repeated requests for
+                // that same selection still obey the two-minute interval.
+                val destinationChanged = lastPolledStorageGeneration != requested.storageGeneration
+                if (!destinationChanged && lastStoragePollMs?.let { now - it < IDLE_STORAGE_INTERVAL_MS } == true) return@withLock
+                lastStoragePollMs = now
+                lastPolledStorageGeneration = requested.storageGeneration
+                val availableBytes = recordingStorage.availableBytes(RecordingDestination.fromStorageUri(requested.uri))
+                telemetryStore.updateStorage { current ->
+                    if (current.storageGeneration != requested.storageGeneration) current
+                    else current.copy(baselineAvailableBytes = availableBytes)
+                }
             }
         }
-    }
-
-    private fun formatStorageInfo(
-        availableBytes: Long?,
-        currentBitrate: Double,
-        targetBitrate: Int,
-        isRecording: Boolean
-    ): Pair<String, String> {
-        if (availableBytes == null) return "N/A" to "N/A"
-        val bitrateToUse =
-            if (isRecording && currentBitrate > 0.0) currentBitrate else targetBitrate.toDouble()
-        val bytesPerSecond = bitrateToUse * 1_000_000.0 / 8.0
-        val secondsRemaining =
-            if (bytesPerSecond > 0.0) (availableBytes / bytesPerSecond).toLong() else 0L
-        val time = when {
-            bitrateToUse <= 0.0 -> "N/A"
-            secondsRemaining <= 0L -> "0 Min"
-            secondsRemaining < 3_600L ->
-                "${round(secondsRemaining / 60.0).toInt()} Min"
-            else -> "${round(secondsRemaining / 3_600.0).toInt()} Hr"
-        }
-        return time to formatDataSize(availableBytes)
     }
 
     fun cleanup() {

@@ -85,7 +85,6 @@ internal class CameraViewModel(
         cameraRuntime = cameraRuntime,
         reporter = reporter,
         isRecordingBusy = ::isRecordingBusy,
-        requestRebind = binding::requestRebind,
         bindImmediately = binding::bindImmediately,
         cancelExposureTransition = manualControls::cancelTransition,
         normalizeManualControls = manualControls::normalizeManualControls
@@ -117,23 +116,12 @@ internal class CameraViewModel(
 
         // The recording-state collector also delivers the initial stats state.
         collectRecordingState()
-        collectLowLightBoostState()
-        viewModelScope.launch {
-            controlCoordinator.lowLightBoostRequest.collect { request ->
-                _uiState.update { it.copy(lowLightBoostRequest = request) }
-            }
-        }
-
-        collectZoomState()
-        viewModelScope.launch {
-            cameraManager.recordingOptions.collect { options ->
-                _uiState.update { it.copy(recordingOptions = options) }
-            }
-        }
-        viewModelScope.launch {
-            controlCoordinator.meteringState.collect { state ->
-                _uiState.update { it.copy(meteringState = state) }
-            }
+        collectState(cameraManager.lowLightBoostState) { state, boost -> state.copy(lowLightBoostState = boost) }
+        collectState(controlCoordinator.lowLightBoostRequest) { state, request -> state.copy(lowLightBoostRequest = request) }
+        collectState(cameraManager.recordingOptions) { state, options -> state.copy(recordingOptions = options) }
+        collectState(controlCoordinator.meteringState) { state, metering -> state.copy(meteringState = metering) }
+        if (cameraRuntime.usesCameraHardware) collectState(cameraManager.zoomState) { state, zoom ->
+            state.copy(zoomState = zoom, isCameraReady = zoom.isReady)
         }
     }
 
@@ -217,13 +205,20 @@ internal class CameraViewModel(
         if (!state.isCameraReady || state.isSettingsSheetVisible) return
         val videoCapture = cameraManager.videoCapture ?: return
         recordingStartJob = viewModelScope.launch {
-            val result = recordingManager.startRecording(
-                videoCapture, RecordingDestination.fromStorageUri(state.storageUri)
-            )
-            if (result !is CameraXRecordingManager.StartResult.Started) return@launch
-            telemetryCoordinator.startFpsCalculation()
-            statsManager.setRecordingState(true, requestedFpsForStats(), Bitrate.parse(state.bitrate) ?: 0,
-                result.destination.toStorageUri())
+            // Wait for any in-flight free-space query before CameraX starts recording.
+            updateRecordingStats(true, state.storageUri)
+            var started = false
+            try {
+                val result = recordingManager.startRecording(
+                    videoCapture, RecordingDestination.fromStorageUri(state.storageUri), state.videoCodec, state.audioCodec
+                )
+                if (result !is CameraXRecordingManager.StartResult.Started) return@launch
+                started = true
+                statsManager.updateStorageUri(result.destination.toStorageUri())
+                telemetryCoordinator.startFpsCalculation()
+            } finally {
+                if (!started) updateRecordingStats(false, state.storageUri)
+            }
         }
     }
 
@@ -263,13 +258,7 @@ internal class CameraViewModel(
                 _uiState.update { it.copy(isRecording = isRecording, isPaused = if (!isRecording) false else it.isPaused) }
                 if (!isRecording) {
                     telemetryCoordinator.stopFpsCalculation()
-                    val state = _uiState.value
-                    statsManager.setRecordingState(
-                        recording = false,
-                        targetFps = requestedFpsForStats(),
-                        targetBitrate = (Bitrate.parse(state.bitrate) ?: 0),
-                        storageUri = state.storageUri
-                    )
+                    updateRecordingStats(false, _uiState.value.storageUri)
                     // Apply a rebind that was deferred so it would not interrupt the recording.
                     binding.onRecordingFinalized()
                 }
@@ -277,25 +266,18 @@ internal class CameraViewModel(
         }
     }
 
-    private fun collectLowLightBoostState() {
-        viewModelScope.launch {
-            cameraManager.lowLightBoostState.collect { state ->
-                _uiState.update { it.copy(lowLightBoostState = state) }
-            }
-        }
+    private suspend fun updateRecordingStats(recording: Boolean, storageUri: String?) {
+        statsManager.setRecordingState(recording, requestedFpsForStats(),
+            Bitrate.parse(_uiState.value.bitrate) ?: 0, storageUri)
     }
 
-    private fun collectZoomState() {
-        if (!cameraRuntime.usesCameraHardware) return
-        viewModelScope.launch {
-            cameraManager.zoomState.collect { zoom ->
-                _uiState.update { it.copy(zoomState = zoom, isCameraReady = zoom.isReady) }
-            }
-        }
+    private fun <T> collectState(flow: StateFlow<T>, update: (CameraUiState, T) -> CameraUiState) {
+        viewModelScope.launch { flow.collect { value -> _uiState.update { update(it, value) } } }
     }
 
     override fun onCleared() {
         reporter.contextProvider = null
+        recordingManager.close()
         cameraManager.release()
         controlCoordinator.close()
         telemetryCoordinator.cleanup()

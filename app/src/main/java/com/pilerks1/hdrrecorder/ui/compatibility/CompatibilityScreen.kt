@@ -46,37 +46,35 @@ fun CompatibilityScreen(
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onShowDiagnostics: () -> Unit,
-    hardwareEnabled: Boolean = true,
-    mandatory: Boolean = false
+    hardwareEnabled: Boolean = true
 ) {
     SystemUiManagement()
-    val blocked = hardwareEnabled && (mandatory || state.loading || state.scanning)
-    BackHandler(enabled = blocked) { }
+    BackHandler { onNavigateBack() }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Scaffold(
         topBar = {
-            TopAppBar(title = { Text("Device Compatibility") }, navigationIcon = {
-                if (!blocked) IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            TopAppBar(title = { Text(stringResource(R.string.ui_device_compatibility)) }, navigationIcon = {
+                IconButton(onClick = onNavigateBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back))
                 }
             }, actions = {
-                if (hardwareEnabled && state.ready) TextButton(onClick = onRefresh) { Text("Refresh") }
+                if (hardwareEnabled && state.ready) TextButton(onClick = onRefresh) { Text(stringResource(R.string.ui_refresh)) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black, titleContentColor = Color.White,
                 navigationIconContentColor = Color.White))
         }, containerColor = Color.Black, contentColor = Color.White
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             when {
-                !hardwareEnabled -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Not reported") }
+                !hardwareEnabled -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.ui_not_reported)) }
                 state.failed -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center) {
                     TextButton(onClick = onShowDiagnostics) { Text(stringResource(R.string.diagnostics_open)) }
-                    Button(onClick = onRetry) { Text("Retry") }
+                    Button(onClick = onRetry) { Text(stringResource(R.string.ui_retry)) }
                 }
                 state.loading || state.scanning -> Column(Modifier.fillMaxSize().padding(CompatibilityDimensions.loadingPadding),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     val report = state.report
-                    Text(if (report == null) "Capabilities" else "Combinations")
+                    Text(stringResource(if (report == null) R.string.ui_capabilities else R.string.ui_combinations))
                     Spacer(Modifier.height(CompatibilityDimensions.loadingGap))
                     if (report == null) CircularProgressIndicator() else {
                         LinearProgressIndicator(progress = { report.combinations.size.toFloat() / report.total }, modifier = Modifier.fillMaxWidth())
@@ -86,13 +84,14 @@ fun CompatibilityScreen(
                 state.report != null -> {
                     val report = state.report
                     Column(Modifier.padding(horizontal = CompatibilityDimensions.screenPadding, vertical = CompatibilityDimensions.summaryVerticalPadding)) {
-                        Text("Camera ${report.cameraId} · ${if (state.stale) "Stale" else "Current"}")
+                        Text(stringResource(R.string.ui_camera_report_status, report.cameraId,
+                            stringResource(if (state.stale) R.string.ui_stale else R.string.ui_current)))
                         Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                             .format(Date(report.completedAt ?: report.startedAt)), style = MaterialTheme.typography.bodySmall)
                     }
                     PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Black, contentColor = Color.White) {
-                        Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("CameraX") })
-                        Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Camera2") })
+                        Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.ui_camerax)) })
+                        Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.ui_camera2)) })
                     }
                     if (tab == 0) CameraXReport(report) else LazyColumn(
                         contentPadding = PaddingValues(CompatibilityDimensions.screenPadding), verticalArrangement = Arrangement.spacedBy(CompatibilityDimensions.sectionGap)
@@ -109,19 +108,19 @@ private fun CameraXReport(report: CompatibilityReport) {
     var codec by rememberSaveable { mutableStateOf<String?>(null) }
     var stabilization by rememberSaveable { mutableStateOf(true) }
     var boost by rememberSaveable { mutableStateOf(false) }
-    val index = remember(report) { report.combinations.associateBy { it.configuration.key } }
+    val index = remember(report) { report.combinations.associateBy { it.configuration } }
     val scanFps = CompatibilityConfiguration.SCAN_FPS
     val headers = listOf("Color") + scanFps.map { "$it FPS" }
     val widths = columnWidths(headers, report.colors.map { listOf(it.label) + scanFps.map { "✓" } })
     val scroll = rememberScrollState()
     LazyColumn(contentPadding = PaddingValues(CompatibilityDimensions.screenPadding), verticalArrangement = Arrangement.spacedBy(CompatibilityDimensions.reportGap)) {
         item {
-            Choice("Aspect ratio", ratio, RecordingAspectRatio.entries.map { it.storageId to it.displayLabel }) { ratio = it }
-            Choice("Video codec", codec, listOf(null to "Auto") + report.videoCodecs.map { it to it }) { codec = it }
-            Choice("Stabilization", stabilization, listOf(false to "Off", true to "On")) { stabilization = it }
-            Choice("AE boost", boost, listOf(false to "Off", true to "On")) { boost = it }
-            Text("Preview FPS · Auto", style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
-            Text("Preview dynamic range · Auto", style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+            Choice(stringResource(R.string.ui_aspect_ratio), ratio, RecordingAspectRatio.entries.map { it.storageId to it.displayLabel }) { ratio = it }
+            Choice(stringResource(R.string.ui_video_codec), codec, listOf(null to "Auto") + report.videoCodecs.map { it to it }) { codec = it }
+            Choice(stringResource(R.string.ui_stabilization), stabilization, listOf(false to "Off", true to "On")) { stabilization = it }
+            Choice(stringResource(R.string.ui_ae_boost), boost, listOf(false to "Off", true to "On")) { boost = it }
+            Text(stringResource(R.string.ui_preview_fps_auto), style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+            Text(stringResource(R.string.ui_preview_dynamic_range_auto), style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
         }
         item {
             Row(Modifier.horizontalScroll(scroll).background(Color.DarkGray)) {
@@ -135,7 +134,7 @@ private fun CameraXReport(report: CompatibilityReport) {
                     Cell(color.label, widths[0])
                     for ((column, fps) in scanFps.withIndex()) {
                         val key = CompatibilityConfiguration(ratio, codec, stabilization, resolution.storageId,
-                            color.encoding, color.depth, fps).key
+                            color.encoding, color.depth, fps)
                         val combination = index[key]
                         val status = combination?.let { if (boost) it.boostStatus else it.status } ?: CompatibilityStatus.UNKNOWN
                         Box(Modifier.width(widths[column + 1]).fillMaxHeight().heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray)
@@ -153,19 +152,12 @@ private fun CameraXReport(report: CompatibilityReport) {
 
 @Composable
 private fun <T> Choice(label: String, value: T, choices: List<Pair<T, String>>, onSelect: (T) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
-        Box {
-            TextButton(onClick = { expanded = true }) {
-                Text(choices.firstOrNull { it.first == value }?.second ?: "Auto")
-            }
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                choices.forEach { (option, text) -> DropdownMenuItem(text = { Text(text) }, onClick = {
-                    onSelect(option); expanded = false
-                }) }
-            }
-        }
+        com.pilerks1.hdrrecorder.ui.camera.settings.SettingsChoiceDropdown(
+            value = choices.firstOrNull { it.first == value }?.second ?: "Auto",
+            choices = choices, onSelect = onSelect
+        )
     }
 }
 
@@ -187,14 +179,16 @@ private fun ReportTable(table: CompatibilityTable) {
 
 @Composable
 private fun Cell(value: String, width: Dp) {
-    val status = CompatibilityStatus.entries.firstOrNull { it.label == value }
+    val status = statusByLabel[value]
     Box(Modifier.width(width).fillMaxHeight().heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray).padding(CompatibilityDimensions.cellPadding)) {
         Text(cellText(value),
             color = status?.let(::statusColor) ?: Color.White, style = MaterialTheme.typography.bodySmall)
     }
 }
 
-private fun cellText(value: String): String = CompatibilityStatus.entries.firstOrNull { it.label == value }
+private val statusByLabel = CompatibilityStatus.entries.associateBy { it.label }
+
+private fun cellText(value: String): String = statusByLabel[value]
     ?.let { "${it.symbol} ${it.label}" } ?: value
 
 @Composable

@@ -1,4 +1,4 @@
-package com.pilerks1.hdrrecorder.camera.camera2
+package com.pilerks1.hdrrecorder.camera.model
 
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CaptureRequest
@@ -58,3 +58,21 @@ data class Camera2Settings(
 data class Camera2ModeCapabilities(
     val modes: Map<Camera2Control, List<Int>>
 )
+
+fun Camera2Control.modeName(mode: Int): String = when {
+    this == Camera2Control.CONTROL_AF_MODE -> when (mode) {
+        android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO -> "Continuous Video"
+        android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE -> "Continuous Picture"
+        android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_EDOF -> "EDOF"
+        else -> mode.toString()
+    }
+    this == Camera2Control.EDGE_MODE && mode == android.hardware.camera2.CaptureRequest.EDGE_MODE_ZERO_SHUTTER_LAG -> "Zero Shutter Lag"
+    this == Camera2Control.NOISE_REDUCTION_MODE && mode == android.hardware.camera2.CaptureRequest.NOISE_REDUCTION_MODE_MINIMAL -> "Minimal"
+    this == Camera2Control.NOISE_REDUCTION_MODE && mode == android.hardware.camera2.CaptureRequest.NOISE_REDUCTION_MODE_ZERO_SHUTTER_LAG -> "Zero Shutter Lag"
+    else -> when (mode) {
+        0 -> "Off"
+        1 -> "Fast"
+        2 -> "High Quality"
+        else -> mode.toString()
+    }
+}

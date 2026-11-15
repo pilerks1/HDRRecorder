@@ -1,5 +1,6 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
+import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import android.util.Range
 import androidx.camera.core.*
 import androidx.camera.core.CameraInfo
@@ -73,30 +74,14 @@ object CameraXSessionFactory {
             .setTargetRotation(rotation)
             .setDynamicRange(CameraXRecordingConfiguration.dynamicRange(config))
             .apply {
-                if (config.manualFpsRange == null) setTargetFrameRate(Range(config.fps, config.fps))
+                if (!config.isManualFps) setTargetFrameRate(Range(config.fps, config.fps))
             }.build()
     }
 }
 
-/** Construct the requested outputs without predicting whether the device will accept them. */
-internal data class PreparedCameraXSession(
-    val previewOptions: PreviewOptions,
-    val configuration: CaptureConfiguration,
-    val preview: Preview,
-    val videoCapture: VideoCapture<Recorder>
-)
 
-internal object CameraXSessionPreparation {
-    fun prepare(
-        cameraInfo: CameraInfo,
-        requested: CaptureConfiguration,
-        displayRotation: Int,
-        onRecordingOptions: (RecordingOptions) -> Unit
-    ): PreparedCameraXSession {
-        val previewOptions = CameraXPreviewConfiguration.queryOptions(cameraInfo)
-        onRecordingOptions(CameraXRecordingConfiguration.queryOptions(cameraInfo))
-        val video = CameraXSessionFactory.video(requested, displayRotation)
-        val preview = CameraXSessionFactory.preview(requested, displayRotation)
-        return PreparedCameraXSession(previewOptions, requested, preview, video)
+internal val RecordingAspectRatio.cameraXValue: Int
+    get() = when (this) {
+        RecordingAspectRatio.FOUR_THREE -> androidx.camera.core.AspectRatio.RATIO_4_3
+        RecordingAspectRatio.SIXTEEN_NINE -> androidx.camera.core.AspectRatio.RATIO_16_9
     }
-}

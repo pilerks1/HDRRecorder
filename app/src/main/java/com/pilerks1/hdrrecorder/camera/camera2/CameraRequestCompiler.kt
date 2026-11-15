@@ -1,5 +1,9 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import android.hardware.camera2.CameraMetadata as AndroidCameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.os.Build
@@ -212,7 +216,7 @@ object CameraRequestCompiler {
                 GammaCurve.CUSTOM -> TonemapCurves.custom
             })
             GammaMode.PRESET_CURVE -> builder.set(CaptureRequest.TONEMAP_PRESET_CURVE, settings.preset.camera2Value)
-            GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
+            GammaMode.AUTO, GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
         }
     }
 }

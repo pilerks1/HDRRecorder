@@ -16,7 +16,6 @@ class CameraMetadata(private val characteristics: CameraCharacteristics) {
 }
 
 data class CameraDescriptor(
-    val id: String,
     val metadata: Result<CameraMetadata>
 ) {
     val physicalCameraIds get() = metadata.getOrNull()?.physicalCameraIds.orEmpty()
@@ -55,7 +54,7 @@ class CameraCatalog private constructor(private val application: Application) {
             permission = currentPermission
         }
         return cached.getOrPut(id) {
-            CameraDescriptor(id, runCatching { CameraMetadata(manager.getCameraCharacteristics(id)) })
+            CameraDescriptor(runCatching { CameraMetadata(manager.getCameraCharacteristics(id)) })
         }
     }
 

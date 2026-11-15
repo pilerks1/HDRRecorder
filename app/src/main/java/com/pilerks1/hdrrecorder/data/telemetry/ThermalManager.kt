@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
+import android.os.SystemClock
 import android.os.PowerManager
 import androidx.annotation.RequiresApi
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
@@ -21,7 +22,7 @@ import kotlin.math.abs
  */
 private fun batteryCurrentToAmps(rawCurrent: Long): Double? {
     if (rawCurrent == Long.MIN_VALUE) return null
-    return if (kotlin.math.abs(rawCurrent) < 20_000L) {
+    return if (abs(rawCurrent) < 20_000L) {
         rawCurrent.toDouble() / 1_000.0
     } else {
         rawCurrent.toDouble() / 1_000_000.0
@@ -38,8 +39,16 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
     // Cached values for fast, non-blocking retrieval
     @Volatile private var currentThermalStatus = PowerManager.THERMAL_STATUS_NONE
-    @Volatile private var lastForecast = 0.0f
+    @Volatile private var cachedForecast: ThermalForecast = ThermalForecast.Unavailable
+    private var lastHeadroomPollMs: Long? = null
     @Volatile private var cachedVoltageMv = 4000
+
+    @Volatile private var headroomThresholds: Map<Int, Float>? = null
+    private val headroomListener = if (Build.VERSION.SDK_INT >= 36) {
+        PowerManager.OnThermalHeadroomChangedListener { _, _, _, thresholds ->
+            headroomThresholds = thresholds
+        }
+    } else null
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -56,17 +65,36 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
     init {
         powerManager.addThermalStatusListener(thermalStatusListener)
-        // Register receiver for voltage tracking
+        if (Build.VERSION.SDK_INT >= 36) headroomListener?.let {
+            powerManager.addThermalHeadroomListener(context.mainExecutor, it)
+        }
         context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     }
 
     /** Heavy API call; StatsManager calls it about every 10 seconds off the main thread. */
+    @Synchronized
     fun updateHeadroom() {
-        lastForecast = try {
+        val now = SystemClock.elapsedRealtime()
+        if (lastHeadroomPollMs?.let { now - it < 10_000L } == true) return
+        lastHeadroomPollMs = now
+        if (Build.VERSION.SDK_INT >= 35 && headroomThresholds == null) {
+            headroomThresholds = try { powerManager.thermalHeadroomThresholds } catch (error: Exception) {
+                reporter.report(IssueCode.TELEMETRY, "thermalThresholds", error, notify = false)
+                emptyMap()
+            }
+        }
+        val headroom = try {
             powerManager.getThermalHeadroom(60)
         } catch (e: Exception) {
             reporter.report(IssueCode.TELEMETRY, "thermalHeadroom", e, notify = false)
-            0.0f
+            Float.NaN
+        }
+        cachedForecast = if (!headroom.isFinite() || headroom < 0f) {
+            ThermalForecast.Unavailable
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            mapHeadroomToStatus(headroom)
+        } else {
+            ThermalForecast.Headroom(headroom)
         }
     }
 
@@ -83,26 +111,23 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
         // Use cached voltage from the broadcast receiver
         val netWatts = (cachedVoltageMv.toDouble() / 1000.0) * currentAmps
 
-        val forecast = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-            mapHeadroomToStatus(lastForecast)
-        } else {
-            ThermalForecast.Headroom(lastForecast)
-        }
-
         return ThermalPowerSample(
             thermalStatus = ThermalStatus.fromInt(currentThermalStatus),
-            thermalForecast = forecast,
+            thermalForecast = cachedForecast,
             netPowerWatts = netWatts
         )
     }
 
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private fun mapHeadroomToStatus(headroom: Float): ThermalForecast {
-        val thresholds = powerManager.thermalHeadroomThresholds
+        val thresholds = headroomThresholds.orEmpty().filter { (status, value) ->
+            status in PowerManager.THERMAL_STATUS_LIGHT..PowerManager.THERMAL_STATUS_SHUTDOWN &&
+                value.isFinite() && value > 0f
+        }
         if (thresholds.isEmpty()) return ThermalForecast.Headroom(headroom)
-        val highestStatus = thresholds.keys
-            .filter { headroom >= (thresholds[it] ?: Float.MAX_VALUE) }
-            .maxByOrNull { it }
+        val highestStatus = thresholds.entries
+            .filter { headroom >= it.value }
+            .maxByOrNull { it.key }?.key
         return when {
             highestStatus != null -> ThermalForecast.Status(ThermalStatus.fromInt(highestStatus))
             thresholds.containsKey(PowerManager.THERMAL_STATUS_LIGHT) -> ThermalForecast.Status(ThermalStatus.NONE)
@@ -112,12 +137,16 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
     fun cleanup() {
         try {
-            powerManager.removeThermalStatusListener(thermalStatusListener)
+            try {
+                if (Build.VERSION.SDK_INT >= 36) headroomListener?.let(powerManager::removeThermalHeadroomListener)
+            } finally {
+                powerManager.removeThermalStatusListener(thermalStatusListener)
+            }
         } finally {
             try {
                 context.unregisterReceiver(batteryReceiver)
             } catch (_: IllegalArgumentException) {
-                // Already unregistered: cleanup is idempotent.
+                // Cleanup may be requested more than once.
             }
         }
     }

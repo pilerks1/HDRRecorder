@@ -1,8 +1,11 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,6 +17,7 @@ import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.data.telemetry.CameraTelemetry
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSlider
+import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderAction
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.BaseSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.autoManualBinding
@@ -41,7 +45,7 @@ internal fun IsoPanel(
                 effectiveValue = if (state.isManualIso) state.isoValue else telemetry.iso,
                 onSet = onSetIso
             ),
-            contentDescription = "ISO",
+            contentDescription = stringResource(R.string.ui_iso),
             axis = axis,
             modifier = modifier,
             enabled = enabled,
@@ -69,7 +73,7 @@ internal fun IsoPanel(
                 },
                 onSet = onSetPostRawSensitivity
             ),
-            contentDescription = "Post-RAW sensitivity boost",
+            contentDescription = stringResource(R.string.ui_post_raw_sensitivity_boost),
             axis = axis,
             modifier = modifier,
             enabled = enabled,
@@ -77,16 +81,9 @@ internal fun IsoPanel(
         )
     }
 
-    if (axis.usesVerticalTrack) {
-        Row(Modifier.fillMaxSize()) {
-            postSlider(Modifier.weight(1f))
-            sensorSlider(Modifier.weight(1f))
-        }
-    } else {
-        Column(Modifier.fillMaxSize()) {
-            postSlider(Modifier.weight(1f))
-            sensorSlider(Modifier.weight(1f))
-        }
+    AxisStack(axis, Modifier.fillMaxSize(), crossAxis = true, equalWeights = true) {
+        postSlider(Modifier)
+        sensorSlider(Modifier)
     }
 }
 
@@ -94,13 +91,12 @@ internal fun IsoPanel(
 internal fun ShutterControlPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    cameraTelemetry: StateFlow<CameraTelemetry>,
+    telemetry: CameraTelemetry,
     axis: AxisSpec,
     controlsEnabled: Boolean,
     onSetSs: (Boolean, Long?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val telemetry by cameraTelemetry.collectAsStateWithLifecycle()
         val scale = remember(caps?.ssRangeNanos) { CameraSliderScales.shutter(caps) }
         AutoManualSlider(
             scale = scale,
@@ -109,7 +105,7 @@ internal fun ShutterControlPanel(
                 effectiveValue = if (state.isManualSs) state.ssValueNanos else telemetry.shutterNanos,
                 onSet = onSetSs
             ),
-            contentDescription = "Shutter speed",
+            contentDescription = stringResource(R.string.ui_shutter_speed),
             axis = axis,
             enabled = controlsEnabled,
             onInteractionFinished = onManualControlInteractionFinished
@@ -134,7 +130,7 @@ internal fun ExposureCompensationControlPanel(
             value = scale.progress(state.evValueIndex),
             axis = axis,
             labelString = scale.formatValue(state.evValueIndex),
-            contentDescription = "Exposure compensation",
+            contentDescription = stringResource(R.string.ui_exposure_compensation),
             ruler = scale.ruler,
             layoutLabels = scale.layoutLabels,
             onValueChange = { onSetEv(true, scale.value(it)) },
@@ -148,15 +144,15 @@ internal fun ExposureCompensationControlPanel(
                 onSetEv(false, 0)
                 onManualControlInteractionFinished()
             },
-            secondaryButtonText = if (LowLightBoostPolicy.isSupported(caps?.supportsLowLightBoost == true)) "NHT" else null,
-            secondaryButtonEnabled = controlsEnabled && isLowLightBoostEligible,
-            secondaryButtonColor = if (state.isLowLightBoostEnabled) Color.Yellow else Color.DarkGray,
-            secondaryButtonTextColor = if (state.isLowLightBoostEnabled) Color.Black else Color.LightGray,
-            onSecondaryButtonClick = if (LowLightBoostPolicy.isSupported(caps?.supportsLowLightBoost == true)) {
-                {
+            secondaryAction = if (caps?.supportsLowLightBoost == true) SliderAction(
+                text = "NHT",
+                enabled = controlsEnabled && isLowLightBoostEligible,
+                background = if (state.isLowLightBoostEnabled) Color.Yellow else Color.DarkGray,
+                textColor = if (state.isLowLightBoostEnabled) Color.Black else Color.LightGray,
+                onClick = {
                     onSetLowLightBoost(!state.isLowLightBoostEnabled)
                     onManualControlInteractionFinished()
                 }
-            } else null
+            ) else null
         )
 }

@@ -1,7 +1,6 @@
 package com.pilerks1.hdrrecorder.camera.model
 
 import android.util.Range
-import androidx.camera.core.AspectRatio
 
 /**
  * Everything that determines the bound CameraX session, independent of screen state.
@@ -10,10 +9,11 @@ import androidx.camera.core.AspectRatio
 data class CaptureConfiguration(
     val fps: Int = 30,
     val manualFpsRange: Range<Int>? = null,
+    val isManualFps: Boolean = false,
     val resolution: Resolution = Resolution.FHD,
     val aspectRatio: RecordingAspectRatio = RecordingAspectRatio.FOUR_THREE,
-    val encoding: VideoEncoding = VideoEncoding.HLG,
-    val bitDepth: Int = 10,
+    val encoding: VideoEncoding = VideoEncoding.SDR,
+    val bitDepth: Int = 8,
     val videoCodec: String? = null,
     val audioCodec: String? = null,
     val bitrate: String = "",
@@ -47,23 +47,17 @@ enum class PreviewDynamicRange(val storageId: String, val displayName: String) {
 data class PreviewOptions(
     val frameRates: List<Range<Int>> = emptyList(),
     val dynamicRanges: List<PreviewDynamicRange> = emptyList()
-) {
-    fun reconcile(settings: PreviewSettings): PreviewSettings = settings.copy(
-        frameRate = settings.frameRate?.takeIf { it in frameRates },
-        dynamicRange = settings.dynamicRange?.takeIf { it in dynamicRanges }
-    )
-}
+)
 
 /** Recording and preview aspect ratios exposed by the camera UI. */
 enum class RecordingAspectRatio(
     val displayLabel: String,
     val storageId: String,
     val width: Int,
-    val height: Int,
-    val cameraXValue: Int
+    val height: Int
 ) {
-    FOUR_THREE("4:3", "4_3", 4, 3, AspectRatio.RATIO_4_3),
-    SIXTEEN_NINE("16:9", "16_9", 16, 9, AspectRatio.RATIO_16_9);
+    FOUR_THREE("4:3", "4_3", 4, 3),
+    SIXTEEN_NINE("16:9", "16_9", 16, 9);
 
     val landscapeRatio: Float
         get() = width.toFloat() / height.toFloat()

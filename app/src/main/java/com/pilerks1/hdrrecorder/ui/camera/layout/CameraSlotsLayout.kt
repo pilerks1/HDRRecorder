@@ -3,6 +3,7 @@ package com.pilerks1.hdrrecorder.ui.camera.layout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
@@ -38,15 +39,19 @@ fun CameraSlotsLayout(
     cutoutInsets: EdgeInsets,
     panelThickness: (AxisSpec) -> PanelThicknessSpec,
     statsSize: (axis: AxisSpec, maxWidth: Int, maxHeight: Int) -> IntSize,
-    stats: @Composable (AxisSpec) -> Unit,
+    stats: @Composable (AxisSpec, Int, Int) -> Unit,
     preview: @Composable (CameraLayoutSpec) -> Unit,
     secondaryControls: @Composable (CameraLayoutSpec) -> Unit,
     expandedPanel: @Composable (CameraLayoutSpec) -> Unit,
     primaryActions: @Composable (CameraLayoutSpec) -> Unit,
     manualReset: @Composable (CameraLayoutSpec) -> Unit,
     lowLightBoostIndicator: @Composable (CameraLayoutSpec) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showExpandedPanel: Boolean = true,
+    showManualReset: Boolean = true,
+    showLowLightBoost: Boolean = true
 ) {
+    val compositions = remember { CameraSlotCompositions() }
     SubcomposeLayout(modifier = modifier) { constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -84,40 +89,44 @@ fun CameraSlotsLayout(
                 .takeIf { it.mode == CameraLayoutMode.SHRUNK }
         } else null
         val spec = fullscreenSpec ?: safeSpec
-        val statsPlaceable = subcompose(CameraSlot.STATS) { stats(axis) }
+        val statsWidth = if (fullscreenSpec != null) width else safeWidth
+        val statsHeight = if (fullscreenSpec != null) height else safeHeight
+        val statsPlaceable = subcompose(CameraSlot.STATS, compositions.content(
+            CameraSlot.STATS, Triple(axis, statsWidth, statsHeight), stats
+        ) { stats(axis, statsWidth, statsHeight) })
             .single()
             .measure(if (fullscreenSpec != null) Constraints(0, width, 0, height) else Constraints(0, safeWidth, 0, safeHeight))
 
-        val previewPlaceable = subcompose(CameraSlot.PREVIEW) {
+        val previewPlaceable = subcompose(CameraSlot.PREVIEW, compositions.content(CameraSlot.PREVIEW, spec, preview) {
             Box(Modifier.fillMaxSize()) { preview(spec) }
-        }
+        })
             .single()
             .measure(spec.preview.fixedConstraints())
-        val controlsPlaceable = subcompose(CameraSlot.SECONDARY_CONTROLS) {
+        val controlsPlaceable = subcompose(CameraSlot.SECONDARY_CONTROLS, compositions.content(CameraSlot.SECONDARY_CONTROLS, spec, secondaryControls) {
             Box(Modifier.fillMaxSize()) { secondaryControls(spec) }
-        }
+        })
             .single()
             .measure(spec.secondaryControls.fixedConstraints())
-        val expandedPlaceable = subcompose(CameraSlot.EXPANDED_PANEL) {
+        val expandedPlaceable = if (showExpandedPanel) subcompose(CameraSlot.EXPANDED_PANEL, compositions.content(CameraSlot.EXPANDED_PANEL, spec, expandedPanel) {
             Box(Modifier.fillMaxSize()) { expandedPanel(spec) }
-        }
+        })
             .single()
-            .measure(spec.expandedPanel.fixedConstraints())
-        val primaryPlaceable = subcompose(CameraSlot.PRIMARY_ACTIONS) {
+            .measure(spec.expandedPanel.fixedConstraints()) else null
+        val primaryPlaceable = subcompose(CameraSlot.PRIMARY_ACTIONS, compositions.content(CameraSlot.PRIMARY_ACTIONS, spec, primaryActions) {
             Box(Modifier.fillMaxSize()) { primaryActions(spec) }
-        }
+        })
             .single()
             .measure(spec.primaryActions.fixedConstraints())
-        val lowLightBoostPlaceable = subcompose(CameraSlot.LOW_LIGHT_BOOST_INDICATOR) {
+        val lowLightBoostPlaceable = if (showLowLightBoost) subcompose(CameraSlot.LOW_LIGHT_BOOST_INDICATOR, compositions.content(CameraSlot.LOW_LIGHT_BOOST_INDICATOR, spec, lowLightBoostIndicator) {
             Box(Modifier.fillMaxSize()) { lowLightBoostIndicator(spec) }
-        }
+        })
             .single()
-            .measure(spec.lowLightBoostIndicator.fixedConstraints())
-        val manualResetPlaceable = subcompose(CameraSlot.MANUAL_RESET) {
+            .measure(spec.lowLightBoostIndicator.fixedConstraints()) else null
+        val manualResetPlaceable = if (showManualReset) subcompose(CameraSlot.MANUAL_RESET, compositions.content(CameraSlot.MANUAL_RESET, spec, manualReset) {
             Box(Modifier.fillMaxSize()) { manualReset(spec) }
-        }
+        })
             .single()
-            .measure(spec.manualReset.fixedConstraints())
+            .measure(spec.manualReset.fixedConstraints()) else null
 
         layout(width, height) {
             previewPlaceable.place(spec.preview.left.roundToInt(), spec.preview.top.roundToInt())
@@ -126,13 +135,13 @@ fun CameraSlotsLayout(
                 spec.secondaryControls.left.roundToInt(),
                 spec.secondaryControls.top.roundToInt()
             )
-            expandedPlaceable.place(spec.expandedPanel.left.roundToInt(), spec.expandedPanel.top.roundToInt())
+            expandedPlaceable?.place(spec.expandedPanel.left.roundToInt(), spec.expandedPanel.top.roundToInt())
             primaryPlaceable.place(spec.primaryActions.left.roundToInt(), spec.primaryActions.top.roundToInt())
-            lowLightBoostPlaceable.place(
+            lowLightBoostPlaceable?.place(
                 spec.lowLightBoostIndicator.left.roundToInt(),
                 spec.lowLightBoostIndicator.top.roundToInt()
             )
-            manualResetPlaceable.place(
+            manualResetPlaceable?.place(
                 spec.manualReset.left.roundToInt(),
                 spec.manualReset.top.roundToInt()
             )
@@ -144,3 +153,15 @@ private fun LayoutRect.fixedConstraints(): Constraints = Constraints.fixed(
     width.roundToInt().coerceAtLeast(0),
     height.roundToInt().coerceAtLeast(0)
 )
+
+/** Retains one composition per slot while its immutable geometry and rendering input match. */
+private class CameraSlotCompositions {
+    private class Entry(val key: Any, val render: Any, val content: @Composable () -> Unit)
+    private val entries = mutableMapOf<CameraSlot, Entry>()
+
+    fun content(slot: CameraSlot, key: Any, render: Any, block: @Composable () -> Unit): @Composable () -> Unit {
+        val previous = entries[slot]
+        if (previous != null && previous.key == key && previous.render === render) return previous.content
+        return block.also { entries[slot] = Entry(key, render, it) }
+    }
+}

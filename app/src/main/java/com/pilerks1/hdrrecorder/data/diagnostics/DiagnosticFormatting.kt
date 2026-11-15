@@ -67,4 +67,4 @@ private fun redact(message: String): String = SENSITIVE_TEXT.replace(message, "<
 
 private val SENSITIVE_TEXT = Regex("""(content|file)://\S+|/(storage|sdcard|data|mnt)/\S*""")
 private val CONTEXT_KEYS = setOf("cameraId", "fps", "resolution", "encoding", "bitDepth", "videoCodec",
-    "recording", "platformCode", "recovery", "destination", "previewRange", "query", "stabilization")
+    "recording", "platformCode", "recovery", "destination", "query", "stabilization")

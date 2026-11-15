@@ -37,7 +37,11 @@ internal class CameraBindingController(
     val isRebindPending: Boolean
         get() = cameraRebindJob?.isActive == true || pendingHardRebind
 
-    fun bindImmediately() = scheduleCameraRebind(debounce = false)
+    fun bindImmediately() {
+        pendingHardRebind = false
+        pendingSoftRebind = false
+        scheduleCameraRebind(debounce = false)
+    }
 
     fun deferSoftRebind() {
         pendingSoftRebind = true
@@ -57,8 +61,7 @@ internal class CameraBindingController(
     }
 
     fun onRecordingFinalized() {
-        val state = uiState.value
-        if (pendingHardRebind && !state.isSettingsSheetVisible) {
+        if (pendingHardRebind && !uiState.value.isSettingsSheetVisible) {
             pendingHardRebind = false
             scheduleCameraRebind(debounce = false)
         }

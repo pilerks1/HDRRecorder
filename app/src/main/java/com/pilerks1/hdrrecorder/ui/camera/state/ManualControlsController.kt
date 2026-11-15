@@ -156,6 +156,6 @@ internal class ManualControlsController(
     }
 
     fun applyCameraControls(coalesce: Boolean = false) {
-        if (cameraRuntime.usesCameraHardware) controlCoordinator.update(buildDesiredCameraState(), coalesce)
+        if (cameraRuntime.usesCameraHardware && !uiState.value.isExposureTransitioning) controlCoordinator.update(buildDesiredCameraState(), coalesce)
     }
 }

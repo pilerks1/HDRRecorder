@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ModeNight
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +47,7 @@ import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 @Composable
 internal fun CameraScreen(
     uiState: CameraUiState,
-    surfaceRequest: androidx.camera.core.SurfaceRequest?,
+    surfaceRequest: SurfaceRequest?,
     actions: CameraActions,
     onNavigateToCompatibility: () -> Unit,
     onShowDiagnostics: () -> Unit
@@ -66,13 +69,16 @@ internal fun CameraScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        val controlPanels = availableControlPanels(uiState.cameraCapabilities)
+        val controlPanels = remember(uiState.cameraCapabilities) { availableControlPanels(uiState.cameraCapabilities) }
         val panelSizing = rememberSliderPaneSizing(controlPanels, uiState.cameraCapabilities, uiState.zoomState)
         val statsRail = rememberStatsRail(actions.stats, uiState.isRecording)
         val activePanel = uiState.activePanel
         CameraControlTouchTargets {
             CameraSlotsLayout(
                 aspectRatio = uiState.selectedAspectRatio,
+                showExpandedPanel = activePanel != null,
+                showManualReset = uiState.manualControlsState.hasManualSliderOverride,
+                showLowLightBoost = uiState.isLowLightBoostActive,
                 secondaryButtonCount = controlPanels.size,
                 cutoutInsets = contentCutoutInsets,
                 panelThickness = { axis ->
@@ -82,7 +88,7 @@ internal fun CameraScreen(
                     )
                 },
                 statsSize = statsRail::size,
-                stats = { axis -> CameraStatsRail(rail = statsRail, axis = axis) },
+                stats = { axis, width, height -> CameraStatsRail(rail = statsRail, axis = axis, maxWidth = width, maxHeight = height) },
                 preview = { layoutSpec ->
                     val expandedBounds = if (activePanel != null) {
                         layoutSpec.expandedPanel.relativeTo(layoutSpec.preview)
@@ -138,7 +144,6 @@ internal fun CameraScreen(
                                 actions.onManualControlsChange(
                                     ManualControlsState::resetManualSlidersToAuto
                                 )
-                                actions.onManualControlInteractionFinished()
                             },
                             modifier = Modifier.fillMaxSize()
                         )
@@ -157,7 +162,7 @@ internal fun CameraScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ModeNight,
-                                contentDescription = "Low-light boost active",
+                                contentDescription = stringResource(R.string.ui_low_light_boost_active),
                                 tint = Color.Yellow,
                                 modifier = Modifier.fillMaxSize()
                             )

@@ -1,5 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.camera.layout
 
+import kotlin.math.roundToInt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -15,13 +16,20 @@ fun AxisStack(
     axis: AxisSpec,
     modifier: Modifier = Modifier,
     spacing: Dp = 0.dp,
+    crossAxis: Boolean = false,
+    equalWeights: Boolean = false,
     content: @Composable () -> Unit
 ) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val spacingPx = spacing.roundToPx()
-        val vertical = axis.usesVerticalTrack
+        val vertical = axis.usesVerticalTrack != crossAxis
         val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val placeables = measurables.map { it.measure(childConstraints) }
+        val primary = if (vertical) constraints.maxHeight else constraints.maxWidth
+        val share = if (measurables.isEmpty()) 0 else
+            ((primary - spacingPx * (measurables.size - 1)) / measurables.size).coerceAtLeast(0)
+        val measuredConstraints = if (!equalWeights) childConstraints else if (vertical)
+            Constraints.fixed(constraints.maxWidth, share) else Constraints.fixed(share, constraints.maxHeight)
+        val placeables = measurables.map { it.measure(measuredConstraints) }
         val contentPrimary = placeables.sumOf { if (vertical) it.height else it.width } +
             spacingPx * (placeables.size - 1).coerceAtLeast(0)
         val contentCross = placeables.maxOfOrNull { if (vertical) it.width else it.height } ?: 0
@@ -73,5 +81,13 @@ fun AxisOverlay(
                 actions.place(paddingPx, (height - actions.height) / 2)
             }
         }
+    }
+}
+
+internal fun evenlySpacedOrigins(availableLength: Int, sizes: IntArray): IntArray {
+    val gap = (availableLength - sizes.sum()).coerceAtLeast(0).toFloat() / (sizes.size + 1)
+    var next = gap
+    return IntArray(sizes.size) { index ->
+        next.roundToInt().also { next += sizes[index] + gap }
     }
 }

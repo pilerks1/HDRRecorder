@@ -36,6 +36,8 @@ import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -165,7 +167,7 @@ fun CameraPreview(
             }
 
             meteringState.anchor?.let { anchor ->
-                val density = androidx.compose.ui.platform.LocalDensity.current
+                val density = LocalDensity.current
                 val x = with(density) { (anchor.x * previewSize.width).toDp() }
                 val y = with(density) { (anchor.y * previewSize.height).toDp() }
                 val rings = if (meteringState.mode == MeteringMode.PERSISTENT) listOf(CameraDimensions.meteringOuterRingSize, CameraDimensions.meteringInnerRingSize) else listOf(CameraDimensions.meteringOuterRingSize)
@@ -194,14 +196,17 @@ fun CameraPreview(
 /** Collects the duration here so each tick recomposes only the timer. */
 @Composable
 private fun RecordingTimer(durationNanos: StateFlow<Long>, isRecording: Boolean, modifier: Modifier) {
-    val recordedDurationNanos by durationNanos.collectAsStateWithLifecycle()
-    // Hardware duration is the single time source.
-    if (!isRecording && recordedDurationNanos <= 0L) return
-    val seconds = recordedDurationNanos / NANOS_PER_SECOND
+    val wholeSeconds = remember(durationNanos) {
+        durationNanos.map { it / NANOS_PER_SECOND }.distinctUntilChanged()
+    }
+    val initialSeconds = remember(durationNanos) { durationNanos.value / NANOS_PER_SECOND }
+    val seconds by wholeSeconds.collectAsStateWithLifecycle(initialValue = initialSeconds)
+    // Hardware duration is still sampled at the existing cadence; only visible changes recompose.
+    if (!isRecording && seconds <= 0L) return
     val h = seconds / 3600
     val m = (seconds % 3600) / 60
     val s = seconds % 60
-    val timeString = if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+    val timeString = if (h > 0) "%d:%02d:%02d".format(java.util.Locale.US, h, m, s) else "%02d:%02d".format(java.util.Locale.US, m, s)
     Text(
         text = timeString,
         color = Color.White,

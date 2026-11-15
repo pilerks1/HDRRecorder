@@ -1,9 +1,10 @@
-package com.pilerks1.hdrrecorder.camera.camera2
+package com.pilerks1.hdrrecorder.camera.model
 
 import android.hardware.camera2.CaptureRequest
 import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 
 enum class GammaMode(val camera2Value: Int, val displayName: String) {
+    AUTO(-1, "Auto"),
     CONTRAST_CURVE(CaptureRequest.TONEMAP_MODE_CONTRAST_CURVE, "Contrast Curve"),
     FAST(CaptureRequest.TONEMAP_MODE_FAST, "Fast"),
     HIGH_QUALITY(CaptureRequest.TONEMAP_MODE_HIGH_QUALITY, "High Quality"),
@@ -17,7 +18,7 @@ enum class GammaPreset(val camera2Value: Int, val displayName: String) {
 }
 
 data class GammaSettings(
-    val mode: GammaMode = GammaMode.HIGH_QUALITY,
+    val mode: GammaMode = GammaMode.AUTO,
     val value: Float = 2.2f,
     val curve: GammaCurve = GammaCurve.HLG,
     val preset: GammaPreset = GammaPreset.SRGB
@@ -27,7 +28,7 @@ data class GammaSettings(
     }
 
     fun supportedMode(modes: List<GammaMode>): GammaMode? =
-        mode.takeIf { it in modes }
+        if (mode == GammaMode.AUTO) null else mode.takeIf { it in modes }
             ?: GammaMode.HIGH_QUALITY.takeIf { it in modes }
             ?: GammaMode.FAST.takeIf { it in modes }
             ?: modes.firstOrNull()

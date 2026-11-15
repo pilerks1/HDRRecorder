@@ -1,5 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
+import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -30,7 +31,6 @@ private data class RangeSliderTickLayout(
 internal fun FpsSliderThumb(
     value: Float,
     color: Color,
-    textColor: Color,
     textRotation: Float
 ) {
     Box(
@@ -39,12 +39,12 @@ internal fun FpsSliderThumb(
                 width = SliderDimensions.rangeThumbWidth,
                 height = SliderDimensions.rangeThumbHeight
             )
-            .background(color, androidx.compose.foundation.shape.CircleShape),
+            .background(color, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "${value.toInt()}",
-            color = textColor,
+            text = "${value.roundToInt()}",
+            color = color,
             style = UiTextStyles.Slider.rangeThumb,
             modifier = Modifier
                 .wrapContentSize(unbounded = true)
@@ -68,14 +68,6 @@ internal fun RangeSliderTickAxis(
     val textMeasurer = rememberTextMeasurer()
     val textStyle = remember(color) { UiTextStyles.Slider.rangeTick.copy(color = color) }
     val tickLayouts = remember(ticks, color, density, textMeasurer) {
-        if (ticks.isEmpty()) {
-            (0..10).map { index ->
-                RangeSliderTickLayout(
-                    fraction = index / 10f,
-                    label = null
-                )
-            }
-        } else {
             ticks.map { tick ->
                 RangeSliderTickLayout(
                     fraction = tick.position,
@@ -84,7 +76,6 @@ internal fun RangeSliderTickAxis(
                     }
                 )
             }
-        }
     }
 
     Canvas(

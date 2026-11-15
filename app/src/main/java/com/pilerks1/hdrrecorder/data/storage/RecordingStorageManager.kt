@@ -49,7 +49,7 @@ class RecordingStorageManager(private val context: Context, private val reporter
 
     /** A saved destination must still have a writable directory and persisted grant. */
     suspend fun checkPresetDestination(value: String): Result<Boolean> =
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        withContext(Dispatchers.IO) {
             try {
                 val uri = Uri.parse(value)
                 if (!DocumentsContract.isTreeUri(uri) || resolver.persistedUriPermissions.none {
@@ -62,7 +62,7 @@ class RecordingStorageManager(private val context: Context, private val reporter
                         cursor.getInt(1) and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE != 0
                 } ?: false
                 Result.success(usable)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 Result.failure(error)
@@ -70,7 +70,7 @@ class RecordingStorageManager(private val context: Context, private val reporter
         }
 
     /** Call from an IO dispatcher. Custom-folder setup falls back to primary MediaStore storage. */
-    fun createOutput(destination: RecordingDestination, fileName: String): RecordingOutput {
+    fun createOutput(destination: RecordingDestination, fileName: String, mimeType: String): RecordingOutput {
         if (destination is RecordingDestination.DocumentTree) {
             var document: Uri? = null
             var descriptor: ParcelFileDescriptor? = null
@@ -78,13 +78,13 @@ class RecordingStorageManager(private val context: Context, private val reporter
                 val directory = DocumentsContract.buildDocumentUriUsingTree(
                     destination.uri, DocumentsContract.getTreeDocumentId(destination.uri)
                 )
-                document = DocumentsContract.createDocument(resolver, directory, "application/octet-stream", fileName)
+                document = DocumentsContract.createDocument(resolver, directory, mimeType, fileName)
                     ?: error("Document provider did not create the requested file")
                 descriptor = resolver.openFileDescriptor(document, "rw")
                     ?: error("Document provider did not open the requested file")
                 return RecordingOutput(
                     FileDescriptorOutputOptions.Builder(descriptor).build(),
-                    destination, fileName, descriptor, document
+                    destination, descriptor, document
                 )
             } catch (error: Exception) {
                 closeDescriptor(descriptor)
@@ -95,15 +95,13 @@ class RecordingStorageManager(private val context: Context, private val reporter
 
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            // The video collection requires a recognized video MIME type at insertion.
-            // This provisional type is replaced using Android's detection after finalization.
-            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.Video.Media.RELATIVE_PATH, "DCIM/HDR-Recorder")
         }
         val options = MediaStoreOutputOptions.Builder(
             resolver, MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         ).setContentValues(values).build()
-        return RecordingOutput(options, RecordingDestination.Default, fileName, null, null)
+        return RecordingOutput(options, RecordingDestination.Default, null, null)
     }
 
     /** Call from an IO dispatcher. An unavailable measurement is never another drive's space. */
@@ -139,7 +137,6 @@ class RecordingStorageManager(private val context: Context, private val reporter
     inner class RecordingOutput internal constructor(
         val options: OutputOptions,
         val destination: RecordingDestination,
-        private val fileName: String,
         private val descriptor: ParcelFileDescriptor?,
         private val document: Uri?
     ) {
@@ -153,34 +150,10 @@ class RecordingStorageManager(private val context: Context, private val reporter
         }
 
         /** Call from an IO dispatcher. Failed recordings retain their files, matching the existing behavior. */
-        fun complete(outputUri: Uri, successful: Boolean) {
+        fun complete() {
             if (finished) return
             finished = true
             closeDescriptor(descriptor)
-            if (successful) correctOutputMetadata(document ?: outputUri, fileName, document != null)
-        }
-    }
-
-    private fun correctOutputMetadata(uri: Uri, originalName: String, isDocument: Boolean) {
-        val mimeType = MediaMetadataRetriever().use { retriever ->
-            retriever.setDataSource(context, uri)
-            retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
-        } ?: error("Android could not identify the recording MIME type")
-        check(mimeType.startsWith("video/")) { "Unexpected recording MIME type: $mimeType" }
-        val extension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType)
-            ?.takeIf { it.isNotBlank() }
-            ?: error("Android has no filename extension for $mimeType")
-        val fileName = "$originalName.$extension"
-        if (isDocument) {
-            // Document MIME types are provider-owned; providers may report stale or generic types.
-            DocumentsContract.renameDocument(resolver, uri, fileName)
-                ?: error("Document provider could not rename the recording")
-        } else {
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            }
-            check(resolver.update(uri, values, null, null) > 0) { "Unable to update recording metadata" }
         }
     }
 

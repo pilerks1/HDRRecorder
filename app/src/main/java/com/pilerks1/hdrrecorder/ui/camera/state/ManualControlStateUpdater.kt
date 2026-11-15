@@ -13,7 +13,7 @@ object ManualControlStateUpdater {
     data class ExposureDefaults(
         val isoValue: Int?,
         val shutterNanos: Long?,
-        val postRawSensitivityBoost: Int? = null
+        val postRawSensitivityBoost: Int?
     )
 
     fun calculateNextState(
@@ -54,18 +54,15 @@ object ManualControlStateUpdater {
         state: ManualControlsState,
         caps: CameraCapabilities,
         selectedFps: Int,
-        previewFpsRange: Range<Int>? = null
+        previewFpsRange: Range<Int>?
     ): ManualControlsState {
         var normalized = clearUnsupportedControls(state, caps)
         if (!caps.supportsFullManualExposure && normalized.isManualIso && normalized.isManualSs) {
             normalized = normalized.withAutoExposure()
         }
         // Post-RAW boost is owned by full manual exposure, in both directions.
-        val fullManual = normalized.isManualPostRawSensitivity || (normalized.isManualIso && normalized.isManualSs)
-        normalized = if (caps.supportsPostRawSensitivityBoost && fullManual) {
-            normalized.copy(isManualIso = true, isManualSs = true, isManualPostRawSensitivity = true)
-        } else {
-            normalized.copy(isManualPostRawSensitivity = false, postRawSensitivityBoost = null)
+        if (caps.supportsPostRawSensitivityBoost && normalized.isManualPostRawSensitivity) {
+            normalized = normalized.copy(isManualIso = true, isManualSs = true)
         }
         normalized = clearInactiveValues(
             completeRequiredValues(normalized, caps, ExposureDefaults(null, null, postRawSensitivityBoost = 100))
@@ -88,12 +85,14 @@ object ManualControlStateUpdater {
                 isoValue = newState.isoValue
                     ?: exposureDefaults.isoValue
                     ?: caps.isoRange?.lower,
-                postRawSensitivityBoost = newState.postRawSensitivityBoost
-                    ?: exposureDefaults.postRawSensitivityBoost,
+                postRawSensitivityBoost = if (caps.supportsPostRawSensitivityBoost)
+                    newState.postRawSensitivityBoost ?: exposureDefaults.postRawSensitivityBoost else null,
                 ssValueNanos = newState.ssValueNanos
                     ?: exposureDefaults.shutterNanos
                     ?: caps.ssRangeNanos?.lower
             )
+        } else {
+            newState = newState.copy(isManualPostRawSensitivity = false, postRawSensitivityBoost = null)
         }
         if (caps.supportsCCT && newState.isManualWb) {
             val temperatureRange = caps.cctTemperatureRange
@@ -110,11 +109,7 @@ object ManualControlStateUpdater {
         caps: CameraCapabilities
     ): ManualControlsState = state.copy(
         isManualIso = state.isManualIso && caps.hasManualIsoControl,
-        isManualPostRawSensitivity = state.isManualPostRawSensitivity &&
-            caps.supportsPostRawSensitivityBoost,
-        postRawSensitivityBoost = state.postRawSensitivityBoost.takeIf {
-            caps.supportsPostRawSensitivityBoost
-        },
+        isManualPostRawSensitivity = state.isManualPostRawSensitivity && caps.supportsPostRawSensitivityBoost,
         isManualSs = state.isManualSs && caps.hasManualShutterControl,
         isManualEv = state.isManualEv && caps.hasExposureCompensationControl,
         evValueIndex = if (caps.hasExposureCompensationControl) state.evValueIndex else 0,
@@ -137,15 +132,11 @@ object ManualControlStateUpdater {
         return when {
             enabledIso && !enabledShutter -> newState.copy(
                 isManualSs = false,
-                ssValueNanos = null,
-                isManualPostRawSensitivity = false,
-                postRawSensitivityBoost = null
+                ssValueNanos = null
             )
             enabledShutter && !enabledIso -> newState.copy(
                 isManualIso = false,
-                isoValue = null,
-                isManualPostRawSensitivity = false,
-                postRawSensitivityBoost = null
+                isoValue = null
             )
             else -> newState.withAutoExposure()
         }
@@ -158,12 +149,6 @@ object ManualControlStateUpdater {
         state: ManualControlsState
     ): ManualControlsState = state.copy(
         isoValue = state.isoValue.takeIf { state.isManualIso },
-        isManualPostRawSensitivity = state.isManualPostRawSensitivity &&
-            state.isManualIso &&
-            state.isManualSs,
-        postRawSensitivityBoost = state.postRawSensitivityBoost.takeIf {
-            state.isManualPostRawSensitivity && state.isManualIso && state.isManualSs
-        },
         ssValueNanos = state.ssValueNanos.takeIf { state.isManualSs },
         isManualEv = state.isManualEv && state.evValueIndex != 0,
         evValueIndex = state.evValueIndex.takeIf { state.isManualEv } ?: 0,
@@ -179,10 +164,7 @@ object ManualControlStateUpdater {
         caps: CameraCapabilities
     ): ManualControlsState {
         if (!caps.supportsPostRawSensitivityBoost) {
-            return newState.copy(
-                isManualPostRawSensitivity = false,
-                postRawSensitivityBoost = null
-            )
+            return newState.copy(isManualPostRawSensitivity = false)
         }
 
         val leftFullManualThroughSensorControl =
@@ -208,15 +190,7 @@ object ManualControlStateUpdater {
             )
         }
 
-        val remainsFullManual = newState.isManualIso && newState.isManualSs
-        return if (remainsFullManual) {
-            newState.copy(isManualPostRawSensitivity = true)
-        } else {
-            newState.copy(
-                isManualPostRawSensitivity = false,
-                postRawSensitivityBoost = null
-            )
-        }
+        return newState
     }
 
     private fun returnsToAutoFromUnsupportedHybrid(

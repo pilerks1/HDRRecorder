@@ -1,5 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +31,7 @@ fun StorageSettingsSection(
 
     val displayPath = getReadablePath(storageUri)
 
-    SectionTitle("Storage")
+    SectionTitle(stringResource(R.string.ui_storage))
 
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -38,7 +40,7 @@ fun StorageSettingsSection(
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = SettingsDimensions.sectionSpacing)) {
             Text(
-                text = "Storage Location",
+                text = stringResource(R.string.ui_storage_location),
                 fontSize = UiTextStyles.Settings.rowTitleSize,
                 color = Color.White
             )
@@ -58,7 +60,7 @@ fun StorageSettingsSection(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
         ) {
-            Text(text = "Select")
+            Text(text = stringResource(R.string.ui_select))
         }
     }
 }

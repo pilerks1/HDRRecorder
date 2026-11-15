@@ -51,7 +51,7 @@ class CompatibilityScanner(
     }
 
     @androidx.annotation.OptIn(ExperimentalMimeTypeApi::class)
-    suspend fun scan(previous: CompatibilityReport?, onProgress: (CompatibilityReport) -> Unit): CompatibilityReport =
+    suspend fun scan(onProgress: (CompatibilityReport) -> Unit): CompatibilityReport =
         withContext(Dispatchers.Default) {
             val provider = ProcessCameraProvider.getInstance(context).await()
             val info = DefaultBackCameraRepository(context).cameraInfo(provider)
@@ -118,27 +118,15 @@ class CompatibilityScanner(
                                 resolution.storageId, color.encoding, color.depth, fps))
                         }
             }
-            val keys = candidates.map { it.key }.toSet()
-            val resumable = previous?.takeIf {
-                it.completedAt == null && it.environment == environment && it.cameraId == cameraId &&
-                    it.total == candidates.size && it.colors == colors && it.videoCodecs == videoCodecs &&
-                    it.combinations.all { result -> result.configuration.key in keys }
-            }
             var report = CompatibilityReport(environment = environment, cameraId = cameraId,
-                startedAt = resumable?.startedAt ?: System.currentTimeMillis(), total = candidates.size,
-                videoCodecs = videoCodecs, audioCodecs = audioCodecs, colors = colors,
-                cameraX = cameraX, camera2 = camera2, combinations = resumable?.combinations.orEmpty())
-            suspend fun checkpoint() {
-                store.write(COMPATIBILITY_REPORT_ID, CompatibilityReportJson.encode(report))
-                onProgress(report)
-            }
-            checkpoint()
-            val completed = report.combinations.associateBy { it.configuration.key }
-            val results = report.combinations.toMutableList()
+                startedAt = System.currentTimeMillis(), total = candidates.size,
+                videoCodecs = videoCodecs, colors = colors,
+                cameraX = cameraX, camera2 = camera2)
+            onProgress(report)
+            val results = mutableListOf<CompatibilityCombination>()
             val qualitySupport = mutableMapOf<String, Boolean?>()
             for (config in candidates) {
                 currentCoroutineContext().ensureActive()
-                if (config.key in completed) continue
                 val color = colors.first { it.encoding == config.encoding && it.depth == config.depth }
                 val capture = CaptureConfiguration(
                     fps = config.fps,
@@ -191,11 +179,11 @@ class CompatibilityScanner(
                     else -> S.CONDITIONAL
                 }
                 results += CompatibilityCombination(config, status, boostStatus)
-                report = report.copy(combinations = results.toList())
-                if (results.size % 24 == 0) checkpoint() else onProgress(report)
+                if (results.size % 24 == 0) onProgress(report.copy(combinations = results.toList()))
             }
-            report = report.copy(completedAt = System.currentTimeMillis())
-            checkpoint()
+            report = report.copy(completedAt = System.currentTimeMillis(), combinations = results.toList())
+            store.write(COMPATIBILITY_REPORT_ID, CompatibilityReportJson.encode(report))
+            onProgress(report)
             report
         }
 

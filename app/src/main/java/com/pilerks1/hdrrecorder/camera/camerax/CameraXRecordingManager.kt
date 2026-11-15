@@ -13,6 +13,7 @@ import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
 import com.pilerks1.hdrrecorder.data.telemetry.StatsManager
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -54,6 +55,8 @@ class CameraXRecordingManager(
 
     // Finalization must outlive the screen that started the recording.
     private val finalizationScope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    private var closing = false
+    private var starting = false
     private var activeRecording: ActiveRecording? = null
     private var nextRecordingId = 0L
 
@@ -62,23 +65,33 @@ class CameraXRecordingManager(
 
     /** Call from the main thread; the caller must not start another recording until this returns. */
     @SuppressLint("MissingPermission")
-    suspend fun startRecording(videoCapture: VideoCapture<Recorder>, destination: RecordingDestination): StartResult {
-        if (activeRecording != null) {
+    suspend fun startRecording(
+        videoCapture: VideoCapture<Recorder>,
+        destination: RecordingDestination,
+        videoCodec: String?,
+        audioCodec: String?
+    ): StartResult {
+        if (closing || starting || activeRecording != null) {
             reporter.report(IssueCode.RECORDING_BUSY, "startRecording")
             return StartResult.Failed
         }
 
-        Log.d("CameraXRecordingManager", "startRecording called")
+        starting = true
 
+        val webm = videoCodec in setOf("video/x-vnd.on2.vp8", "video/x-vnd.on2.vp9") ||
+            (videoCodec == null &&
+                audioCodec in setOf("audio/vorbis", "audio/opus"))
+        val extension = if (webm) "webm" else "mp4"
+        val mimeType = if (webm) "video/webm" else "video/mp4"
         val name = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
-            .format(System.currentTimeMillis())
+            .format(System.currentTimeMillis()) + ".$extension"
 
         // createOutput already falls back to MediaStore when the custom folder is unusable.
         var pendingOutput: RecordingStorageManager.RecordingOutput? = null
         var operation = "createRecordingOutput"
         return try {
             // Retain ownership even if cancellation discards the IO dispatcher's return value.
-            withContext(Dispatchers.IO) { pendingOutput = storage.createOutput(destination, name) }
+            withContext(Dispatchers.IO) { pendingOutput = storage.createOutput(destination, name, mimeType) }
             val output = requireNotNull(pendingOutput)
             operation = "startRecording"
             val session = ActiveRecording(id = nextRecordingId++, output = output)
@@ -97,6 +110,7 @@ class CameraXRecordingManager(
             reporter.report(IssueCode.RECORDING_START, operation, e)
             StartResult.Failed
         } finally {
+            starting = false
             pendingOutput?.let { output ->
                 withContext(NonCancellable + Dispatchers.IO) { output.abort() }
             }
@@ -113,7 +127,6 @@ class CameraXRecordingManager(
     }
 
     fun stopRecording() {
-        Log.d("CameraXRecordingManager", "stopRecording called")
         val session = activeRecording ?: return
         if (!session.stopRequested) {
             session.stopRequested = true
@@ -143,54 +156,56 @@ class CameraXRecordingManager(
 
     private fun handleRecordingEvent(recordingId: Long, event: VideoRecordEvent) {
         val session = activeRecording?.takeIf { it.id == recordingId } ?: return
-        when (event) {
-            is VideoRecordEvent.Status -> {
-                val stats = event.recordingStats
-                val bytes = stats.numBytesRecorded
-                val durationNanos = stats.recordedDurationNanos
+        if (event is VideoRecordEvent.Status || event is VideoRecordEvent.Finalize) {
+            val stats = event.recordingStats
+            val bytes = stats.numBytesRecorded
+            val durationNanos = stats.recordedDurationNanos
 
-                // 1. Calculate precise bitrate using hardware deltas
-                var bitrate = 0.0
-                if (session.lastDurationNanos > 0L) {
-                    val deltaBytes = bytes - session.lastBytes
-                    val deltaNanos = durationNanos - session.lastDurationNanos
-                    val deltaSeconds = deltaNanos / NANOS_PER_SECOND.toDouble()
-                    if (deltaSeconds > 0) {
-                        bitrate = (deltaBytes * 8.0) / (deltaSeconds * 1_000_000.0)
-                    }
-                }
-
-                session.lastBytes = bytes
-                session.lastDurationNanos = durationNanos
-
-                // 2. Update StatsManager with real hardware numbers and calculated bitrate.
-                // This hardware duration is the single source of truth for recording time.
-                statsManager.updateHardwareStats(bytes, durationNanos, bitrate)
-            }
-            is VideoRecordEvent.Start -> {
-                Log.d("CameraXRecordingManager", "Recording started")
-            }
-            is VideoRecordEvent.Finalize -> finalizationScope.launch {
-                // Finalize is asynchronous: startup catches cannot handle failures here.
-                var completionError: Exception? = null
-                try {
-                    withContext(Dispatchers.IO) {
-                        session.output.complete(event.outputResults.outputUri, successful = !event.hasError())
-                    }
-                } catch (error: Exception) {
-                    completionError = error
-                } finally {
-                    activeRecording = null
-                    _isRecording.value = false
-                }
-                if (event.hasError()) {
-                    completionError?.let { cleanup -> event.cause?.let { cleanup.addSuppressed(it) } }
-                    reporter.report(IssueCode.RECORDING_FAILED, "finalizeRecording", completionError ?: event.cause,
-                        mapOf("platformCode" to event.error.toString(), "recording" to "false"))
-                } else if (completionError != null) {
-                    reporter.report(IssueCode.RECORDING_METADATA, "finalizeMetadata", completionError)
+            // 1. Calculate precise bitrate using hardware deltas
+            var bitrate = 0.0
+            if (session.lastDurationNanos > 0L) {
+                val deltaBytes = bytes - session.lastBytes
+                val deltaNanos = durationNanos - session.lastDurationNanos
+                val deltaSeconds = deltaNanos / NANOS_PER_SECOND.toDouble()
+                if (deltaSeconds > 0) {
+                    bitrate = (deltaBytes * 8.0) / (deltaSeconds * 1_000_000.0)
                 }
             }
+
+            session.lastBytes = bytes
+            session.lastDurationNanos = durationNanos
+
+            // 2. Update StatsManager with real hardware numbers and calculated bitrate.
+            // This hardware duration is the single source of truth for recording time.
+            statsManager.updateHardwareStats(bytes, durationNanos, bitrate)
         }
+        if (event is VideoRecordEvent.Finalize) finalizationScope.launch {
+            // Finalize is asynchronous: startup catches cannot handle failures here.
+            var completionError: Exception? = null
+            try {
+                withContext(Dispatchers.IO) {
+                    session.output.complete()
+                }
+            } catch (error: Exception) {
+                completionError = error
+            } finally {
+                activeRecording = null
+                _isRecording.value = false
+            }
+            if (event.hasError()) {
+                completionError?.let { cleanup -> event.cause?.let { cleanup.addSuppressed(it) } }
+                reporter.report(IssueCode.RECORDING_FAILED, "finalizeRecording", completionError ?: event.cause,
+                    mapOf("platformCode" to event.error.toString(), "recording" to "false"))
+            } else if (completionError != null) {
+                reporter.report(IssueCode.STORAGE_CLEANUP, "finalizeRecording", completionError)
+            }
+            if (closing) finalizationScope.cancel()
+        }
+    }
+
+    fun close() {
+        closing = true
+        stopRecording()
+        if (activeRecording == null) finalizationScope.cancel()
     }
 }

@@ -17,20 +17,15 @@ internal data class RibbonTickLayout(
     val auxiliaryLabel: Boolean
 )
 
-internal data class RibbonAxisGeometry(
-    val axisStart: Float,
-    val axisEnd: Float
-)
-
 internal fun ribbonAxisGeometry(
     width: Float,
     edgePadding: Float,
     reservedStart: Float,
     reservedEnd: Float
-): RibbonAxisGeometry {
+): RangeSliderGeometry {
     val axisStart = maxOf(edgePadding, reservedStart).coerceAtMost(width / 2f)
     val axisEnd = minOf(width - edgePadding, width - reservedEnd).coerceAtLeast(axisStart)
-    return RibbonAxisGeometry(axisStart, axisEnd)
+    return RangeSliderGeometry(axisStart, axisEnd)
 }
 
 private fun ribbonTickLabelTop(
@@ -63,7 +58,8 @@ internal fun DrawScope.drawRibbonSlider(
     value: Float,
     textRotation: Float,
     tickLayouts: List<RibbonTickLayout>,
-    drawnAuxiliaryLabels: ArrayList<ClosedFloatingPointRange<Float>>,
+    regularLabels: List<RibbonTickLayout>,
+    drawnAuxiliaryLabels: ArrayList<RibbonLabelBounds>,
     metrics: RibbonDrawingMetrics
 ) {
     val axisGeometry = ribbonAxisGeometry(
@@ -76,21 +72,24 @@ internal fun DrawScope.drawRibbonSlider(
     val centerY = metrics.standardPaneEdgePaddingPx + metrics.sliderTopExtentPx
     val totalPanDistancePx = metrics.virtualLengthPx
 
+    var drawnCount = 0
     clipRect(left = axisGeometry.axisStart, right = axisGeometry.axisEnd) {
         fun labelHalfExtent(label: TextLayoutResult): Float =
             (if (textRotation == 0f) label.size.width else label.size.height) / 2f
-        fun overlaps(start: Float, end: Float, other: ClosedFloatingPointRange<Float>): Boolean =
-            start < other.endInclusive + metrics.labelGapPx && end + metrics.labelGapPx > other.start
+        fun overlaps(start: Float, end: Float, otherStart: Float, otherEnd: Float): Boolean =
+            start < otherEnd + metrics.labelGapPx && end + metrics.labelGapPx > otherStart
         // Auxiliary labels yield to regular labels and to auxiliary labels already drawn.
         fun collides(start: Float, end: Float): Boolean =
-            tickLayouts.any { tick ->
+            regularLabels.any { tick ->
                 val label = tick.label
                 if (tick.auxiliaryLabel || label == null) return@any false
                 val x = centerX + (tick.fraction - value) * totalPanDistancePx
                 val half = labelHalfExtent(label)
-                overlaps(start, end, (x - half)..(x + half))
-            } || drawnAuxiliaryLabels.any { overlaps(start, end, it) }
-        drawnAuxiliaryLabels.clear()
+                overlaps(start, end, x - half, x + half)
+            } || (0 until drawnCount).any { index ->
+                val bounds = drawnAuxiliaryLabels[index]
+                overlaps(start, end, bounds.start, bounds.end)
+            }
         tickLayouts.forEach { tick ->
             val tickX = centerX + (tick.fraction - value) * totalPanDistancePx
             if (tickX < axisGeometry.axisStart || tickX > axisGeometry.axisEnd) return@forEach
@@ -121,7 +120,10 @@ internal fun DrawScope.drawRibbonSlider(
                     !(tick.auxiliaryLabel && collides(start, end)) &&
                     start >= axisGeometry.axisStart && end <= axisGeometry.axisEnd
                 ) {
-                    if (tick.auxiliaryLabel) drawnAuxiliaryLabels.add(start..end)
+                    if (tick.auxiliaryLabel) {
+                        if (drawnCount == drawnAuxiliaryLabels.size) drawnAuxiliaryLabels.add(RibbonLabelBounds())
+                        drawnAuxiliaryLabels[drawnCount++].apply { this.start = start; this.end = end }
+                    }
                     rotate(
                         degrees = textRotation,
                         pivot = Offset(tickX, topLeft.y + label.size.height / 2f)
@@ -140,3 +142,5 @@ internal fun DrawScope.drawRibbonSlider(
         strokeWidth = SliderDimensions.centerIndicatorStrokeWidth.toPx()
     )
 }
+
+internal class RibbonLabelBounds(var start: Float = 0f, var end: Float = 0f)
