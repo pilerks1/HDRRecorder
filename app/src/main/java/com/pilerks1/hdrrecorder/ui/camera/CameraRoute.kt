@@ -6,7 +6,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,7 +27,6 @@ internal fun CameraRoute(
     )
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    val view = LocalView.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val surfaceRequest by viewModel.surfaceRequest.collectAsStateWithLifecycle()
     val actions = remember(viewModel) {
@@ -42,15 +40,16 @@ internal fun CameraRoute(
         )
     }
 
+    // Reports the initial rotation synchronously when applied, before attachCamera binds.
+    DisplayRotationListener(viewModel::onDisplayRotationChanged)
     LaunchedEffect(lifecycleOwner) {
-        viewModel.attachCamera(lifecycleOwner, view.display?.rotation ?: 0)
+        viewModel.attachCamera(lifecycleOwner)
     }
 
     SystemUiManagement()
     ScreenTimeoutManagement(isRecording = uiState.isRecording)
     HdrBrightnessManagement(shouldLimitBrightness = uiState.isForceDisplaySdrEnabled)
     ActivityOrientationManagement(isRecording = uiState.isRecording)
-    DisplayRotationListener(viewModel::onDisplayRotationChanged)
 
     CameraScreen(
         uiState = uiState,

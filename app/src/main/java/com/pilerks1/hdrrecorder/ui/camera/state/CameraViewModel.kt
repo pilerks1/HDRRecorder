@@ -241,8 +241,7 @@ internal class CameraViewModel(
     private fun requestedFpsForStats(): Int? = _uiState.value.selectedFps
         .takeUnless { _uiState.value.manualControlsState.isManualFps }
 
-    fun attachCamera(lifecycleOwner: LifecycleOwner, displayRotation: Int) =
-        binding.attachCamera(lifecycleOwner, displayRotation)
+    fun attachCamera(lifecycleOwner: LifecycleOwner) = binding.attachCamera(lifecycleOwner)
 
     fun onDisplayRotationChanged(rotation: Int) = binding.onDisplayRotationChanged(rotation)
 

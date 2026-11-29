@@ -7,7 +7,7 @@ lifecycleRuntimeKtx = "2.11.0"
 lifecycleViewmodelCompose = "2.11.0"
 activityCompose = "1.13.0"
 composeBom = "2026.09.00"
-cameraX = "1.7.0-rc01"
+cameraX = "1.7.0"
 
 
 [libraries]

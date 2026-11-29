@@ -61,6 +61,8 @@ internal class CameraBindingController(
     }
 
     fun onRecordingFinalized() {
+        // A rotation that arrived while capture rotation was frozen is applied now.
+        if (cameraRuntime.usesCameraHardware) cameraManager.updateRotation(lastDisplayRotation)
         if (pendingHardRebind && !uiState.value.isSettingsSheetVisible) {
             pendingHardRebind = false
             scheduleCameraRebind(debounce = false)
@@ -78,7 +80,8 @@ internal class CameraBindingController(
      * Keeps CameraX aligned with the rotation of the Activity's actual display.
      * The Activity itself is sensor-driven by Android (fullSensor), so this callback
      * never decides or requests a screen orientation and never rebinds the camera.
-     * Capture rotation stays frozen for the duration of a recording.
+     * Capture rotation stays frozen for the duration of a recording. This listener is the
+     * only source of display rotation, including the initial value used by the first bind.
      */
     fun onDisplayRotationChanged(rotation: Int) {
         if (rotation != lastDisplayRotation) controlCoordinator.cancelMetering()
@@ -88,7 +91,7 @@ internal class CameraBindingController(
     }
 
     /** Attaches the current lifecycle and starts the initial bind without an arbitrary delay. */
-    fun attachCamera(lifecycleOwner: LifecycleOwner, displayRotation: Int) {
+    fun attachCamera(lifecycleOwner: LifecycleOwner) {
         if (!cameraRuntime.usesCameraHardware) return
         val lifecycleChanged = cameraLifecycleOwner !== lifecycleOwner
         if (lifecycleChanged) {
@@ -102,7 +105,6 @@ internal class CameraBindingController(
             })
         }
         cameraLifecycleOwner = lifecycleOwner
-        lastDisplayRotation = displayRotation
         scheduleCameraRebind(debounce = !lifecycleChanged)
     }
 

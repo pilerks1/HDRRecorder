@@ -8,7 +8,6 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -27,17 +26,11 @@ fun ActivityOrientationManagement(isRecording: Boolean) {
     val context = LocalContext.current
     val activity = context as Activity
 
-    LaunchedEffect(isRecording) {
-        activity.requestedOrientation = if (isRecording) {
-            ActivityInfo.SCREEN_ORIENTATION_LOCKED
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
-        }
-    }
-
-    DisposableEffect(activity) {
+    // Restores the manifest's fullSensor value, so other screens keep the same rotation behavior.
+    DisposableEffect(activity, isRecording) {
+        if (isRecording) activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
         onDispose {
-            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         }
     }
 }
@@ -54,8 +47,6 @@ fun DisplayRotationListener(onDisplayRotationChanged: (Int) -> Unit) {
     val latestCallback = rememberUpdatedState(onDisplayRotationChanged)
 
     DisposableEffect(context, view) {
-        val display = view.display ?: return@DisposableEffect onDispose { }
-        val displayId = display.displayId
         val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
@@ -63,13 +54,12 @@ fun DisplayRotationListener(onDisplayRotationChanged: (Int) -> Unit) {
             override fun onDisplayRemoved(displayId: Int) = Unit
 
             override fun onDisplayChanged(changedDisplayId: Int) {
-                if (changedDisplayId == displayId) {
-                    latestCallback.value(view.display?.rotation ?: display.rotation)
-                }
+                val display = view.display ?: return
+                if (changedDisplayId == display.displayId) latestCallback.value(display.rotation)
             }
         }
 
-        latestCallback.value(display.rotation)
+        view.display?.let { latestCallback.value(it.rotation) }
         displayManager.registerDisplayListener(listener, null)
 
         onDispose {

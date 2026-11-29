@@ -19,7 +19,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
     // Keep symbols outside build/ so clean does not remove diagnostics for shipped versions.
     val releaseMappingArchive = tasks.register<Copy>("archiveReleaseMapping") {
-        dependsOn("minifyReleaseWithR8")
+        dependsOn("minifyReleaseWithR8", "mergeReleaseComposeMapping")
         from(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))
         into(rootProject.layout.projectDirectory.dir(
             "release-diagnostics/${defaultConfig.versionCode}-${defaultConfig.versionName}"

@@ -123,7 +123,7 @@ state/scope. They do not create additional camera writers or state stores.
 
 ## Physical-device acceptance
 
-Validate on the Samsung S24 / Android 16: camera inventory, reported telemetry,
+Validate on the Samsung S24 / Android 17: camera inventory, reported telemetry,
 Auto/manual/priority handoffs, Auto restoration, focus/CCT, EV/metering/low light,
 processing controls, rapid slider changes, recording, rotation, background/resume,
 and changed settings during rebinding. Confirm that unchanged snapshots cause no
