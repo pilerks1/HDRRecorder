@@ -5,6 +5,9 @@ import android.util.Rational
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
 import com.pilerks1.hdrrecorder.camera.model.DefaultCameraInventory
+import com.pilerks1.hdrrecorder.camera.model.LowLightBoostObservation
+import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRequestState
+import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRuntimeState
 import com.pilerks1.hdrrecorder.camera.model.ZoomShortcut
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
@@ -69,6 +72,7 @@ internal class UiTestbedCameraRuntime : CameraRuntime {
             is CameraUiEvent.SetZoomRatio -> currentState.copy(zoomState = currentState.zoomState.let {
                 it.copy(ratio = event.ratio.coerceIn(it.minRatio, it.maxRatio))
             })
+            is CameraUiEvent.SetLowLightBoost -> setLowLightBoost(event.enabled, currentState)
             is CameraUiEvent.StartMetering,
             is CameraUiEvent.RemapMetering,
             is CameraUiEvent.CancelMetering,
@@ -79,7 +83,22 @@ internal class UiTestbedCameraRuntime : CameraRuntime {
         return CameraRuntimeEventResult.Handled(replacement)
     }
 
+    /** Simulates the camera reporting boost as active for the current request. */
+    private fun setLowLightBoost(enabled: Boolean, currentState: CameraUiState): CameraUiState? {
+        if (enabled && !currentState.isLowLightBoostEligible) return null
+        val generation = (currentState.lowLightBoostRequest.generation ?: 0L) + 1
+        return currentState.copy(
+            manualControlsState = currentState.manualControlsState.copy(isLowLightBoostEnabled = enabled),
+            lowLightBoostRequest = LowLightBoostRequestState(generation),
+            lowLightBoostState = LowLightBoostObservation(
+                generation,
+                if (enabled) LowLightBoostRuntimeState.ACTIVE else LowLightBoostRuntimeState.OFF
+            )
+        )
+    }
+
     private fun newTestbedState(): CameraUiState = CameraUiState(
+        isCameraReady = true,
         previewPlaceholderLabel = "UI TESTBED — NO CAMERA",
         cameraCapabilities = UiTestbedCameraData.allControlsCapabilities,
         zoomState = UiTestbedCameraData.testbedZoomState

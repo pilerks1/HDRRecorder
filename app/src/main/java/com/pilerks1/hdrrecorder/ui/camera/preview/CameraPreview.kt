@@ -149,7 +149,8 @@ fun CameraPreview(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black),
+                        // The labelled testbed placeholder is gray so the preview bounds stand out.
+                        .background(if (placeholderLabel != null) Color.DarkGray else Color.Black),
                     contentAlignment = Alignment.Center
                 ) {
                     placeholderLabel?.let { label ->
