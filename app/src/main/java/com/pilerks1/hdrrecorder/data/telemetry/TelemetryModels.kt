@@ -64,7 +64,7 @@ data class CameraSample(
 data class RecordingSample(
     val isRecording: Boolean = false,
     val targetFps: Int? = null,
-    val targetBitrateMbps: Int = 30,
+    val targetBitrateMbps: Int = 0,
     val recordedBytes: Long = 0L,
     val hardwareDurationNanos: Long = 0L,
     val actualBitrateMbps: Double = 0.0,

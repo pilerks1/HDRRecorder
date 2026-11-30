@@ -22,6 +22,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -261,6 +263,12 @@ internal class CameraViewModel(
                     // Apply a rebind that was deferred so it would not interrupt the recording.
                     binding.onRecordingFinalized()
                 }
+            }
+        }
+        // Keep the idle remaining-time estimate on the current bitrate setting.
+        viewModelScope.launch {
+            _uiState.map { Bitrate.parse(it.bitrate) ?: 0 }.distinctUntilChanged().collect { bitrate ->
+                if (!_uiState.value.isRecording) statsManager.setTargetBitrate(bitrate)
             }
         }
     }

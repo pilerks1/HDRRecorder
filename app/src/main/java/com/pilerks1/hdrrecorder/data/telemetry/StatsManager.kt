@@ -103,6 +103,10 @@ class StatsManager(
         }
     }
 
+    fun setTargetBitrate(targetBitrate: Int) {
+        telemetryStore.updateRecording { it.copy(targetBitrateMbps = targetBitrate) }
+    }
+
     /** Called directly from CameraX's recording-status callback. */
     fun updateHardwareStats(bytes: Long, durationNanos: Long, bitrate: Double) {
         telemetryStore.updateRecording {
