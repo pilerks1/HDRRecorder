@@ -1,9 +1,10 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
+import com.pilerks1.hdrrecorder.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,9 +15,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import com.pilerks1.hdrrecorder.formatFpsRange
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import kotlin.math.roundToInt
@@ -79,14 +80,14 @@ internal fun RotatingRangeSlider(
         FpsSliderThumb(thumbValue, mainColor, textRotation)
     }
 
+    val frameRateLabel = stringResource(R.string.ui_frame_rate)
     val sliderContent = @Composable {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .clearAndSetSemantics {
-                    contentDescription = "Frame rate"
-                    stateDescription = if (value.start == value.endInclusive) "${value.endInclusive.roundToInt()} FPS"
-                        else "${value.start.roundToInt()}–${value.endInclusive.roundToInt()} FPS"
+                    contentDescription = frameRateLabel
+                    stateDescription = "${formatFpsRange(value.start.roundToInt(), value.endInclusive.roundToInt())} FPS"
                     progressBarRangeInfo = ProgressBarRangeInfo(value.endInclusive, valueRange)
                     if (enabled) {
                         // Accessibility adjusts the upper bound, matching the single-thumb slider.

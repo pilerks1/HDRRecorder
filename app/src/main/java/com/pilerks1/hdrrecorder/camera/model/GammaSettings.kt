@@ -1,7 +1,6 @@
 package com.pilerks1.hdrrecorder.camera.model
 
 import android.hardware.camera2.CaptureRequest
-import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 
 enum class GammaMode(val camera2Value: Int, val displayName: String) {
     AUTO(-1, "Auto"),
@@ -27,9 +26,6 @@ data class GammaSettings(
         require(value.isFinite() && value > 0f) { "Gamma must be a finite positive number" }
     }
 
-    fun supportedMode(modes: List<GammaMode>): GammaMode? =
-        if (mode == GammaMode.AUTO) null else mode.takeIf { it in modes }
-            ?: GammaMode.HIGH_QUALITY.takeIf { it in modes }
-            ?: GammaMode.FAST.takeIf { it in modes }
-            ?: modes.firstOrNull()
+    /** The mode to apply; Auto (null) when unset or not supported by the bound camera. */
+    fun supportedMode(modes: List<GammaMode>): GammaMode? = mode.takeIf { it != GammaMode.AUTO && it in modes }
 }

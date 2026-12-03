@@ -26,6 +26,9 @@ fun Double.toSigFigs(): String {
 fun Double.trimmedDecimal(places: Int): String =
     String.format(Locale.US, "%.${places}f", this).trimEnd('0').trimEnd('.')
 
+/** A single rate for a fixed range, otherwise "lower–upper". */
+fun formatFpsRange(lower: Int, upper: Int): String = if (lower == upper) "$lower" else "$lower–$upper"
+
 /** "1/N" below one second, otherwise seconds with one decimal place. */
 fun formatShutterNanos(nanos: Long): String =
     if (nanos in 1 until NANOS_PER_SECOND) "1/${(NANOS_PER_SECOND.toDouble() / nanos).roundToLong()}"

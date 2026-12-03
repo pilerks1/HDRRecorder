@@ -3,14 +3,12 @@ package com.pilerks1.hdrrecorder.data.storage
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
-import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.StatFs
 import android.os.storage.StorageManager as AndroidStorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import android.webkit.MimeTypeMap
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.OutputOptions
@@ -19,7 +17,6 @@ import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 sealed interface RecordingDestination {
@@ -51,7 +48,7 @@ class RecordingStorageManager(private val context: Context, private val reporter
     suspend fun checkPresetDestination(value: String): Result<Boolean> =
         withContext(Dispatchers.IO) {
             try {
-                val uri = Uri.parse(value)
+                val uri = value.toUri()
                 if (!DocumentsContract.isTreeUri(uri) || resolver.persistedUriPermissions.none {
                         it.uri == uri && it.isReadPermission && it.isWritePermission
                     }) return@withContext Result.success(false)

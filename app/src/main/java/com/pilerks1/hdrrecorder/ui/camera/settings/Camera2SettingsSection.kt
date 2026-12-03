@@ -1,10 +1,9 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
-import android.hardware.camera2.CaptureRequest
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -92,7 +91,7 @@ private fun Camera2ModeRow(
             modifier = Modifier.semantics { contentDescription = "$title override" },
             colors = settingsSwitchColors()
         )
-        SettingsChoiceDropdown(
+        ChoiceDropdown(
             value = value.mode?.let(control::modeName) ?: "—",
             choices = modes.map { it to control.modeName(it) },
             onSelect = onModeChange,

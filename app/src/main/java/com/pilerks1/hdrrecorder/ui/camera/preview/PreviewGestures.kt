@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerInputScope
 import com.pilerks1.hdrrecorder.ui.camera.layout.LayoutRect
 import kotlin.math.abs
-import kotlinx.coroutines.flow.first
 
 /** One recognizer owns tap, hold, and pinch so multi-touch cannot also dispatch a tap. */
 internal suspend fun PointerInputScope.detectPreviewGestures(

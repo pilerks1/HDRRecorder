@@ -5,6 +5,7 @@ import com.pilerks1.hdrrecorder.camera.camera2.InteropSettings
 import com.pilerks1.hdrrecorder.camera.camerax.CameraControlCoordinator
 import com.pilerks1.hdrrecorder.camera.camerax.DesiredCameraState
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
+import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryCoordinator
@@ -50,9 +51,9 @@ internal class ManualControlsController(
         val telemetry = telemetryCoordinator.currentCameraTelemetry()
         val oldControls = currentUi.manualControlsState
         val exposureDefaults = ManualControlStateUpdater.ExposureDefaults(
-            isoValue = telemetry.iso,
+            isoValue = telemetry.sensorSensitivityIso,
             shutterNanos = telemetry.shutterNanos,
-            postRawSensitivityBoost = telemetry.postRawSensitivityBoost ?: 100
+            postRawSensitivityBoost = telemetry.postRawSensitivityBoost ?: UNITY_POST_RAW_SENSITIVITY_BOOST
         )
         val (newState, triggersRebind) = ManualControlStateUpdater.calculateNextState(
             oldControls,

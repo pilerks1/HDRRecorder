@@ -3,17 +3,17 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
-import com.pilerks1.hdrrecorder.data.telemetry.CameraTelemetry
+import com.pilerks1.hdrrecorder.data.telemetry.CameraSample
+import kotlinx.coroutines.flow.StateFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSliderBinding
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.state.ManualControlsState
-import kotlinx.coroutines.flow.StateFlow
 
 private data class EffectiveWhiteBalance(
     val temperatureKelvin: Int?,
@@ -24,13 +24,15 @@ private data class EffectiveWhiteBalance(
 internal fun WhiteBalanceControlPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    telemetry: CameraTelemetry,
+    telemetry: StateFlow<CameraSample>,
     axis: AxisSpec,
     onSetWb: (Boolean, Int?, Int?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val scale = remember(caps?.cctTemperatureRange) { CameraSliderScales.whiteBalance(caps) }
-    val effective = resolveEffectiveWhiteBalance(state, telemetry)
+    val sample by telemetry.collectAsStateWithLifecycle()
+    val range = caps?.cctTemperatureRange ?: return
+    val scale = remember(range) { CameraSliderScales.whiteBalance(range) }
+    val effective = resolveEffectiveWhiteBalance(state, sample)
     AutoManualSlider(
         scale = scale,
         binding = whiteBalanceBinding(state, effective, editsTemperature = true, onSetWb = onSetWb),
@@ -43,13 +45,14 @@ internal fun WhiteBalanceControlPanel(
 @Composable
 internal fun TintControlPanel(
     state: ManualControlsState,
-    telemetry: CameraTelemetry,
+    telemetry: StateFlow<CameraSample>,
     axis: AxisSpec,
     onSetWb: (Boolean, Int?, Int?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
+    val sample by telemetry.collectAsStateWithLifecycle()
     val scale = remember { CameraSliderScales.tint() }
-    val effective = resolveEffectiveWhiteBalance(state, telemetry)
+    val effective = resolveEffectiveWhiteBalance(state, sample)
     AutoManualSlider(
         scale = scale,
         binding = whiteBalanceBinding(state, effective, editsTemperature = false, onSetWb = onSetWb),
@@ -59,7 +62,11 @@ internal fun TintControlPanel(
     )
 }
 
-/** Temperature and tint share one Auto/manual mode; editing one keeps the other's current value. */
+/**
+ * Temperature and tint are one CCT pair with a shared Auto/manual mode; editing one keeps the
+ * other's current value. Fallback: a value the camera has not reported is sent as null and
+ * ManualControlStateUpdater fills it (mid temperature range, tint 0).
+ */
 private fun whiteBalanceBinding(
     state: ManualControlsState,
     effective: EffectiveWhiteBalance,
@@ -69,20 +76,18 @@ private fun whiteBalanceBinding(
     isManual = state.isManualWb,
     effectiveValue = if (editsTemperature) effective.temperatureKelvin else effective.tint,
     onToggleAuto = {
-        val temperature = effective.temperatureKelvin
-        val tint = effective.tint
         if (state.isManualWb) onSetWb(false, null, null)
-        else if (temperature != null && tint != null) onSetWb(true, temperature, tint)
+        else onSetWb(true, effective.temperatureKelvin, effective.tint)
     },
     onManualValue = { value ->
-        if (editsTemperature) effective.tint?.let { onSetWb(true, value, it) }
-        else effective.temperatureKelvin?.let { onSetWb(true, it, value) }
+        if (editsTemperature) onSetWb(true, value, effective.tint)
+        else onSetWb(true, effective.temperatureKelvin, value)
     }
 )
 
 private fun resolveEffectiveWhiteBalance(
     state: ManualControlsState,
-    telemetry: CameraTelemetry
+    telemetry: CameraSample
 ): EffectiveWhiteBalance = EffectiveWhiteBalance(
     temperatureKelvin = if (state.isManualWb) state.wbTemp else telemetry.cctTemperatureKelvin,
     tint = if (state.isManualWb) state.wbTint else telemetry.cctTint

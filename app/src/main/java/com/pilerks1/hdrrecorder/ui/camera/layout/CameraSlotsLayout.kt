@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
@@ -46,10 +46,10 @@ fun CameraSlotsLayout(
     primaryActions: @Composable (CameraLayoutSpec) -> Unit,
     manualReset: @Composable (CameraLayoutSpec) -> Unit,
     lowLightBoostIndicator: @Composable (CameraLayoutSpec) -> Unit,
-    modifier: Modifier = Modifier,
-    showExpandedPanel: Boolean = true,
-    showManualReset: Boolean = true,
-    showLowLightBoost: Boolean = true
+    showExpandedPanel: Boolean,
+    showManualReset: Boolean,
+    showLowLightBoost: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val compositions = remember { CameraSlotCompositions() }
     SubcomposeLayout(modifier = modifier) { constraints ->
@@ -97,56 +97,39 @@ fun CameraSlotsLayout(
             .single()
             .measure(if (fullscreenSpec != null) Constraints(0, width, 0, height) else Constraints(0, safeWidth, 0, safeHeight))
 
-        val previewPlaceable = subcompose(CameraSlot.PREVIEW, compositions.content(CameraSlot.PREVIEW, spec, preview) {
-            Box(Modifier.fillMaxSize()) { preview(spec) }
-        })
-            .single()
-            .measure(spec.preview.fixedConstraints())
-        val controlsPlaceable = subcompose(CameraSlot.SECONDARY_CONTROLS, compositions.content(CameraSlot.SECONDARY_CONTROLS, spec, secondaryControls) {
-            Box(Modifier.fillMaxSize()) { secondaryControls(spec) }
-        })
-            .single()
-            .measure(spec.secondaryControls.fixedConstraints())
-        val expandedPlaceable = if (showExpandedPanel) subcompose(CameraSlot.EXPANDED_PANEL, compositions.content(CameraSlot.EXPANDED_PANEL, spec, expandedPanel) {
-            Box(Modifier.fillMaxSize()) { expandedPanel(spec) }
-        })
-            .single()
-            .measure(spec.expandedPanel.fixedConstraints()) else null
-        val primaryPlaceable = subcompose(CameraSlot.PRIMARY_ACTIONS, compositions.content(CameraSlot.PRIMARY_ACTIONS, spec, primaryActions) {
-            Box(Modifier.fillMaxSize()) { primaryActions(spec) }
-        })
-            .single()
-            .measure(spec.primaryActions.fixedConstraints())
-        val lowLightBoostPlaceable = if (showLowLightBoost) subcompose(CameraSlot.LOW_LIGHT_BOOST_INDICATOR, compositions.content(CameraSlot.LOW_LIGHT_BOOST_INDICATOR, spec, lowLightBoostIndicator) {
-            Box(Modifier.fillMaxSize()) { lowLightBoostIndicator(spec) }
-        })
-            .single()
-            .measure(spec.lowLightBoostIndicator.fixedConstraints()) else null
-        val manualResetPlaceable = if (showManualReset) subcompose(CameraSlot.MANUAL_RESET, compositions.content(CameraSlot.MANUAL_RESET, spec, manualReset) {
-            Box(Modifier.fillMaxSize()) { manualReset(spec) }
-        })
-            .single()
-            .measure(spec.manualReset.fixedConstraints()) else null
+        // The Box wrapper guarantees each slot emits exactly one measurable for single().
+        fun measureSlot(slot: CameraSlot, bounds: LayoutRect, render: @Composable (CameraLayoutSpec) -> Unit) =
+            subcompose(slot, compositions.content(slot, spec, render) { Box(Modifier.fillMaxSize()) { render(spec) } })
+                .single()
+                .measure(bounds.fixedConstraints())
+
+        val previewPlaceable = measureSlot(CameraSlot.PREVIEW, spec.preview, preview)
+        val controlsPlaceable = measureSlot(CameraSlot.SECONDARY_CONTROLS, spec.secondaryControls, secondaryControls)
+        val expandedPlaceable = if (showExpandedPanel) {
+            measureSlot(CameraSlot.EXPANDED_PANEL, spec.expandedPanel, expandedPanel)
+        } else null
+        val primaryPlaceable = measureSlot(CameraSlot.PRIMARY_ACTIONS, spec.primaryActions, primaryActions)
+        val lowLightBoostPlaceable = if (showLowLightBoost) {
+            measureSlot(CameraSlot.LOW_LIGHT_BOOST_INDICATOR, spec.lowLightBoostIndicator, lowLightBoostIndicator)
+        } else null
+        val manualResetPlaceable = if (showManualReset) {
+            measureSlot(CameraSlot.MANUAL_RESET, spec.manualReset, manualReset)
+        } else null
 
         layout(width, height) {
-            previewPlaceable.place(spec.preview.left.roundToInt(), spec.preview.top.roundToInt())
-            statsPlaceable.place(spec.stats.left.roundToInt(), spec.stats.top.roundToInt())
-            controlsPlaceable.place(
-                spec.secondaryControls.left.roundToInt(),
-                spec.secondaryControls.top.roundToInt()
-            )
-            expandedPlaceable?.place(spec.expandedPanel.left.roundToInt(), spec.expandedPanel.top.roundToInt())
-            primaryPlaceable.place(spec.primaryActions.left.roundToInt(), spec.primaryActions.top.roundToInt())
-            lowLightBoostPlaceable?.place(
-                spec.lowLightBoostIndicator.left.roundToInt(),
-                spec.lowLightBoostIndicator.top.roundToInt()
-            )
-            manualResetPlaceable?.place(
-                spec.manualReset.left.roundToInt(),
-                spec.manualReset.top.roundToInt()
-            )
+            placeAt(previewPlaceable, spec.preview)
+            placeAt(statsPlaceable, spec.stats)
+            placeAt(controlsPlaceable, spec.secondaryControls)
+            placeAt(expandedPlaceable, spec.expandedPanel)
+            placeAt(primaryPlaceable, spec.primaryActions)
+            placeAt(lowLightBoostPlaceable, spec.lowLightBoostIndicator)
+            placeAt(manualResetPlaceable, spec.manualReset)
         }
     }
+}
+
+private fun Placeable.PlacementScope.placeAt(placeable: Placeable?, bounds: LayoutRect) {
+    placeable?.place(bounds.left.roundToInt(), bounds.top.roundToInt())
 }
 
 private fun LayoutRect.fixedConstraints(): Constraints = Constraints.fixed(

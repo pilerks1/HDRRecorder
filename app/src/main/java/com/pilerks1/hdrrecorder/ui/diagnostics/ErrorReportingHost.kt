@@ -14,23 +14,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.pilerks1.hdrrecorder.R
+import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReportState
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
+import com.pilerks1.hdrrecorder.data.diagnostics.IssueRecord
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueSeverity
 import com.pilerks1.hdrrecorder.ui.style.DiagnosticsDimensions
-import java.text.DateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** The only owner of error dialogs and warning/info Toasts across all app screens. */
 @Composable
@@ -48,21 +47,17 @@ private fun ErrorReportingContent(
     showHistory: Boolean,
     onShowHistoryChange: (Boolean) -> Unit
 ) {
+    // Collection is STARTED-scoped, so issues raised while stopped surface on return.
     val state by reporter.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     var selectedId by remember { mutableStateOf<String?>(null) }
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(reporter, lifecycle, resources) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            reporter.state.collect { current ->
-                current.pending.mapNotNull { id -> current.history.firstOrNull { it.id == id } }
-                    .filter { it.code.severity != IssueSeverity.ERROR }.forEach { issue ->
-                        reporter.acknowledge(issue.id)
-                        Toast.makeText(context, resources.getString(issue.code.message), Toast.LENGTH_LONG).show()
-                    }
-            }
+    val toasts = state.pendingIssues().filter { it.code.severity != IssueSeverity.ERROR }
+    LaunchedEffect(toasts, reporter, context, resources) {
+        toasts.forEach { issue ->
+            reporter.acknowledge(issue.id)
+            Toast.makeText(context, resources.getString(issue.code.message), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -97,7 +92,7 @@ private fun ErrorReportingContent(
                                 Column(Modifier.padding(DiagnosticsDimensions.recordPadding)) {
                                     Text(stringResource(issue.code.message))
                                     reporter.settingsSummary(issue)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                                    Text(DateFormat.getDateTimeInstance().format(Date(issue.timestamp)), style = MaterialTheme.typography.bodySmall)
+                                    Text(timestampFormatter.format(Instant.ofEpochMilli(issue.timestamp)), style = MaterialTheme.typography.bodySmall)
                                     Text(stringResource(R.string.diagnostics_occurrences, issue.occurrences), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -109,8 +104,7 @@ private fun ErrorReportingContent(
     }
 
     val selected = state.history.firstOrNull { it.id == selectedId }
-    val pending = if (showHistory || selected != null) null else state.pending
-        .mapNotNull { id -> state.history.firstOrNull { it.id == id } }
+    val pending = if (showHistory || selected != null) null else state.pendingIssues()
         .firstOrNull { it.code.severity == IssueSeverity.ERROR }
     val issue = selected ?: pending
     if (issue != null) {
@@ -146,3 +140,10 @@ private fun ErrorReportingContent(
         )
     }
 }
+
+private fun ErrorReportState.pendingIssues(): List<IssueRecord> =
+    pending.mapNotNull { id -> history.firstOrNull { it.id == id } }
+
+// Matches the previous java.text default (medium) date-time style.
+private val timestampFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM).withZone(ZoneId.systemDefault())

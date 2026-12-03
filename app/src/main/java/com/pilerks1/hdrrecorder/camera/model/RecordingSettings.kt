@@ -29,7 +29,7 @@ data class RecordingOptions(
 }
 
 /** Stable encoding identifiers for UI state and persisted presets. */
-enum class VideoEncoding(val storageId: String, val displayName: String) {
+enum class VideoEncoding(override val storageId: String, val displayName: String) : StorageIdentified {
     SDR("sdr", "SDR"),
     HLG("hlg", "HLG"),
     HDR10("hdr10", "HDR10"),
@@ -39,19 +39,11 @@ enum class VideoEncoding(val storageId: String, val displayName: String) {
 
     val supportsGammaCurveSelection: Boolean
         get() = this == UNSPECIFIED
-
-    companion object {
-        fun fromStorageId(value: String?): VideoEncoding? = entries.firstOrNull { it.storageId == value }
-    }
 }
 
 /** Stable gamma-curve identifiers for UI state and persisted presets. */
-enum class GammaCurve(val storageId: String, val displayName: String) {
+enum class GammaCurve(override val storageId: String, val displayName: String) : StorageIdentified {
     HLG("hlg", "HLG"),
     PQ("pq", "PQ"),
-    CUSTOM("custom", "Custom");
-
-    companion object {
-        fun fromStorageId(value: String?): GammaCurve? = entries.firstOrNull { it.storageId == value }
-    }
+    CUSTOM("custom", "Custom")
 }

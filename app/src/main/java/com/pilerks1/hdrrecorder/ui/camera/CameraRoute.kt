@@ -1,17 +1,16 @@
 package com.pilerks1.hdrrecorder.ui.camera
 
-import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraActions
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraViewModel
-import com.pilerks1.hdrrecorder.ui.camera.state.CameraViewModelFactory
+import com.pilerks1.hdrrecorder.ui.camera.state.createCameraViewModel
 
 /** Main camera surface. UI geometry and CameraX output rotation intentionally stay separate. */
 @Composable
@@ -19,12 +18,9 @@ internal fun CameraRoute(
     cameraRuntime: CameraRuntime,
     onNavigateToCompatibility: () -> Unit,
     onShowDiagnostics: () -> Unit,
-    viewModel: CameraViewModel = viewModel(
-        factory = CameraViewModelFactory(
-            application = LocalContext.current.applicationContext as Application,
-            cameraRuntime = cameraRuntime
-        )
-    )
+    viewModel: CameraViewModel = viewModel {
+        createCameraViewModel(checkNotNull(this[APPLICATION_KEY]), cameraRuntime)
+    }
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()

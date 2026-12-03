@@ -4,6 +4,7 @@ import android.util.Range
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
+import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 
 /**
  * Pure function to calculate the next ManualControlsState.
@@ -49,26 +50,20 @@ object ManualControlStateUpdater {
      * Normalizes a complete state (such as a loaded preset) against capabilities, without a
      * previous state to diff against. Low-light boost is dropped when manual exposure or an
      * effective frame rate above [LowLightBoostPolicy.MAX_FPS] makes it unavailable.
+     * Applies the same rules as a user edit, diffed against an all-Auto state.
      */
     fun normalize(
         state: ManualControlsState,
         caps: CameraCapabilities,
         selectedFps: Int,
         previewFpsRange: Range<Int>?
-    ): ManualControlsState {
-        var normalized = clearUnsupportedControls(state, caps)
-        if (!caps.supportsFullManualExposure && normalized.isManualIso && normalized.isManualSs) {
-            normalized = normalized.withAutoExposure()
-        }
-        // Post-RAW boost is owned by full manual exposure, in both directions.
-        if (caps.supportsPostRawSensitivityBoost && normalized.isManualPostRawSensitivity) {
-            normalized = normalized.copy(isManualIso = true, isManualSs = true)
-        }
-        normalized = clearInactiveValues(
-            completeRequiredValues(normalized, caps, ExposureDefaults(null, null, postRawSensitivityBoost = 100))
-        )
-        return LowLightBoostPolicy.normalize(normalized, caps.supportsLowLightBoost, selectedFps, previewFpsRange)
-    }
+    ): ManualControlsState = calculateNextState(
+        oldState = ManualControlsState(),
+        caps = caps,
+        exposureDefaults = ExposureDefaults(null, null, UNITY_POST_RAW_SENSITIVITY_BOOST),
+        selectedFps = selectedFps,
+        previewFpsRange = previewFpsRange
+    ) { state }.first
 
     /** Fills values required by full manual exposure and by manual white balance. */
     private fun completeRequiredValues(

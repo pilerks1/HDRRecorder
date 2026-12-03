@@ -1,10 +1,9 @@
 package com.pilerks1.hdrrecorder.data.compatibility
 
-import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
-import com.pilerks1.hdrrecorder.camera.model.Resolution
-import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
-import com.pilerks1.hdrrecorder.data.storage.strings
+import com.pilerks1.hdrrecorder.data.storage.nullable
 import com.pilerks1.hdrrecorder.data.storage.objects
+import com.pilerks1.hdrrecorder.data.storage.putNullable
+import com.pilerks1.hdrrecorder.data.storage.strings
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -17,7 +16,7 @@ internal object CompatibilityReportJson {
         put("environment", report.environment)
         put("cameraId", report.cameraId)
         put("startedAt", report.startedAt)
-        put("completedAt", report.completedAt ?: JSONObject.NULL)
+        putNullable("completedAt", report.completedAt)
         put("total", report.total)
         put("videoCodecs", JSONArray(report.videoCodecs))
         put("colors", JSONArray(report.colors.map { color -> JSONObject().apply {
@@ -28,7 +27,7 @@ internal object CompatibilityReportJson {
         put("combinations", JSONArray(report.combinations.map { result -> JSONObject().apply {
             val config = result.configuration
             put("configuration", JSONObject().apply {
-                put("aspectRatio", config.aspectRatio); put("codec", config.codec ?: JSONObject.NULL)
+                put("aspectRatio", config.aspectRatio); putNullable("codec", config.codec)
                 put("stabilization", config.stabilization); put("resolution", config.resolution)
                 put("encoding", config.encoding); put("depth", config.depth); put("fps", config.fps)
             })
@@ -42,7 +41,7 @@ internal object CompatibilityReportJson {
         return CompatibilityReport(
             environment = root.getString("environment"), cameraId = root.getString("cameraId"),
             startedAt = root.getLong("startedAt"),
-            completedAt = if (root.isNull("completedAt")) null else root.getLong("completedAt"),
+            completedAt = root.nullable("completedAt", JSONObject::getLong),
             total = root.getInt("total"), videoCodecs = root.getJSONArray("videoCodecs").strings(),
             colors = root.getJSONArray("colors").objects().map {
                 CompatibilityColor(it.getString("encoding"), it.getInt("depth"), it.getString("label"))
@@ -54,7 +53,7 @@ internal object CompatibilityReportJson {
                 CompatibilityCombination(
                     CompatibilityConfiguration(
                         config.getString("aspectRatio"),
-                        if (config.isNull("codec")) null else config.getString("codec"),
+                        config.nullable("codec", JSONObject::getString),
                         config.getBoolean("stabilization"), config.getString("resolution"),
                         config.getString("encoding"), config.getInt("depth"), config.getInt("fps")
                     ),

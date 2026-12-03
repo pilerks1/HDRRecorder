@@ -69,9 +69,8 @@ internal fun CameraControlValues.withExposure(source: CameraControlValues): Came
 internal fun manualFps(controls: CameraControlValues, caps: CameraCapabilities, selectedFps: Int): Range<Int>? {
     val requested = controls.fpsRange?.upper ?: selectedFps
     val shutter = controls.ssValueNanos
-    if (shutter != null && FixedFrameRates.nearestFixedFrameRateForShutter(shutter, caps.fpsRanges) == null) return null
-    val fps = shutter?.let { FixedFrameRates.nearestFixedFrameRateForShutter(it, caps.fpsRanges) }
-        ?: FixedFrameRates.nearestFixedFrameRate(requested, caps.fpsRanges)
-        ?: return null
+    val fps = if (shutter != null) FixedFrameRates.nearestFixedFrameRateForShutter(shutter, caps.fpsRanges)
+        else FixedFrameRates.nearestFixedFrameRate(requested, caps.fpsRanges)
+    if (fps == null) return null
     return Range(fps, fps)
 }

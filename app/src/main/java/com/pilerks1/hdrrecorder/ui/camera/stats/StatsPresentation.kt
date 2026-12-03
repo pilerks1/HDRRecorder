@@ -1,6 +1,5 @@
 package com.pilerks1.hdrrecorder.ui.camera.stats
 
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -11,6 +10,8 @@ import com.pilerks1.hdrrecorder.data.telemetry.ThermalStatus
 import com.pilerks1.hdrrecorder.formatBitrateMbps
 import com.pilerks1.hdrrecorder.formatDataSize
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
+import java.util.Locale
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 internal data class StatRowModel(
@@ -174,7 +175,7 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
             ),
             StatRowModel(
                 "NET",
-                "%.1f W".format(java.util.Locale.US, snapshot.netPowerWatts),
+                "%.1f W".format(Locale.US, snapshot.netPowerWatts),
                 powerCeilingValues
             )
         )
@@ -232,11 +233,11 @@ private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (fo
 private fun ThermalForecast.toDisplayText(): String = when (this) {
     ThermalForecast.Unavailable -> "N/A"
     is ThermalForecast.Status -> status.toStatsLabel()
-    is ThermalForecast.Headroom -> "%.2f".format(java.util.Locale.US, value)
+    is ThermalForecast.Headroom -> "%.2f".format(Locale.US, value)
 }
 
 private fun formatRemainingTime(seconds: Long): String = when {
     seconds <= 0L -> "0 Min"
-    seconds < 3_600L -> "${kotlin.math.round(seconds / 60.0).toInt()} Min"
-    else -> "${kotlin.math.round(seconds / 3_600.0).toInt()} Hr"
+    seconds < 3_600L -> "${round(seconds / 60.0).toInt()} Min"
+    else -> "${round(seconds / 3_600.0).toInt()} Hr"
 }

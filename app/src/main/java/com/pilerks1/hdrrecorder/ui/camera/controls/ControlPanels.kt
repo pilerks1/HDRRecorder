@@ -1,7 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls
 
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
-import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 
 fun availableControlPanels(
     caps: CameraCapabilities?
@@ -10,7 +9,10 @@ fun availableControlPanels(
     add(CameraControlPanel.ZOOM)
     if (caps?.hasManualShutterControl == true) add(CameraControlPanel.SHUTTER)
     if (caps?.hasManualIsoControl == true) add(CameraControlPanel.ISO)
-    if (caps?.hasExposureCompensationControl == true || caps?.supportsLowLightBoost == true) add(CameraControlPanel.EXPOSURE_COMPENSATION)
+    // The EV pane also hosts the low-light boost button; both need the reported EV range and step.
+    if ((caps?.hasExposureCompensationControl == true || caps?.supportsLowLightBoost == true) &&
+        caps.evRange != null && caps.evStep != null
+    ) add(CameraControlPanel.EXPOSURE_COMPENSATION)
     if (caps?.hasManualFocusControl == true) add(CameraControlPanel.FOCUS)
     if (caps?.supportsCCT == true) {
         add(CameraControlPanel.WHITE_BALANCE)

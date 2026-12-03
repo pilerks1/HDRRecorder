@@ -1,13 +1,12 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
-import android.hardware.camera2.CaptureRequest
 import androidx.camera.camera2.interop.applyCamera2Interop
 import androidx.camera.core.CameraControl
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPoint
 import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestOverrides
 import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestSupersededException
-import java.util.concurrent.atomic.AtomicBoolean
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.await
 
 /** Only this adapter writes CameraX interop. Its caller serializes all operations. */
@@ -17,14 +16,10 @@ class CameraXRequestBackend(
     private val isCurrent: (CameraXRequestBackend) -> Boolean
 ) {
     private var successful: CameraRequestOverrides? = null
-    private val ownedKeys = mutableSetOf<CaptureRequest.Key<*>>()
 
     suspend fun apply(overrides: CameraRequestOverrides) {
         ensureActive()
-        val changed = overrides.changedKeys(successful)
-        val removed = ownedKeys - overrides.keys
-        if (successful != null && changed.isEmpty() && removed.isEmpty()) return
-        ownedKeys.addAll(overrides.keys)
+        if (successful == overrides) return
         try {
             control.applyCamera2Interop {
                 // CameraX may reuse CameraControl across binds. Replace the whole app-owned
@@ -36,7 +31,6 @@ class CameraXRequestBackend(
             }
             ensureActive()
             successful = overrides
-            ownedKeys.retainAll(overrides.keys)
         } catch (error: Exception) {
             successful = null // Reconcile all possibly submitted keys on the next explicit operation.
             if (error is CameraControl.OperationCanceledException) throw CameraRequestSupersededException(error)
@@ -65,7 +59,7 @@ class CameraXRequestBackend(
         }
     }
 
-    fun setZoomRatio(ratio: Float): com.google.common.util.concurrent.ListenableFuture<Void> {
+    fun setZoomRatio(ratio: Float): ListenableFuture<Void> {
         ensureActive()
         return control.setZoomRatio(ratio)
     }

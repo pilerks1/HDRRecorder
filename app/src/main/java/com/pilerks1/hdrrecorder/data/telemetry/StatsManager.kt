@@ -9,7 +9,6 @@ import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.RecordingDestination
 import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
-import com.pilerks1.hdrrecorder.formatDataSize
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.round
 import kotlinx.coroutines.CancellationException
@@ -21,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Acquires slow non-camera telemetry and projects cached values into CameraStatsRail snapshots.
@@ -55,10 +55,7 @@ class StatsManager(
         refreshStorage(null)
     }
 
-    fun updateStorageUri(uri: String?) {
-        selectStorage(uri)
-        refreshStorage(uri)
-    }
+    fun updateStorageUri(uri: String?) = refreshStorage(uri)
 
     private fun selectStorage(uri: String?) {
         telemetryStore.updateStorage { current ->
@@ -89,6 +86,9 @@ class StatsManager(
             ) }
         }
         selectStorage(storageUri)
+        // The baseline for a newly selected destination is read before recording begins;
+        // storage is never queried while recording.
+        if (recording && !previous.recording.isRecording) pollStorage()
         telemetryStore.updateRecording { current ->
             current.copy(
                 isRecording = recording,
@@ -101,6 +101,8 @@ class StatsManager(
                 droppedFrames = if (recording) 0 else current.droppedFrames
             )
         }
+        // Re-read a destination that changed while recording once the mutex is released.
+        if (!recording) refreshStorage(storageUri)
     }
 
     fun setTargetBitrate(targetBitrate: Int) {
@@ -138,7 +140,9 @@ class StatsManager(
             ?.let { NANOS_PER_SECOND.toDouble() / it }
             ?: 0.0
 
-        val refreshSlowDisplay = !recording.isRecording || statsTick % SLOW_DISPLAY_TICKS == 0L ||
+        // Nothing written yet means recording just started: show 0 instead of the previous file size.
+        val refreshSlowDisplay = !recording.isRecording || recording.recordedBytes == 0L ||
+            statsTick % SLOW_DISPLAY_TICKS == 0L ||
             previous.storageAvailableBytes == null || telemetry.storage.baselineAvailableBytes == null
         val availableBytes = telemetry.storage.baselineAvailableBytes?.let { baseline ->
             if (recording.isRecording) (baseline - recording.recordedBytes).coerceAtLeast(0L) else baseline
@@ -189,24 +193,29 @@ class StatsManager(
      */
     private fun refreshStorage(uri: String?) {
         selectStorage(uri)
-        scope.launch(Dispatchers.IO) {
+        scope.launch {
             storageMutex.withLock {
-                val snapshot = telemetryStore.snapshot()
-                if (snapshot.recording.isRecording) return@withLock
-                val now = SystemClock.elapsedRealtime()
-                val requested = snapshot.storage
-                // A newly selected destination gets one immediate read; repeated requests for
-                // that same selection still obey the two-minute interval.
-                val destinationChanged = lastPolledStorageGeneration != requested.storageGeneration
-                if (!destinationChanged && lastStoragePollMs?.let { now - it < IDLE_STORAGE_INTERVAL_MS } == true) return@withLock
-                lastStoragePollMs = now
-                lastPolledStorageGeneration = requested.storageGeneration
-                val availableBytes = recordingStorage.availableBytes(RecordingDestination.fromStorageUri(requested.uri))
-                telemetryStore.updateStorage { current ->
-                    if (current.storageGeneration != requested.storageGeneration) current
-                    else current.copy(baselineAvailableBytes = availableBytes)
-                }
+                if (!telemetryStore.snapshot().recording.isRecording) pollStorage()
             }
+        }
+    }
+
+    /** Caller holds [storageMutex] while no recording is active. */
+    private suspend fun pollStorage() {
+        val now = SystemClock.elapsedRealtime()
+        val requested = telemetryStore.snapshot().storage
+        // A newly selected destination gets one immediate read; repeated requests for
+        // that same selection still obey the two-minute interval.
+        val destinationChanged = lastPolledStorageGeneration != requested.storageGeneration
+        if (!destinationChanged && lastStoragePollMs?.let { now - it < IDLE_STORAGE_INTERVAL_MS } == true) return
+        lastStoragePollMs = now
+        lastPolledStorageGeneration = requested.storageGeneration
+        val availableBytes = withContext(Dispatchers.IO) {
+            recordingStorage.availableBytes(RecordingDestination.fromStorageUri(requested.uri))
+        }
+        telemetryStore.updateStorage { current ->
+            if (current.storageGeneration != requested.storageGeneration) current
+            else current.copy(baselineAvailableBytes = availableBytes)
         }
     }
 

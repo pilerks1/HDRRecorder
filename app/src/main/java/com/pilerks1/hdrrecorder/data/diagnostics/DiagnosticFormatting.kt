@@ -1,16 +1,21 @@
 package com.pilerks1.hdrrecorder.data.diagnostics
 
 import android.content.Context
+import android.media.MediaFormat
 import android.os.Build
 import com.pilerks1.hdrrecorder.BuildConfig
 import com.pilerks1.hdrrecorder.R
+import com.pilerks1.hdrrecorder.camera.model.Resolution
+import java.time.Instant
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 
 internal fun exportDiagnostic(appContext: Context, issue: IssueRecord): String = buildString {
     appendLine(appContext.getString(issue.code.message))
     diagnosticSettingsSummary(appContext, issue)?.let { appendLine(it) }
     appendLine("Code: ${issue.code.name} | Severity: ${issue.code.severity}")
-    appendLine("ID: ${issue.id} | Time: ${java.time.Instant.ofEpochMilli(issue.timestamp)}")
+    appendLine("ID: ${issue.id} | Time: ${Instant.ofEpochMilli(issue.timestamp)}")
     appendLine("Occurrences: ${issue.occurrences}")
     append(issue.details)
 }
@@ -18,14 +23,11 @@ internal fun exportDiagnostic(appContext: Context, issue: IssueRecord): String =
 internal fun diagnosticSettingsSummary(appContext: Context, issue: IssueRecord): String? {
     val settings = issue.settings
     if (settings.isEmpty()) return null
-    val resolution = when (settings["resolution"]) {
-        "FHD" -> "1080p"; "QHD" -> "1440p"; "UHD" -> "4K"
-        "HIGHEST" -> appContext.getString(R.string.diagnostics_highest)
-        else -> settings["resolution"].orEmpty()
-    }
+    // Same labels the camera UI shows for the selected resolution.
+    val resolution = settings["resolution"].let { name -> Resolution.entries.firstOrNull { it.name == name }?.qualityName ?: name.orEmpty() }
     val codec = when (val mime = settings["videoCodec"]) {
-        "video/hevc" -> "HEVC"; "video/avc" -> "H.264"; "video/av01" -> "AV1"
-        "video/x-vnd.on2.vp9" -> "VP9"; else -> mime.orEmpty()
+        MediaFormat.MIMETYPE_VIDEO_HEVC -> "HEVC"; MediaFormat.MIMETYPE_VIDEO_AVC -> "H.264"
+        MediaFormat.MIMETYPE_VIDEO_AV1 -> "AV1"; MediaFormat.MIMETYPE_VIDEO_VP9 -> "VP9"; else -> mime.orEmpty()
     }
     return appContext.getString(R.string.diagnostics_selected_settings, resolution, settings["fps"],
         settings["bitDepth"], settings["encoding"], codec,
@@ -46,7 +48,7 @@ internal fun newIssueRecord(contextProvider: (() -> Map<String, String>)?, code:
         }
         // Messages are kept, but URIs and filesystem paths (which can name the user's files) are redacted.
         var cause = error
-        val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
+        val seen = Collections.newSetFromMap(IdentityHashMap<Throwable, Boolean>())
         var depth = 0
         while (cause != null && depth++ < 5 && seen.add(cause)) {
             appendLine(cause.javaClass.name + cause.message?.let { ": " + redact(it).take(300) }.orEmpty())

@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
@@ -26,7 +27,7 @@ internal class CameraSettingsController(
     private val isRecordingBusy: () -> Boolean,
     private val applyCameraControls: () -> Unit
 ) {
-    fun onEvent(event: CameraUiEvent) {
+    fun onEvent(event: CameraUiEvent.SettingsEvent) {
         when (event) {
             // Draft settings modifications (saved only by Add/Save)
             is CameraUiEvent.CycleFps -> updateSettings(requiresHardRebind = true) { state ->
@@ -57,7 +58,7 @@ internal class CameraSettingsController(
                 updateSettings(requiresHardRebind = true) { it.copy(audioBitrate = event.bitrate) }
             }
             is CameraUiEvent.SetGammaSettings -> if (uiState.value.encoding.supportsGammaCurveSelection &&
-                (event.settings.mode == com.pilerks1.hdrrecorder.camera.model.GammaMode.AUTO || event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty())) {
+                (event.settings.mode == GammaMode.AUTO || event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty())) {
                 updateSettings(requiresHardRebind = false) { state ->
                     state.copy(gammaSettings = event.settings)
                 }
@@ -105,11 +106,8 @@ internal class CameraSettingsController(
                 it.copy(previewSettings = it.previewSettings.copy(dynamicRange = event.dynamicRange))
             }
 
-            is CameraUiEvent.SetRespectDisplayCutouts -> {
-                if (!isRecordingBusy()) {
-                    uiState.update { it.copy(isRespectDisplayCutoutsEnabled = event.enabled) }
-                }
-            }
+            is CameraUiEvent.SetRespectDisplayCutouts ->
+                updatePresentation { it.copy(isRespectDisplayCutoutsEnabled = event.enabled) }
 
             // Display headroom
             is CameraUiEvent.SetForceDisplaySdr -> updatePresentation {
@@ -130,8 +128,6 @@ internal class CameraSettingsController(
                 statsManager.updateStorageUri(event.uri)
                 uiState.update { it.copy(storageUri = event.uri) }
             }
-
-            else -> Unit
         }
     }
 

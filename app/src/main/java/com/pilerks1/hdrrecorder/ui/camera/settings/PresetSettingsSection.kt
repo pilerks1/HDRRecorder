@@ -1,13 +1,12 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
+import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
+import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,13 +64,13 @@ fun PresetSettingsSection(
             Button(
                 onClick = { showAddDialog = true },
                 enabled = enabled,
-                colors = presetButtonColors(),
+                colors = surfaceButtonColors(),
                 contentPadding = PaddingValues(horizontal = SettingsDimensions.presetButtonHorizontalPadding, vertical = SettingsDimensions.presetButtonVerticalPadding)
             ) {
                 Text(stringResource(R.string.ui_add))
             }
-            SettingsChoiceDropdown(
-                value = if (presetsList.isEmpty()) "No Presets" else currentPreset,
+            ChoiceDropdown(
+                value = if (presetsList.isEmpty()) stringResource(R.string.ui_no_presets) else currentPreset,
                 choices = presetsList.map { it to it },
                 enabled = enabled,
                 onSelect = onLoadPreset
@@ -170,18 +169,12 @@ fun PresetSettingsSection(
 }
 
 @Composable
-private fun presetButtonColors() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-)
-
-@Composable
 private fun RowScope.PresetActionButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.weight(1f),
-        colors = presetButtonColors(),
+        colors = surfaceButtonColors(),
         contentPadding = PaddingValues(horizontal = SettingsDimensions.presetActionHorizontalPadding)
     ) {
         Text(text, fontSize = UiTextStyles.Settings.actionLabelSize, textAlign = TextAlign.Center, maxLines = 1)

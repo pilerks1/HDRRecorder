@@ -2,16 +2,19 @@ package com.pilerks1.hdrrecorder.ui.camera
 
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ModeNight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
@@ -115,10 +118,11 @@ internal fun CameraScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 },
+                // Optional slots are only composed while their show* flag above is set.
                 expandedPanel = { layoutSpec ->
-                    if (activePanel != null) {
+                    activePanel?.let {
                         CameraControlPanelContent(
-                            activePanel = activePanel,
+                            activePanel = it,
                             uiState = uiState,
                             actions = actions,
                             layoutSpec = layoutSpec,
@@ -137,36 +141,32 @@ internal fun CameraScreen(
                     )
                 },
                 manualReset = {
-                    if (uiState.manualControlsState.hasManualSliderOverride) {
-                        ManualResetButton(
-                            enabled = !uiState.isExposureTransitioning,
-                            onClick = {
-                                actions.onManualControlsChange(
-                                    ManualControlsState::resetManualSlidersToAuto
-                                )
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
+                    ManualResetButton(
+                        enabled = !uiState.isExposureTransitioning,
+                        onClick = {
+                            actions.onManualControlsChange(
+                                ManualControlsState::resetManualSlidersToAuto
+                            )
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
                 },
                 lowLightBoostIndicator = {
-                    if (uiState.isLowLightBoostActive) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    color = Color.Black.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(CameraDimensions.indicatorCornerRadius)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ModeNight,
-                                contentDescription = stringResource(R.string.ui_low_light_boost_active),
-                                tint = Color.Yellow,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                color = Color.Black.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(CameraDimensions.indicatorCornerRadius)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_mode_night),
+                            contentDescription = stringResource(R.string.ui_low_light_boost_active),
+                            tint = Color.White,
+                            modifier = Modifier.size(CameraDimensions.LOW_LIGHT_BOOST_INDICATOR_DP.dp)
+                        )
                     }
                 },
                 modifier = Modifier.fillMaxSize().then(
@@ -176,7 +176,7 @@ internal fun CameraScreen(
         }
 
         if (uiState.isPresetBusy && !uiState.isSettingsSheetVisible) {
-            androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
         }
 
         if (uiState.isSettingsSheetVisible) {

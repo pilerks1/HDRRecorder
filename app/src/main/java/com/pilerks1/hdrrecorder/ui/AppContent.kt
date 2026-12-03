@@ -7,19 +7,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.ui.camera.CameraRoute
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 import com.pilerks1.hdrrecorder.ui.compatibility.CompatibilityScreen
-import com.pilerks1.hdrrecorder.ui.compatibility.CompatibilityUiState
 import com.pilerks1.hdrrecorder.ui.compatibility.CompatibilityViewModel
 import com.pilerks1.hdrrecorder.ui.diagnostics.ErrorReportingHost
 
@@ -32,7 +30,6 @@ internal fun AppContent(
     cameraRuntime: CameraRuntime,
     hasPermissions: Boolean,
     compatibilityViewModel: CompatibilityViewModel,
-    compatibilityState: CompatibilityUiState,
     reporter: ErrorReporter
 ) {
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
@@ -54,11 +51,9 @@ internal fun AppContent(
                     },
                     onShowDiagnostics = openDiagnostics
                 )
-                AppScreen.Compatibility -> CompatibilityScreen(
-                    state = compatibilityState,
+                AppScreen.Compatibility -> CompatibilityRoute(
+                    viewModel = compatibilityViewModel,
                     onNavigateBack = { currentScreen = AppScreen.Camera },
-                    onRetry = compatibilityViewModel::retry,
-                    onRefresh = compatibilityViewModel::refresh,
                     onShowDiagnostics = openDiagnostics,
                     hardwareEnabled = cameraRuntime.usesCameraHardware
                 )
@@ -72,6 +67,25 @@ internal fun AppContent(
             onShowHistoryChange = { showDiagnostics = it }
         )
     }
+}
+
+/** Collects scan progress here so its updates recompose only the compatibility screen. */
+@Composable
+private fun CompatibilityRoute(
+    viewModel: CompatibilityViewModel,
+    onNavigateBack: () -> Unit,
+    onShowDiagnostics: () -> Unit,
+    hardwareEnabled: Boolean
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CompatibilityScreen(
+        state = state,
+        onNavigateBack = onNavigateBack,
+        onRetry = viewModel::retry,
+        onRefresh = viewModel::refresh,
+        onShowDiagnostics = onShowDiagnostics,
+        hardwareEnabled = hardwareEnabled
+    )
 }
 
 @Composable

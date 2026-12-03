@@ -53,9 +53,10 @@ class CameraCatalog private constructor(private val application: Application) {
             cached.clear()
             permission = currentPermission
         }
-        return cached.getOrPut(id) {
-            CameraDescriptor(runCatching { CameraMetadata(manager.getCameraCharacteristics(id)) })
-        }
+        cached[id]?.let { return it }
+        // Only successful reads are cached, so a transient failure is retried on the next call.
+        return CameraDescriptor(runCatching { CameraMetadata(manager.getCameraCharacteristics(id)) })
+            .also { if (it.metadata.isSuccess) cached[id] = it }
     }
 
     fun lensZoomRatio(id: String, referenceId: String): Float? {

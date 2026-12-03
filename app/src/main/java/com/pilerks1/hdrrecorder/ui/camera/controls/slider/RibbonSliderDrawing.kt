@@ -1,6 +1,5 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
-import androidx.compose.foundation.layout.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -58,7 +57,7 @@ internal fun DrawScope.drawRibbonSlider(
     value: Float,
     textRotation: Float,
     tickLayouts: List<RibbonTickLayout>,
-    regularLabels: List<RibbonTickLayout>,
+    regularLabels: List<Pair<Float, TextLayoutResult>>,
     drawnAuxiliaryLabels: ArrayList<RibbonLabelBounds>,
     metrics: RibbonDrawingMetrics
 ) {
@@ -80,10 +79,8 @@ internal fun DrawScope.drawRibbonSlider(
             start < otherEnd + metrics.labelGapPx && end + metrics.labelGapPx > otherStart
         // Auxiliary labels yield to regular labels and to auxiliary labels already drawn.
         fun collides(start: Float, end: Float): Boolean =
-            regularLabels.any { tick ->
-                val label = tick.label
-                if (tick.auxiliaryLabel || label == null) return@any false
-                val x = centerX + (tick.fraction - value) * totalPanDistancePx
+            regularLabels.any { (fraction, label) ->
+                val x = centerX + (fraction - value) * totalPanDistancePx
                 val half = labelHalfExtent(label)
                 overlaps(start, end, x - half, x + half)
             } || (0 until drawnCount).any { index ->

@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Owns camera screen state, event gates, recording actions, and state collection.
- * CameraViewModelFactory supplies platform dependencies; controllers share this screen scope.
+ * createCameraViewModel supplies platform dependencies; controllers share this screen scope.
  */
 internal class CameraViewModel(
     private val statsManager: StatsManager,
@@ -141,14 +141,7 @@ internal class CameraViewModel(
         if (!_uiState.value.arePresetsInitialized && event != CameraUiEvent.RetryPresets &&
             event != CameraUiEvent.OpenSettings && event != CameraUiEvent.CloseSettings) return
         // isRecording stays true until Finalize, including after stop was requested.
-        if (isRecordingBusy() && when (event) {
-            is CameraUiEvent.AddPreset, CameraUiEvent.SavePreset,
-            is CameraUiEvent.SetSaveRecordingOptions, is CameraUiEvent.SetSaveStorageLocation,
-            is CameraUiEvent.LoadPreset, is CameraUiEvent.DeletePreset,
-            CameraUiEvent.DeleteAllPresets, CameraUiEvent.OpenSettings,
-            is CameraUiEvent.SetStorageUri -> true
-            else -> false
-        }) return
+        if (isRecordingBusy() && event is CameraUiEvent.BlockedWhileRecording) return
         when (val runtimeResult = cameraRuntime.handleEvent(event, _uiState.value)) {
             CameraRuntimeEventResult.NotHandled -> Unit
             is CameraRuntimeEventResult.Handled -> {
@@ -158,23 +151,12 @@ internal class CameraViewModel(
         }
 
         when (event) {
-            CameraUiEvent.RetryPresets, is CameraUiEvent.AddPreset, CameraUiEvent.SavePreset,
-            is CameraUiEvent.LoadPreset, is CameraUiEvent.DeletePreset, CameraUiEvent.DeleteAllPresets,
-            is CameraUiEvent.SetSaveRecordingOptions, is CameraUiEvent.SetSaveStorageLocation -> presets.onEvent(event)
+            is CameraUiEvent.PresetEvent -> presets.onEvent(event)
+            is CameraUiEvent.SettingsEvent -> settings.onEvent(event)
 
             // Camera Toggles
             is CameraUiEvent.ToggleRecording -> toggleRecording()
             is CameraUiEvent.TogglePause -> togglePause()
-
-            CameraUiEvent.CycleFps, CameraUiEvent.CycleResolution, CameraUiEvent.CycleAspectRatio,
-            is CameraUiEvent.SetVideoBitDepth, is CameraUiEvent.SetEncoding, is CameraUiEvent.SetVideoCodec,
-            is CameraUiEvent.SetAudioCodec, is CameraUiEvent.SetAudioBitrate, is CameraUiEvent.SetGammaSettings,
-            is CameraUiEvent.SetBitrate, is CameraUiEvent.SetStabilization,
-            is CameraUiEvent.SetCamera2OverrideEnabled, is CameraUiEvent.SetCamera2Mode,
-            is CameraUiEvent.SetExtendManualRanges, is CameraUiEvent.SetWaitToLockAe,
-            is CameraUiEvent.SetPreviewFrameRate, is CameraUiEvent.SetPreviewDynamicRange,
-            is CameraUiEvent.SetRespectDisplayCutouts, is CameraUiEvent.SetForceDisplaySdr,
-            is CameraUiEvent.SetStorageUri -> settings.onEvent(event)
 
             is CameraUiEvent.SetLowLightBoost -> manualControls.setLowLightBoostRequested(event.enabled)
             is CameraUiEvent.SetZoomRatio -> {
@@ -207,17 +189,15 @@ internal class CameraViewModel(
         if (!state.isCameraReady || state.isSettingsSheetVisible) return
         val videoCapture = cameraManager.videoCapture ?: return
         recordingStartJob = viewModelScope.launch {
-            // Wait for any in-flight free-space query before CameraX starts recording.
-            updateRecordingStats(true, state.storageUri)
             var started = false
             try {
-                val result = recordingManager.startRecording(
-                    videoCapture, RecordingDestination.fromStorageUri(state.storageUri), state.videoCodec, state.audioCodec
-                )
-                if (result !is CameraXRecordingManager.StartResult.Started) return@launch
-                started = true
-                statsManager.updateStorageUri(result.destination.toStorageUri())
-                telemetryCoordinator.startFpsCalculation()
+                started = recordingManager.startRecording(
+                    videoCapture, RecordingDestination.fromStorageUri(state.storageUri), state.toCaptureConfiguration()
+                ) { destination ->
+                    // Stats switch to the actual destination before CameraX starts writing.
+                    updateRecordingStats(true, destination.toStorageUri())
+                }
+                if (started) telemetryCoordinator.startFpsCalculation()
             } finally {
                 if (!started) updateRecordingStats(false, state.storageUri)
             }
@@ -255,9 +235,12 @@ internal class CameraViewModel(
     // --- State Collection ---
     private fun collectRecordingState() {
         viewModelScope.launch {
+            var wasRecording = false
             recordingManager.isRecording.collect { isRecording ->
                 _uiState.update { it.copy(isRecording = isRecording, isPaused = if (!isRecording) false else it.isPaused) }
-                if (!isRecording) {
+                val finished = wasRecording && !isRecording
+                wasRecording = isRecording
+                if (finished) {
                     telemetryCoordinator.stopFpsCalculation()
                     updateRecordingStats(false, _uiState.value.storageUri)
                     // Apply a rebind that was deferred so it would not interrupt the recording.

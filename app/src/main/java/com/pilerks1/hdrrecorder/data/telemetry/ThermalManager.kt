@@ -1,6 +1,5 @@
 package com.pilerks1.hdrrecorder.data.telemetry
 
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -41,7 +40,6 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
     @Volatile private var currentThermalStatus = PowerManager.THERMAL_STATUS_NONE
     @Volatile private var cachedForecast: ThermalForecast = ThermalForecast.Unavailable
     private var lastHeadroomPollMs: Long? = null
-    @Volatile private var cachedVoltageMv = 4000
 
     @Volatile private var headroomThresholds: Map<Int, Float>? = null
     private val headroomListener = if (Build.VERSION.SDK_INT >= 36) {
@@ -49,14 +47,6 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
             headroomThresholds = thresholds
         }
     } else null
-
-    private val batteryReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            // ACTION_BATTERY_CHANGED is a sticky broadcast, we get it immediately on register
-            // and then whenever battery state changes.
-            cachedVoltageMv = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 4000) ?: 4000
-        }
-    }
 
     private val thermalStatusListener =
         PowerManager.OnThermalStatusChangedListener { status ->
@@ -68,7 +58,6 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
         if (Build.VERSION.SDK_INT >= 36) headroomListener?.let {
             powerManager.addThermalHeadroomListener(context.mainExecutor, it)
         }
-        context.registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     }
 
     /** Heavy API call; StatsManager calls it about every 10 seconds off the main thread. */
@@ -100,7 +89,7 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
     /**
      * Synchronous, non-blocking retrieval of current thermal and power metrics.
-     * Uses cached voltage and listener status, but polls current amperage (fast).
+     * Uses the cached thermal status, and reads current amperage and the sticky battery voltage.
      */
     fun getInstantThermalState(): ThermalPowerSample {
         // Poll current amperage (fast memory read on most modern devices)
@@ -108,8 +97,10 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
         val currentAmps = batteryCurrentToAmps(rawCurrent) ?: 0.0
 
-        // Use cached voltage from the broadcast receiver
-        val netWatts = (cachedVoltageMv.toDouble() / 1000.0) * currentAmps
+        // A null receiver only returns the sticky ACTION_BATTERY_CHANGED intent; nothing is registered.
+        val voltageMv = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, DEFAULT_VOLTAGE_MV) ?: DEFAULT_VOLTAGE_MV
+        val netWatts = (voltageMv.toDouble() / 1000.0) * currentAmps
 
         return ThermalPowerSample(
             thermalStatus = ThermalStatus.fromInt(currentThermalStatus),
@@ -137,17 +128,13 @@ class ThermalManager(private val context: Context, private val reporter: ErrorRe
 
     fun cleanup() {
         try {
-            try {
-                if (Build.VERSION.SDK_INT >= 36) headroomListener?.let(powerManager::removeThermalHeadroomListener)
-            } finally {
-                powerManager.removeThermalStatusListener(thermalStatusListener)
-            }
+            if (Build.VERSION.SDK_INT >= 36) headroomListener?.let(powerManager::removeThermalHeadroomListener)
         } finally {
-            try {
-                context.unregisterReceiver(batteryReceiver)
-            } catch (_: IllegalArgumentException) {
-                // Cleanup may be requested more than once.
-            }
+            powerManager.removeThermalStatusListener(thermalStatusListener)
         }
+    }
+
+    private companion object {
+        const val DEFAULT_VOLTAGE_MV = 4000
     }
 }

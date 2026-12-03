@@ -1,11 +1,13 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
+import android.media.MediaFormat
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.DynamicRange
 import androidx.camera.video.ExperimentalMimeTypeApi
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapabilities
+import com.pilerks1.hdrrecorder.formatFpsRange
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
 import com.pilerks1.hdrrecorder.camera.model.RecordingOptions
@@ -58,13 +60,33 @@ object CameraXRecordingConfiguration {
 
     fun diagnosticContext(config: CaptureConfiguration): Map<String, String> = mapOf(
         "resolution" to config.resolution.name,
-        "fps" to (config.manualFpsRange?.let { if (it.lower == it.upper) "${it.upper}" else "${it.lower}–${it.upper}" }
-            ?: config.fps.toString()),
+        "fps" to (config.manualFpsRange?.let { formatFpsRange(it.lower, it.upper) } ?: config.fps.toString()),
         "encoding" to config.encoding.displayName,
         "bitDepth" to config.bitDepth.toString(),
         "videoCodec" to (config.videoCodec ?: "Auto"),
         "stabilization" to config.isStabilizationEnabled.toString()
     )
+
+    /**
+     * Mirrors CameraX's container choice (DynamicRangeFormatComboRegistry, CameraX 1.7): WebM only
+     * when a WebM combination matches the requested codecs, which exists for SDR (VP8/VP9) and
+     * HDR10 (VP9) with Vorbis/Opus or Auto audio. Everything else, including Auto video with Auto
+     * audio, is MP4. Fallback: Unspecified 8-bit is treated as SDR, and Unspecified 10-bit as an
+     * HDR range without WebM, because CameraX resolves that range only when binding.
+     */
+    fun usesWebm(config: CaptureConfiguration): Boolean {
+        if (config.videoCodec == null && config.audioCodec == null) return false
+        val webmVideo = when {
+            config.encoding == VideoEncoding.SDR ||
+                (config.encoding == VideoEncoding.UNSPECIFIED && config.bitDepth == 8) ->
+                setOf(MediaFormat.MIMETYPE_VIDEO_VP8, MediaFormat.MIMETYPE_VIDEO_VP9)
+            config.encoding == VideoEncoding.HDR10 -> setOf(MediaFormat.MIMETYPE_VIDEO_VP9)
+            else -> return false
+        }
+        return (config.videoCodec == null || config.videoCodec in webmVideo) &&
+            (config.audioCodec == null ||
+                config.audioCodec in setOf(MediaFormat.MIMETYPE_AUDIO_VORBIS, MediaFormat.MIMETYPE_AUDIO_OPUS))
+    }
 
     fun configure(builder: Recorder.Builder, config: CaptureConfiguration): Recorder.Builder = builder.apply {
         config.videoCodec?.let(::setVideoMimeType)

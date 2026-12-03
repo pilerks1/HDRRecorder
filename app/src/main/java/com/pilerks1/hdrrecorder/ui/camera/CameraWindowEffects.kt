@@ -1,11 +1,11 @@
 package com.pilerks1.hdrrecorder.ui.camera
 
-import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,9 +22,8 @@ import androidx.core.view.WindowInsetsControllerCompat
  * During recording, locks to whatever orientation was active when recording started.
  */
 @Composable
-fun ActivityOrientationManagement(isRecording: Boolean) {
-    val context = LocalContext.current
-    val activity = context as Activity
+internal fun ActivityOrientationManagement(isRecording: Boolean) {
+    val activity = checkNotNull(LocalActivity.current)
 
     // Restores the manifest's fullSensor value, so other screens keep the same rotation behavior.
     DisposableEffect(activity, isRecording) {
@@ -41,7 +40,7 @@ fun ActivityOrientationManagement(isRecording: Boolean) {
  * requests a camera rebind.
  */
 @Composable
-fun DisplayRotationListener(onDisplayRotationChanged: (Int) -> Unit) {
+internal fun DisplayRotationListener(onDisplayRotationChanged: (Int) -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
     val latestCallback = rememberUpdatedState(onDisplayRotationChanged)
@@ -69,9 +68,8 @@ fun DisplayRotationListener(onDisplayRotationChanged: (Int) -> Unit) {
 }
 
 @Composable
-fun HdrBrightnessManagement(shouldLimitBrightness: Boolean) {
-    val context = LocalContext.current
-    val window = (context as? Activity)?.window
+internal fun HdrBrightnessManagement(shouldLimitBrightness: Boolean) {
+    val window = LocalActivity.current?.window
     DisposableEffect(window, shouldLimitBrightness) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             window?.setDesiredHdrHeadroom(if (shouldLimitBrightness) 1.0f else 0.0f)
@@ -85,9 +83,9 @@ fun HdrBrightnessManagement(shouldLimitBrightness: Boolean) {
 }
 
 @Composable
-fun SystemUiManagement() {
+internal fun SystemUiManagement() {
     val view = LocalView.current
-    val window = (view.context as Activity).window
+    val window = checkNotNull(LocalActivity.current).window
     DisposableEffect(window, view) {
         val insetsController = WindowCompat.getInsetsController(window, view)
         insetsController.apply {
@@ -101,8 +99,8 @@ fun SystemUiManagement() {
 }
 
 @Composable
-fun ScreenTimeoutManagement(isRecording: Boolean) {
-    val window = (LocalView.current.context as Activity).window
+internal fun ScreenTimeoutManagement(isRecording: Boolean) {
+    val window = checkNotNull(LocalActivity.current).window
     DisposableEffect(window, isRecording) {
         if (isRecording) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {

@@ -45,20 +45,31 @@ private fun trailingBoundary(preview: LayoutRect, expandedPanel: LayoutRect, axi
     }
 }
 
+/** A res-height square using the reset button's insets, at the opposite end of the control edge. */
 internal fun lowLightBoostIndicator(
     preview: LayoutRect,
+    expandedPanel: LayoutRect,
     axis: AxisSpec,
     density: Float
 ): LayoutRect {
-    val size = CameraDimensions.LOW_LIGHT_BOOST_INDICATOR_DP * density
-    val inset = CameraDimensions.LOW_LIGHT_BOOST_INDICATOR_INSET_DP * density
-    val left = if (axis.usesVerticalTrack) preview.right - inset - size else preview.left + inset
-    return LayoutRect(
-        left = left,
-        top = preview.bottom - inset - size,
-        right = left + size,
-        bottom = preview.bottom - inset
-    )
+    val size = CameraDimensions.MANUAL_RESET_HEIGHT_DP * density
+    val inset = CameraDimensions.MANUAL_RESET_INSET_DP * density
+    val trailingBoundary = trailingBoundary(preview, expandedPanel, axis)
+    return if (axis.usesVerticalTrack) {
+        LayoutRect(
+            left = trailingBoundary - inset - size,
+            top = preview.bottom - inset - size,
+            right = trailingBoundary - inset,
+            bottom = preview.bottom - inset
+        )
+    } else {
+        LayoutRect(
+            left = preview.left + inset,
+            top = trailingBoundary - inset - size,
+            right = preview.left + inset + size,
+            bottom = trailingBoundary - inset
+        )
+    }
 }
 
 internal fun manualReset(

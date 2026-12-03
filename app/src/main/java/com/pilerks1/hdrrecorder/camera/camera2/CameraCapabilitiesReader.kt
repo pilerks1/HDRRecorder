@@ -91,9 +91,8 @@ object CameraCapabilitiesReader {
         val hasExposureCompensationControl = evRange?.let { range ->
             evStep?.let { step ->
                 val hasNonZeroRange = range.lower != 0 || range.upper != 0
-                val hasPositiveStep = step.numerator != 0 &&
-                    step.denominator != 0 &&
-                    (step.numerator > 0) == (step.denominator > 0)
+                // android.util.Rational keeps the sign on the numerator.
+                val hasPositiveStep = step.numerator > 0 && step.denominator > 0
                 hasNonZeroRange && hasPositiveStep
             }
         } == true

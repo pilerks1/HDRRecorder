@@ -2,6 +2,7 @@ package com.pilerks1.hdrrecorder.ui.camera.controls
 
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -9,11 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Text
@@ -64,7 +62,9 @@ fun PrimaryCameraActions(
 ) {
     val record = @Composable {
         IconAction(
-            icon = if (isRecording) Icons.Filled.Stop else Icons.Filled.RadioButtonChecked,
+            icon = ImageVector.vectorResource(
+                if (isRecording) R.drawable.ic_stop else R.drawable.ic_radio_button_checked
+            ),
             contentDescription = if (isRecording) stringResource(R.string.ui_stop) else stringResource(R.string.ui_record),
             tint = if (isRecording) Color.White else Color.Red,
             sizeDp = CameraDimensions.RECORD_BUTTON_DP,
@@ -75,7 +75,7 @@ fun PrimaryCameraActions(
     val secondary = @Composable {
         if (isRecording) {
             IconAction(
-                icon = if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                icon = if (isPaused) Icons.Filled.PlayArrow else ImageVector.vectorResource(R.drawable.ic_pause),
                 contentDescription = if (isPaused) stringResource(R.string.ui_play) else stringResource(R.string.ui_pause),
                 onClick = { onEvent(CameraUiEvent.TogglePause) }
             )

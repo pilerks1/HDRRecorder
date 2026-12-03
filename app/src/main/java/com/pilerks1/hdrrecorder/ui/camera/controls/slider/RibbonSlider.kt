@@ -5,15 +5,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -23,20 +17,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.cancel
 
 /**
  * @param modeKey changing this (for example, Auto to manual) cancels a fling in progress.
@@ -82,13 +72,6 @@ fun RibbonSlider(
             centerIndicatorHalfHeightPx = SliderDimensions.centerIndicatorHalfHeight.toPx()
         ) }
     }
-    val virtualLengthPx = pixels.virtualLengthPx
-    val axisEdgePaddingPx = pixels.axisEdgePaddingPx
-    val axisReservedStartPx = pixels.axisReservedStartPx
-    val axisReservedEndPx = pixels.axisReservedEndPx
-    val centerIndicatorHalfHeightPx = pixels.centerIndicatorHalfHeightPx
-    val standardPaneEdgePaddingPx = pixels.standardPaneEdgePaddingPx
-    val standardElementGapPx = remember(density) { with(density) { SliderDimensions.standardElementGap.toPx() } }
     val tickTextStyle = remember { UiTextStyles.Slider.tick.copy(color = Color.Gray) }
     val liveTextStyle = remember { UiTextStyles.Slider.liveReadout.copy(color = Color.White) }
     val textMeasurer = rememberTextMeasurer()
@@ -117,24 +100,15 @@ fun RibbonSlider(
     }
     // Draw-time scratch storage for auxiliary label bounds; reused instead of allocated per frame.
     val drawnAuxiliaryLabels = remember { ArrayList<RibbonLabelBounds>() }
-    val regularLabels = remember(tickLayouts) { tickLayouts.filter { !it.auxiliaryLabel && it.label != null } }
+    val regularLabels = remember(tickLayouts) {
+        tickLayouts.filter { !it.auxiliaryLabel }.mapNotNull { tick -> tick.label?.let { tick.fraction to it } }
+    }
     val maximumLiveLabelSize = remember(layoutLabels, density, textMeasurer) {
         layoutLabels.maxMeasuredSize(textMeasurer, liveTextStyle)
     }
-    val sliderTopExtentPx = standardSliderTopExtentPx(
-        axis = axis,
-        liveLabelWidthPx = maximumLiveLabelSize.width.toFloat(),
-        liveLabelHeightPx = maximumLiveLabelSize.height.toFloat(),
-        density = density
-    )
-    val liveLabelCrossExtentPx = if (axis.usesVerticalTrack) {
-        maximumLiveLabelSize.width.toFloat()
-    } else {
-        maximumLiveLabelSize.height.toFloat()
-    }
-    val liveLabelRelativeCenterPx = -(
-        centerIndicatorHalfHeightPx + standardElementGapPx + liveLabelCrossExtentPx / 2f
-        )
+    val sliderTopExtentPx = with(density) { standardSliderTopExtentPx(axis, maximumLiveLabelSize) }
+    // The live label is centered in the top extent's outermost band, beside the pane edge padding.
+    val liveLabelCenterPx = pixels.standardPaneEdgePaddingPx + maximumLiveLabelSize.crossExtent(axis) / 2f
     val maximumLiveLabelWidth = with(density) { maximumLiveLabelSize.width.toDp() }
 
     val drawingMetrics = remember(pixels, sliderTopExtentPx) { pixels.copy(sliderTopExtentPx = sliderTopExtentPx) }
@@ -168,10 +142,10 @@ fun RibbonSlider(
                         }
                     } else disabled()
                 }
-                .pointerInput(enabled, axisReservation, ruler, virtualLengthPx) {
+                .pointerInput(enabled, axisReservation, ruler, pixels.virtualLengthPx) {
                     if (!enabled || ruler.intervalCount <= 0f) return@pointerInput
                     detectRibbonSliderGestures(
-                        virtualLengthPx = virtualLengthPx,
+                        virtualLengthPx = pixels.virtualLengthPx,
                         ticks = ticks,
                         currentValue = { currentVal },
                         onValueChange = { currentOnValueChange(it) },
@@ -202,13 +176,12 @@ fun RibbonSlider(
                             val surfaceHeight = constraints.maxHeight.toFloat()
                             val geometry = ribbonAxisGeometry(
                                 width = surfaceWidth,
-                                edgePadding = axisEdgePaddingPx,
-                                reservedStart = axisReservedStartPx,
-                                reservedEnd = axisReservedEndPx
+                                edgePadding = pixels.axisEdgePaddingPx,
+                                reservedStart = pixels.axisReservedStartPx,
+                                reservedEnd = pixels.axisReservedEndPx
                             )
                             val x = (geometry.axisStart + geometry.axisEnd) / 2f - surfaceWidth / 2f
-                            val y = standardPaneEdgePaddingPx + sliderTopExtentPx - surfaceHeight / 2f +
-                                liveLabelRelativeCenterPx
+                            val y = liveLabelCenterPx - surfaceHeight / 2f
                             layout(placeable.width, placeable.height) {
                                 placeable.placeRelative(x.roundToInt(), y.roundToInt())
                             }

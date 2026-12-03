@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.derivedStateOf
@@ -17,8 +16,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,7 +27,6 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
-import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.StateFlow
 
 private val NormalStatsTypography = UiTextStyles.Stats.normal
@@ -63,9 +59,10 @@ internal class StatsRail(
     private var cachedBlocks: List<StatBlockModel>? = null
     private val arrangements = mutableMapOf<Triple<AxisSpec, Int, Int>, StatsArrangement>()
 
-    fun size(axis: AxisSpec, maxWidth: Int, maxHeight: Int): IntSize = arrange(blocks, axis, maxWidth, maxHeight).size
+    fun size(axis: AxisSpec, maxWidth: Int, maxHeight: Int): IntSize = arrange(axis, maxWidth, maxHeight).size
 
-    fun arrange(blocks: List<StatBlockModel>, axis: AxisSpec, maxWidth: Int, maxHeight: Int): StatsArrangement {
+    fun arrange(axis: AxisSpec, maxWidth: Int, maxHeight: Int): StatsArrangement {
+        val blocks = blocks
         if (cachedBlocks != blocks) {
             cachedBlocks = blocks
             arrangements.clear()
@@ -129,7 +126,7 @@ internal fun CameraStatsRail(
     modifier: Modifier = Modifier
 ) {
     val blocks = rail.blocks
-    val arrangement = rail.arrange(blocks, axis, maxWidth, maxHeight)
+    val arrangement = rail.arrange(axis, maxWidth, maxHeight)
     Layout(modifier = modifier.clipToBounds(), content = {
             blocks.forEachIndexed { index, block ->
                 StatBlock(
@@ -180,7 +177,8 @@ private fun StatBlock(
     val density = LocalDensity.current
     val labelWidth = with(density) { metrics.labelWidth.toDp() }
     val spaceWidth = with(density) { metrics.spaceWidth.toDp() }
-    Column(modifier = Modifier.width(with(density) { assignedWidthPx.toDp() })) {
+    // The rail measures each block at exactly assignedWidthPx.
+    Column {
         Text(
             text = block.title,
             color = Color.Gray,

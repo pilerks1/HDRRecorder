@@ -11,7 +11,6 @@ internal object CameraDimensions {
     const val PRIMARY_ACTION_INSET_DP = 4f
     const val STATS_GAP_DP = 2f
     const val LOW_LIGHT_BOOST_INDICATOR_DP = 16f
-    const val LOW_LIGHT_BOOST_INDICATOR_INSET_DP = 8f
     const val MANUAL_RESET_WIDTH_DP = 32f
     const val MANUAL_RESET_HEIGHT_DP = 24f
     const val MANUAL_RESET_INSET_DP = 8f

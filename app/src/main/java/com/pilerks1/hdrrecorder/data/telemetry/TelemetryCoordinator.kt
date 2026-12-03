@@ -44,7 +44,7 @@ class TelemetryCoordinator(
     val statsState = _statsState.asStateFlow()
     private val _recordingDurationNanos = MutableStateFlow(0L)
     val recordingDurationNanos = _recordingDurationNanos.asStateFlow()
-    private val _sliderTelemetry = MutableStateFlow(CameraTelemetry())
+    private val _sliderTelemetry = MutableStateFlow(CameraSample())
     val sliderTelemetry = _sliderTelemetry.asStateFlow()
 
     private var fpsEnabled = false
@@ -59,7 +59,7 @@ class TelemetryCoordinator(
         videoFrameCount = 0
         lastVideoTimestampNanos = 0L
         statsManager.setTelemetryActive(true)
-        _sliderTelemetry.value = CameraTelemetry()
+        _sliderTelemetry.value = CameraSample()
         presentationJob?.cancel()
         presentationJob = startPresentation(generation)
         return generation
@@ -73,13 +73,12 @@ class TelemetryCoordinator(
             presentationJob?.cancel()
             presentationJob = null
             statsManager.setTelemetryActive(false)
-            _sliderTelemetry.value = CameraTelemetry()
+            _sliderTelemetry.value = CameraSample()
             _statsState.value = _statsState.value.copy(iso = 0, shutterSpeed = 0.0)
         }
     }
 
-    fun currentCameraTelemetry(): CameraTelemetry =
-        store.snapshot().camera.asCameraTelemetry()
+    fun currentCameraTelemetry(): CameraSample = store.snapshot().camera
 
     /** Called once for each accepted repeating capture; publication remains independently throttled. */
     @Synchronized
@@ -135,7 +134,7 @@ class TelemetryCoordinator(
             // hold the capture-callback monitor. Recheck generation before publication.
             val snapshot = store.snapshot()
             if (snapshot.cameraGeneration == generation) {
-                val telemetry = snapshot.camera.asCameraTelemetry()
+                val telemetry = snapshot.camera
                 val stats = if (tick % STATS_DIVISOR == 0L) statsManager.buildSnapshot(
                     telemetry = snapshot,
                     previous = _statsState.value,

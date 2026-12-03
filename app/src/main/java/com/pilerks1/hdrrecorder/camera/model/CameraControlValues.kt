@@ -2,6 +2,9 @@ package com.pilerks1.hdrrecorder.camera.model
 
 import android.util.Range
 
+/** Camera2 post-RAW sensitivity boost is in ISO units, where 100 applies no boost. */
+const val UNITY_POST_RAW_SENSITIVITY_BOOST = 100
+
 /** The single manual-control model shared by UI state, presets, and request compilation. */
 data class CameraControlValues(
 

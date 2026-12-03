@@ -1,15 +1,17 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
 import android.os.Build
 import android.util.Range
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.PreviewDynamicRange
 import com.pilerks1.hdrrecorder.camera.model.PreviewOptions
 import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
+import com.pilerks1.hdrrecorder.formatFpsRange
+import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 
 @Composable
@@ -25,17 +27,16 @@ fun PreviewSettingsSection(
 ) {
     SectionTitle(stringResource(R.string.ui_preview))
 
-    fun frameRateLabel(range: Range<Int>): String =
-        if (range.lower == range.upper) "${range.lower} FPS" else "${range.lower}–${range.upper} FPS"
+    fun frameRateLabel(range: Range<Int>): String = "${formatFpsRange(range.lower, range.upper)} FPS"
 
-    RecordingChoiceRow(
+    ChoiceRow(
         label = stringResource(R.string.ui_frame_rate),
         value = settings.frameRate?.let(::frameRateLabel) ?: "Auto",
         choices = listOf(null to "Auto") + options.frameRates.map { it to frameRateLabel(it) },
         onSelect = onFrameRateChange
     )
     Spacer(Modifier.height(SettingsDimensions.controlSpacing))
-    RecordingChoiceRow(
+    ChoiceRow(
         label = stringResource(R.string.ui_dynamic_range),
         value = settings.dynamicRange?.displayName ?: "Auto",
         choices = listOf(null to "Auto") + options.dynamicRanges.map { it to it.displayName },
@@ -58,6 +59,5 @@ fun PreviewSettingsSection(
             checked = isForceDisplaySdrEnabled,
             onCheckedChange = onForceDisplaySdrChange
         )
-        Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))
     }
 }

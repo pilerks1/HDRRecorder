@@ -3,27 +3,14 @@ package com.pilerks1.hdrrecorder.ui.camera.settings
 import com.pilerks1.hdrrecorder.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
@@ -85,79 +72,6 @@ fun settingsTextFieldColors(unfocusedBorderColor: Color = Color.DarkGray): TextF
 @Composable
 fun SectionDivider() {
     HorizontalDivider(modifier = Modifier.padding(vertical = SettingsDimensions.dividerVerticalPadding), color = Color.DarkGray)
-}
-
-@Composable
-fun <T> SettingsChoiceDropdown(
-    value: String,
-    choices: List<Pair<T, String>>,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    isCompatible: (T) -> Boolean = { true }
-) {
-    val available = enabled && choices.isNotEmpty()
-    var expanded by remember(available, choices) { mutableStateOf(false) }
-    val scrollState = rememberScrollState()
-    val scrollbarColor = MaterialTheme.colorScheme.onSurface
-    Box(modifier) {
-        Button(
-            onClick = { expanded = true },
-            enabled = available,
-            modifier = if (value.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth + SettingsDimensions.dropdownExtraWidth) else Modifier,
-            contentPadding = PaddingValues(horizontal = SettingsDimensions.dropdownHorizontalPadding, vertical = SettingsDimensions.dropdownVerticalPadding),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                disabledContainerColor = Color.DarkGray,
-                disabledContentColor = Color.Gray
-            )
-        ) {
-            Text(value, modifier = if (value.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
-                fontSize = UiTextStyles.Settings.choiceLabelSize, lineHeight = UiTextStyles.Settings.choiceLineHeight, textAlign = TextAlign.Center,
-                softWrap = value.contains(' '), overflow = TextOverflow.Clip)
-        }
-        DropdownMenu(
-            expanded = expanded && available,
-            onDismissRequest = { expanded = false },
-            scrollState = scrollState,
-            modifier = Modifier.heightIn(max = SettingsDimensions.dropdownMaxHeight).drawWithContent {
-                drawContent()
-                if (scrollState.maxValue > 0) {
-                    val inset = SettingsDimensions.scrollbarInset.toPx()
-                    val trackHeight = (size.height - 2 * inset).coerceAtLeast(0f)
-                    val viewportHeight = scrollState.viewportSize.toFloat()
-                    val thumbHeight = (trackHeight * viewportHeight / (viewportHeight + scrollState.maxValue))
-                        .coerceIn(SettingsDimensions.scrollbarMinThumbHeight.toPx().coerceAtMost(trackHeight), trackHeight)
-                    val thumbTop = inset + (trackHeight - thumbHeight) * scrollState.value / scrollState.maxValue
-                    val width = SettingsDimensions.scrollbarWidth.toPx()
-                    val left = size.width - SettingsDimensions.scrollbarEdgeGap.toPx() - width
-                    drawRoundRect(scrollbarColor.copy(alpha = 0.15f), Offset(left, inset),
-                        Size(width, trackHeight), CornerRadius(width))
-                    drawRoundRect(scrollbarColor.copy(alpha = 0.65f), Offset(left, thumbTop),
-                        Size(width, thumbHeight), CornerRadius(width))
-                }
-            }
-        ) {
-            choices.forEach { (choice, name) ->
-                DropdownMenuItem(
-                    text = {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(name, modifier = if (name.contains(' ')) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
-                                color = if (isCompatible(choice)) LocalContentColor.current else Color.Gray,
-                                textAlign = TextAlign.Center, lineHeight = UiTextStyles.Settings.menuLineHeight,
-                                softWrap = name.contains(' '), overflow = TextOverflow.Clip)
-                        }
-                    },
-                    contentPadding = PaddingValues(horizontal = SettingsDimensions.dropdownHorizontalPadding),
-                    onClick = {
-                        expanded = false
-                        onSelect(choice)
-                    }
-                )
-            }
-        }
-    }
 }
 
 @Composable

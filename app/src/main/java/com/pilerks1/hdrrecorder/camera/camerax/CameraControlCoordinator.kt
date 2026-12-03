@@ -19,6 +19,7 @@ import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRequestState
 import com.pilerks1.hdrrecorder.camera.model.MeteringAnchor
 import com.pilerks1.hdrrecorder.camera.model.MeteringMode
 import com.pilerks1.hdrrecorder.camera.model.RegionalMeteringState
+import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import kotlinx.coroutines.CancellationException
@@ -175,7 +176,7 @@ class CameraControlCoordinator(private val results: CameraResultReader, private 
     }
 
     private fun DesiredCameraState.boostEnabled(): Boolean =
-        controls.isLowLightBoostEnabled && LowLightBoostPolicy.isSupported(capabilities?.supportsLowLightBoost == true) &&
+        controls.isLowLightBoostEnabled && capabilities?.supportsLowLightBoost == true &&
             LowLightBoostPolicy.isEligible(controls, selectedFps, previewFpsRange)
 
     /** A loaded preset supersedes pending completions; its new bind owns the next attempt. */
@@ -327,7 +328,7 @@ class CameraControlCoordinator(private val results: CameraResultReader, private 
 
     private suspend fun submit(attachment: CameraXRequestBackend, state: DesiredCameraState, lock: Boolean? = null) {
         ensureCurrent(attachment)
-        val supportsBoost = LowLightBoostPolicy.isSupported(state.capabilities?.supportsLowLightBoost == true)
+        val supportsBoost = state.capabilities?.supportsLowLightBoost == true
         val enableBoost = state.boostEnabled()
         if (supportsBoost && !enableBoost) reconcileLowLightBoost(attachment, false)
         attachment.apply(snapshot(state, lock))
@@ -419,7 +420,7 @@ class CameraControlCoordinator(private val results: CameraResultReader, private 
             target.controls.copy(isManualEv = false, evValueIndex = 0)
         } else target.controls
         if (newMode != ExposureMode.AUTO) {
-            if (LowLightBoostPolicy.isSupported(caps.supportsLowLightBoost)) {
+            if (caps.supportsLowLightBoost) {
                 reconcileLowLightBoost(attachment, false)
                 checkCurrent()
             }
@@ -438,7 +439,7 @@ class CameraControlCoordinator(private val results: CameraResultReader, private 
             val heldBoost = held[CaptureResult.CONTROL_POST_RAW_SENSITIVITY_BOOST]
                 // Forced Post RAW control may have no reported gain; use unity.
                 ?: if (caps.supportsPostRawSensitivityBoost) {
-                    previous.postRawSensitivityBoost ?: 100
+                    previous.postRawSensitivityBoost ?: UNITY_POST_RAW_SENSITIVITY_BOOST
                 } else null
             val handoff = resolved.copy(
                 isoValue = if (resolved.isManualIso) heldIso else null,

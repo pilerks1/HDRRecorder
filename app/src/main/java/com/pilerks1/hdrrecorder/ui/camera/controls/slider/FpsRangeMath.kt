@@ -2,7 +2,6 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
 import android.util.Range
 import kotlin.math.abs
-import kotlinx.coroutines.flow.first
 
 /**
  * Specialized FPS range snapping; fixed-rate snapping lives in

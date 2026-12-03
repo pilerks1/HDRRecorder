@@ -6,16 +6,15 @@ import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.core.net.toUri
+import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
-import kotlinx.coroutines.launch
 
 @Composable
 fun StorageSettingsSection(
@@ -55,10 +54,7 @@ fun StorageSettingsSection(
         }
         Button(
             onClick = { launcher.launch(null) },
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            colors = surfaceButtonColors()
         ) {
             Text(text = stringResource(R.string.ui_select))
         }
@@ -69,11 +65,13 @@ fun StorageSettingsSection(
  * Shows the tree's document ID, which the provider already returns decoded
  * (e.g. content://.../tree/primary%3AMovies -> primary:Movies).
  */
+@Composable
 private fun getReadablePath(uriString: String?): String {
-    if (uriString.isNullOrEmpty()) return "Default (DCIM/HDR-Recorder)"
-    return try {
+    if (uriString.isNullOrEmpty()) return stringResource(R.string.ui_storage_default)
+    val documentId = try {
         DocumentsContract.getTreeDocumentId(uriString.toUri())
     } catch (e: IllegalArgumentException) {
-        "Custom Directory"
+        null
     }
+    return documentId ?: stringResource(R.string.ui_storage_custom_directory)
 }

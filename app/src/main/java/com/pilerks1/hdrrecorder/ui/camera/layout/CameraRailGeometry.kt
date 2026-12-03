@@ -22,7 +22,7 @@ internal fun rails(
     statsHeight: Float,
     activePanelThickness: Float,
     maximumPanelThickness: Float,
-    maximumButtonSize: Float = CameraDimensions.PREFERRED_BUTTON_DP * density
+    maximumButtonSize: Float
 ): RailGeometry {
     val crossLength = if (axis.usesVerticalTrack) root.height else root.width
     val actionRail = actionRailSpec(buttonCount, crossLength, density, maximumButtonSize)

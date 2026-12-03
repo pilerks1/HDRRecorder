@@ -3,14 +3,6 @@ package com.pilerks1.hdrrecorder.data.telemetry
 import android.os.PowerManager
 
 /**
- * The latest effective values reported by the active camera repeating request.
- *
- * These values are deliberately separate from persisted manual overrides: automatic controls
- * follow telemetry, while enabling manual mode snapshots the latest valid value as a hold.
- */
-typealias CameraTelemetry = CameraSample
-
-/**
  * Represents a snapshot of all camera and hardware statistics at a single point in time.
  * Only fields actually rendered by the UI are kept.
  */
@@ -48,6 +40,12 @@ data class TelemetrySnapshot(
     val cameraGeneration: Long = 0L
 )
 
+/**
+ * The latest effective values reported by the active camera repeating request.
+ *
+ * These values are deliberately separate from persisted manual overrides: automatic controls
+ * follow telemetry, while enabling manual mode snapshots the latest valid value as a hold.
+ */
 data class CameraSample(
     val cameraGeneration: Long = 0L,
     val sensorSensitivityIso: Int? = null,
@@ -56,10 +54,7 @@ data class CameraSample(
     val focusDistanceDiopters: Float? = null,
     val cctTemperatureKelvin: Int? = null,
     val cctTint: Int? = null
-) {
-    val iso: Int? get() = sensorSensitivityIso
-    fun asCameraTelemetry(): CameraTelemetry = this
-}
+)
 
 data class RecordingSample(
     val isRecording: Boolean = false,

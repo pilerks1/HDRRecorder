@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.data.diagnostics
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.AtomicFile
-import java.io.File
+import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +17,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Local, bounded diagnostics. No polling, network, or camera-frame work. */
-class ErrorReporter(context: Context, private val store: com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore) {
+class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writes = Channel<Unit>(Channel.CONFLATED)
@@ -97,7 +97,7 @@ class ErrorReporter(context: Context, private val store: com.pilerks1.hdrrecorde
             crashing = true
             try {
                 // Avoid context capture and regex processing on a crashing thread.
-                val record = IssueRecord(java.util.UUID.randomUUID().toString(), IssueCode.CRASH,
+                val record = IssueRecord(UUID.randomUUID().toString(), IssueCode.CRASH,
                     System.currentTimeMillis(), "uncaughtException", error.javaClass.name + error.stackTrace.take(24).joinToString("\n", prefix = "\n"))
                 synchronized(crashLock) {
                     // A pending history write must not delete this new crash as an old import.

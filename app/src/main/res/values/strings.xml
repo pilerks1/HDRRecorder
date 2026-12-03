@@ -34,7 +34,6 @@
     <string name="diagnostics_selected_settings">Selected settings: %1$s · %2$s FPS · %3$s-bit %4$s · %5$s · Stabilization %6$s</string>
     <string name="diagnostics_on">on</string>
     <string name="diagnostics_off">off</string>
-    <string name="diagnostics_highest">Highest</string>
     <string name="ui_please_grant_camera_and_audio_permissions_to_use_the_app">Please grant camera and audio permissions to use the app.</string>
     <string name="ui_low_light_boost_active">Low-light boost active</string>
     <string name="ui_device_compatibility">Device Compatibility</string>
@@ -52,6 +51,9 @@
     <string name="ui_back">Back</string>
     <string name="ui_settings">Settings</string>
     <string name="ui_res">RES</string>
+    <string name="ui_no_presets">No Presets</string>
+    <string name="ui_storage_default">Default (DCIM/HDR-Recorder)</string>
+    <string name="ui_storage_custom_directory">Custom Directory</string>
     <string name="ui_stop">Stop</string>
     <string name="ui_record">Record</string>
     <string name="ui_play">Play</string>

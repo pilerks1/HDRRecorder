@@ -11,13 +11,8 @@ import android.hardware.camera2.CaptureRequest
 class CameraRequestOverrides private constructor(
     private val values: Map<CaptureRequest.Key<*>, Any>
 ) {
-    val keys: Set<CaptureRequest.Key<*>> get() = values.keys
-
     @Suppress("UNCHECKED_CAST")
     operator fun <T> get(key: CaptureRequest.Key<T>): T? = values[key] as T?
-
-    fun changedKeys(previous: CameraRequestOverrides?): Set<CaptureRequest.Key<*>> =
-        keys.filterTo(linkedSetOf()) { previous == null || values[it] != previous.values[it] }
 
     fun forEach(action: (CaptureRequest.Key<Any>, Any) -> Unit) {
         values.forEach { (key, value) ->
@@ -25,6 +20,10 @@ class CameraRequestOverrides private constructor(
             action(key as CaptureRequest.Key<Any>, value)
         }
     }
+
+    override fun equals(other: Any?): Boolean = other is CameraRequestOverrides && values == other.values
+
+    override fun hashCode(): Int = values.hashCode()
 
     /** Returns a copy with one additional or replaced value. */
     fun <T : Any> plus(key: CaptureRequest.Key<T>, value: T): CameraRequestOverrides =

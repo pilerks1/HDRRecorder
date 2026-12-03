@@ -17,9 +17,9 @@ import androidx.camera.camera2.interop.camera2Interop
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.*
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapture
-import androidx.compose.runtime.State
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -101,11 +101,7 @@ class CameraXSessionManager(
                 invalidateAttachment()
             }
             Lifecycle.Event.ON_START -> {
-                if (activeCameraGeneration == null) {
-                    val provider = cameraProvider
-                    val request = currentBind
-                    if (provider != null && request != null) bindUseCases(provider, request)
-                }
+                if (activeCameraGeneration == null) currentBind?.let(::bindUseCases)
             }
             // Bind requests hold the Activity as lifecycle owner; never retain it past destruction.
             Lifecycle.Event.ON_DESTROY -> {
@@ -120,17 +116,12 @@ class CameraXSessionManager(
         private set
     private val _lowLightBoostState = MutableStateFlow(LowLightBoostObservation())
     val lowLightBoostState = _lowLightBoostState.asStateFlow()
-
-    private var pendingBind: BindRequest? = null
-    private var isWaitingForProvider = false
-
-    // Only capture-result processing runs here; the Recorder uses CameraX's own executor.
-    private val cameraExecutor: ExecutorService get() = captureExecutor
+    // Read when use cases are created, so a rotation during an in-flight bind is not lost.
+    private var displayRotation = 0
 
     /**
-     * Queues the newest configuration until CameraX's process provider is ready. Repeated
-     * requests before readiness collapse into one bind, so no stale intermediate configuration
-     * can reach the camera.
+     * Binds the newest configuration once CameraX's process provider is ready. A newer request
+     * cancels one still waiting, so no stale intermediate configuration can reach the camera.
      */
     fun requestBindWhenReady(
         lifecycleOwner: LifecycleOwner,
@@ -139,33 +130,8 @@ class CameraXSessionManager(
         displayRotation: Int,
         onResult: (BindOutcome) -> Unit
     ) {
-        val request = BindRequest(lifecycleOwner, onSurfaceRequest, configuration, displayRotation, onResult)
-        val readyProvider = cameraProvider
-        if (readyProvider != null) {
-            bindUseCases(readyProvider, request)
-            return
-        }
-
-        pendingBind = request
-        if (isWaitingForProvider) return
-        isWaitingForProvider = true
-
-        // CameraX owns the provider singleton; a failed future is not cached here, so a later
-        // request retries initialization.
-        val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
-        cameraProviderFuture.addListener({
-            isWaitingForProvider = false
-            val pending = pendingBind
-            pendingBind = null
-            try {
-                val provider = cameraProviderFuture.get()
-                cameraProvider = provider
-                pending?.let { bindUseCases(provider, it) }
-            } catch (e: Exception) {
-                reporter.report(IssueCode.CAMERA_START, "cameraProvider", e)
-                pending?.onResult?.invoke(BindOutcome.Failed)
-            }
-        }, ContextCompat.getMainExecutor(context))
+        this.displayRotation = displayRotation
+        bindUseCases(BindRequest(lifecycleOwner, onSurfaceRequest, configuration, onResult))
     }
 
     /** A request rejected before teardown leaves the previous session (if any) in place. */
@@ -173,9 +139,21 @@ class CameraXSessionManager(
         request.onResult(currentBind?.let { BindOutcome.Retained(it.configuration) } ?: BindOutcome.Failed)
     }
 
-    private fun bindUseCases(cameraProvider: ProcessCameraProvider, request: BindRequest) {
+    private fun bindUseCases(request: BindRequest) {
         bindJob?.cancel()
-        bindJob = scope.launch { bindUseCasesNow(cameraProvider, request) }
+        bindJob = scope.launch {
+            // CameraX owns the provider singleton; a failed initialization is not cached here, so a
+            // later request retries it.
+            val provider = cameraProvider ?: try {
+                ProcessCameraProvider.awaitInstance(context).also { cameraProvider = it }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                reporter.report(IssueCode.CAMERA_START, "cameraProvider", e)
+                request.onResult(BindOutcome.Failed)
+                return@launch
+            }
+            bindUseCasesNow(provider, request)
+        }
     }
 
     private suspend fun bindUseCasesNow(cameraProvider: ProcessCameraProvider, request: BindRequest) {
@@ -193,8 +171,8 @@ class CameraXSessionManager(
                 CameraXPreviewConfiguration.queryOptions(cameraInfo) to CameraXRecordingConfiguration.queryOptions(cameraInfo)
             }.also { discoveredOptions[cameraInfo.cameraId] = it }
             _recordingOptions.value = options.second
-            Triple(options.first, CameraXSessionFactory.preview(config, request.displayRotation),
-                CameraXSessionFactory.video(config, request.displayRotation))
+            Triple(options.first, CameraXSessionFactory.preview(config, displayRotation),
+                CameraXSessionFactory.video(config, displayRotation))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             reporter.report(IssueCode.CAMERA_CONFIGURATION, "prepareCamera", error,
@@ -219,7 +197,7 @@ class CameraXSessionManager(
                 cameraSelector,
                 SessionConfig.Builder(listOf(newPreview, newVideoCapture))
                     .camera2Interop {
-                        setRepeatingCaptureCallback(cameraExecutor, object : CameraCaptureSession.CaptureCallback() {
+                        setRepeatingCaptureCallback(captureExecutor, object : CameraCaptureSession.CaptureCallback() {
                             override fun onCaptureCompleted(
                                 session: CameraCaptureSession,
                                 request: CaptureRequest,
@@ -235,14 +213,17 @@ class CameraXSessionManager(
             preview = newPreview
             videoCapture = newVideoCapture
             observeCameraErrors(boundCamera.cameraInfo)
-            observeLowLightBoostState(boundCamera.cameraInfo, cameraGeneration)
+            // CameraX derives support from the advertised AE modes alone; the API gate is applied
+            // once here, and every consumer reads CameraCapabilities.supportsLowLightBoost.
+            val supportsLowLightBoost = LowLightBoostPolicy.isSupported(boundCamera.cameraInfo.isLowLightBoostSupported)
+            if (supportsLowLightBoost) observeLowLightBoostState(boundCamera.cameraInfo, cameraGeneration)
 
             // Extract characteristics and pass back to ViewModel
             val cameraId = boundCamera.cameraInfo.cameraId
             val metadata = CameraCatalog.get(context).camera(cameraId).metadata.getOrThrow()
             val caps = CameraCapabilitiesReader.extractCapabilities(
                 metadata,
-                LowLightBoostPolicy.isSupported(boundCamera.cameraInfo.isLowLightBoostSupported),
+                supportsLowLightBoost,
                 extendManualRanges = config.isExtendManualRangesEnabled
             ).copy(
                 camera2Modes = CameraCapabilitiesReader.extractCamera2Modes(metadata)
@@ -252,17 +233,19 @@ class CameraXSessionManager(
             val savedZoom = config.zoomRatio.coerceIn(_zoomState.value.minRatio, _zoomState.value.maxRatio)
             confirmedZoomRatio = _zoomState.value.ratio
             currentBind = request.copy(configuration = config.copy(zoomRatio = savedZoom))
-            request.onResult(BindOutcome.Bound(caps, previewOptions, config.previewSettings))
-            setZoomRatio(savedZoom)
             if (observedLifecycle !== request.lifecycleOwner.lifecycle) {
                 observedLifecycle?.removeObserver(lifecycleObserver)
                 observedLifecycle = request.lifecycleOwner.lifecycle
                 observedLifecycle?.addObserver(lifecycleObserver)
             }
+            // A bind that completes after ON_STOP is not reported; the next ON_START rebinds
+            // currentBind and delivers its result then.
             if (!request.lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                 invalidateAttachment()
+                return
             }
-
+            request.onResult(BindOutcome.Bound(caps, previewOptions, config.previewSettings))
+            setZoomRatio(savedZoom)
         } catch (exc: Exception) {
             try {
                 cameraProvider.unbindAll()
@@ -323,8 +306,7 @@ class CameraXSessionManager(
     }
 
     fun updateRotation(rotation: Int) {
-        currentBind = currentBind?.copy(displayRotation = rotation)
-        pendingBind = pendingBind?.copy(displayRotation = rotation)
+        displayRotation = rotation
         preview?.targetRotation = rotation
         videoCapture?.targetRotation = rotation
     }
@@ -359,7 +341,6 @@ class CameraXSessionManager(
         observedLifecycle = null
         bindJob?.cancel()
         currentBind = null
-        pendingBind = null
     }
 
     fun release() {
@@ -377,7 +358,6 @@ class CameraXSessionManager(
     }
 
     private fun observeLowLightBoostState(cameraInfo: CameraInfo, generation: Long) {
-        if (!LowLightBoostPolicy.isSupported(cameraInfo.isLowLightBoostSupported)) return
         lowLightBoostObservation = Observation(cameraInfo.lowLightBoostState) { state ->
             if (activeCameraGeneration == generation) {
                 _lowLightBoostState.value = LowLightBoostObservation(generation, when (state) {
@@ -396,6 +376,7 @@ class CameraXSessionManager(
     }
 
     private companion object {
+        // Only capture-result processing runs here; the Recorder uses CameraX's own executor.
         val captureExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     }
 
@@ -403,7 +384,6 @@ class CameraXSessionManager(
         val lifecycleOwner: LifecycleOwner,
         val onSurfaceRequest: (SurfaceRequest) -> Unit,
         val configuration: CaptureConfiguration,
-        val displayRotation: Int,
         val onResult: (BindOutcome) -> Unit
     )
 }

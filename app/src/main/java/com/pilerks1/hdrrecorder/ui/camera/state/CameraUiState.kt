@@ -16,7 +16,7 @@ import com.pilerks1.hdrrecorder.camera.model.RecordingOptions
 import com.pilerks1.hdrrecorder.camera.model.RegionalMeteringState
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
-import com.pilerks1.hdrrecorder.data.telemetry.CameraTelemetry
+import com.pilerks1.hdrrecorder.data.telemetry.CameraSample
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlPanel
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +31,7 @@ data class CameraActions(
     val onManualControlInteractionFinished: () -> Unit,
     val stats: StateFlow<StatsSnapshot>,
     val recordingDurationNanos: StateFlow<Long>,
-    val sliderTelemetry: StateFlow<CameraTelemetry>
+    val sliderTelemetry: StateFlow<CameraSample>
 )
 
 /**
@@ -99,7 +99,7 @@ data class CameraUiState(
     val isExposureTransitioning: Boolean = false
 ) {
     val isLowLightBoostEligible: Boolean
-        get() = LowLightBoostPolicy.isSupported(cameraCapabilities?.supportsLowLightBoost == true) &&
+        get() = cameraCapabilities?.supportsLowLightBoost == true &&
             LowLightBoostPolicy.isEligible(manualControlsState, selectedFps, previewSettings.frameRate)
 
     val isLowLightBoostActive: Boolean

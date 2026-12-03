@@ -1,48 +1,48 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.res.stringResource
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
-import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
-import com.pilerks1.hdrrecorder.data.telemetry.CameraTelemetry
+import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
+import com.pilerks1.hdrrecorder.data.telemetry.CameraSample
+import kotlinx.coroutines.flow.StateFlow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSlider
-import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderAction
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.BaseSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
+import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderAction
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.autoManualBinding
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
+import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import com.pilerks1.hdrrecorder.ui.camera.state.ManualControlsState
-import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 internal fun IsoPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    telemetry: CameraTelemetry,
+    telemetry: StateFlow<CameraSample>,
     axis: AxisSpec,
     enabled: Boolean,
     onSetIso: (Boolean, Int?) -> Unit,
     onSetPostRawSensitivity: (Boolean, Int?) -> Unit,
     onInteractionFinished: () -> Unit
 ) {
-    val isoScale = remember(caps?.isoRange) { CameraSliderScales.iso(caps) }
+    val sample by telemetry.collectAsStateWithLifecycle()
+    val isoRange = caps?.isoRange ?: return
+    val isoScale = remember(isoRange) { CameraSliderScales.iso(isoRange) }
     val sensorSlider: @Composable (Modifier) -> Unit = { modifier ->
         AutoManualSlider(
             scale = isoScale,
             binding = autoManualBinding(
                 isManual = state.isManualIso,
-                effectiveValue = if (state.isManualIso) state.isoValue else telemetry.iso,
+                effectiveValue = if (state.isManualIso) state.isoValue else sample.sensorSensitivityIso,
                 onSet = onSetIso
             ),
             contentDescription = stringResource(R.string.ui_iso),
@@ -53,14 +53,13 @@ internal fun IsoPanel(
         )
     }
 
-    if (caps?.supportsPostRawSensitivityBoost != true) {
+    val postRange = caps.postRawSensitivityBoostRange
+    if (!caps.supportsPostRawSensitivityBoost || postRange == null) {
         sensorSlider(Modifier.fillMaxSize())
         return
     }
 
-    val postScale = remember(caps.postRawSensitivityBoostRange) {
-        CameraSliderScales.postRawSensitivity(caps)
-    }
+    val postScale = remember(postRange) { CameraSliderScales.postRawSensitivity(postRange) }
     val postSlider: @Composable (Modifier) -> Unit = { modifier ->
         AutoManualSlider(
             scale = postScale,
@@ -69,7 +68,7 @@ internal fun IsoPanel(
                 effectiveValue = if (state.isManualPostRawSensitivity) {
                     state.postRawSensitivityBoost
                 } else {
-                    telemetry.postRawSensitivityBoost ?: 100
+                    sample.postRawSensitivityBoost ?: UNITY_POST_RAW_SENSITIVITY_BOOST
                 },
                 onSet = onSetPostRawSensitivity
             ),
@@ -91,25 +90,27 @@ internal fun IsoPanel(
 internal fun ShutterControlPanel(
     state: ManualControlsState,
     caps: CameraCapabilities?,
-    telemetry: CameraTelemetry,
+    telemetry: StateFlow<CameraSample>,
     axis: AxisSpec,
     controlsEnabled: Boolean,
     onSetSs: (Boolean, Long?) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-        val scale = remember(caps?.ssRangeNanos) { CameraSliderScales.shutter(caps) }
-        AutoManualSlider(
-            scale = scale,
-            binding = autoManualBinding(
-                isManual = state.isManualSs,
-                effectiveValue = if (state.isManualSs) state.ssValueNanos else telemetry.shutterNanos,
-                onSet = onSetSs
-            ),
-            contentDescription = stringResource(R.string.ui_shutter_speed),
-            axis = axis,
-            enabled = controlsEnabled,
-            onInteractionFinished = onManualControlInteractionFinished
-        )
+    val sample by telemetry.collectAsStateWithLifecycle()
+    val range = caps?.ssRangeNanos ?: return
+    val scale = remember(range) { CameraSliderScales.shutter(range) }
+    AutoManualSlider(
+        scale = scale,
+        binding = autoManualBinding(
+            isManual = state.isManualSs,
+            effectiveValue = if (state.isManualSs) state.ssValueNanos else sample.shutterNanos,
+            onSet = onSetSs
+        ),
+        contentDescription = stringResource(R.string.ui_shutter_speed),
+        axis = axis,
+        enabled = controlsEnabled,
+        onInteractionFinished = onManualControlInteractionFinished
+    )
 }
 
 @Composable
@@ -123,36 +124,38 @@ internal fun ExposureCompensationControlPanel(
     onSetLowLightBoost: (Boolean) -> Unit,
     onManualControlInteractionFinished: () -> Unit
 ) {
-    val scale = remember(caps?.evRange, caps?.evStep) { CameraSliderScales.exposureCompensation(caps) }
-        val aeIsOff = ExposureMode.resolve(state, caps) == ExposureMode.FULL_MANUAL
-        val isManualEv = state.evValueIndex != 0
-        BaseSlider(
-            value = scale.progress(state.evValueIndex),
-            axis = axis,
-            labelString = scale.formatValue(state.evValueIndex),
-            contentDescription = stringResource(R.string.ui_exposure_compensation),
-            ruler = scale.ruler,
-            layoutLabels = scale.layoutLabels,
-            onValueChange = { onSetEv(true, scale.value(it)) },
-            onValueChangeFinished = onManualControlInteractionFinished,
-            primaryButtonText = "RES",
-            modeKey = isManualEv,
-            sliderEnabled = !aeIsOff,
-            primaryButtonColor = if (isManualEv) Color.White else Color.DarkGray,
-            primaryButtonTextColor = if (isManualEv) Color.Black else Color.LightGray,
-            onPrimaryButtonClick = {
-                onSetEv(false, 0)
+    val range = caps?.evRange ?: return
+    val step = caps.evStep ?: return
+    val scale = remember(range, step) { CameraSliderScales.exposureCompensation(range, step) }
+    val aeIsOff = ExposureMode.resolve(state, caps) == ExposureMode.FULL_MANUAL
+    val isManualEv = state.evValueIndex != 0
+    BaseSlider(
+        value = scale.progress(state.evValueIndex),
+        axis = axis,
+        labelString = scale.formatValue(state.evValueIndex),
+        contentDescription = stringResource(R.string.ui_exposure_compensation),
+        ruler = scale.ruler,
+        layoutLabels = scale.layoutLabels,
+        onValueChange = { onSetEv(true, scale.value(it)) },
+        onValueChangeFinished = onManualControlInteractionFinished,
+        primaryButtonText = stringResource(R.string.ui_res),
+        modeKey = isManualEv,
+        sliderEnabled = !aeIsOff,
+        primaryButtonColor = if (isManualEv) Color.White else Color.DarkGray,
+        primaryButtonTextColor = if (isManualEv) Color.Black else Color.LightGray,
+        onPrimaryButtonClick = {
+            onSetEv(false, 0)
+            onManualControlInteractionFinished()
+        },
+        secondaryAction = if (caps.supportsLowLightBoost) SliderAction(
+            text = "NHT",
+            enabled = controlsEnabled && isLowLightBoostEligible,
+            background = if (state.isLowLightBoostEnabled) Color.White else Color.DarkGray,
+            textColor = if (state.isLowLightBoostEnabled) Color.Black else Color.LightGray,
+            onClick = {
+                onSetLowLightBoost(!state.isLowLightBoostEnabled)
                 onManualControlInteractionFinished()
-            },
-            secondaryAction = if (caps?.supportsLowLightBoost == true) SliderAction(
-                text = "NHT",
-                enabled = controlsEnabled && isLowLightBoostEligible,
-                background = if (state.isLowLightBoostEnabled) Color.Yellow else Color.DarkGray,
-                textColor = if (state.isLowLightBoostEnabled) Color.Black else Color.LightGray,
-                onClick = {
-                    onSetLowLightBoost(!state.isLowLightBoostEnabled)
-                    onManualControlInteractionFinished()
-                }
-            ) else null
-        )
+            }
+        ) else null
+    )
 }

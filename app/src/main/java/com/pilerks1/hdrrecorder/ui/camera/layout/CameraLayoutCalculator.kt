@@ -1,6 +1,7 @@
 package com.pilerks1.hdrrecorder.ui.camera.layout
 
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
+import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 
 /** Pure responsive camera geometry. */
 object CameraLayoutCalculator {
@@ -34,8 +35,9 @@ object CameraLayoutCalculator {
         } else {
             1f / aspectRatio.landscapeRatio
         }
-        val safeGeometry = rails(
-            root = safeRoot,
+        val preferredButtonSize = CameraDimensions.PREFERRED_BUTTON_DP * density
+        fun railsWithin(root: LayoutRect, maximumButtonSize: Float = preferredButtonSize) = rails(
+            root = root,
             screenRoot = fullRoot,
             axis = axis,
             density = density,
@@ -43,8 +45,10 @@ object CameraLayoutCalculator {
             statsWidth = statsWidthPx.toFloat(),
             statsHeight = statsHeightPx.toFloat(),
             activePanelThickness = resolvedActivePanelThickness,
-            maximumPanelThickness = resolvedMaximumPanelThickness
+            maximumPanelThickness = resolvedMaximumPanelThickness,
+            maximumButtonSize = maximumButtonSize
         )
+        val safeGeometry = railsWithin(safeRoot)
         val fullSizePreview = fillCrossAxis(safeRoot, axis, orientedRatio)
         val fullSizeLength = primaryLength(fullSizePreview, axis)
         val preferredLength = primaryStart(safeGeometry.maximumPanelReservation, axis) - safeGeometry.leadingBoundary
@@ -73,9 +77,8 @@ object CameraLayoutCalculator {
             )
 
             else -> calculateShrunkLayout(
-                fullRoot, axis, density, secondaryButtonCount, statsWidthPx, statsHeightPx,
-                resolvedActivePanelThickness, resolvedMaximumPanelThickness, orientedRatio
-            )
+                fullRoot, axis, density, secondaryButtonCount, orientedRatio, railsWithin(fullRoot)
+            ) { buttonSizeLimit -> railsWithin(fullRoot, buttonSizeLimit) }
         }
     }
 
@@ -84,23 +87,10 @@ object CameraLayoutCalculator {
         axis: AxisSpec,
         density: Float,
         secondaryButtonCount: Int,
-        statsWidthPx: Int,
-        statsHeightPx: Int,
-        resolvedActivePanelThickness: Float,
-        resolvedMaximumPanelThickness: Float,
-        orientedRatio: Float
+        orientedRatio: Float,
+        preferredFullscreenGeometry: RailGeometry,
+        fullscreenRails: (maximumButtonSize: Float) -> RailGeometry
     ): CameraLayoutSpec {
-        val preferredFullscreenGeometry = rails(
-            root = fullRoot,
-            screenRoot = fullRoot,
-            axis = axis,
-            density = density,
-            buttonCount = secondaryButtonCount,
-            statsWidth = statsWidthPx.toFloat(),
-            statsHeight = statsHeightPx.toFloat(),
-            activePanelThickness = resolvedActivePanelThickness,
-            maximumPanelThickness = resolvedMaximumPanelThickness
-        )
         val fullscreenPreview = fillCrossAxis(fullRoot, axis, orientedRatio)
         val shrunkButtonSizeLimit = shrinkStageButtonSizeLimit(
             root = fullRoot,
@@ -110,18 +100,7 @@ object CameraLayoutCalculator {
             previewLength = primaryLength(fullscreenPreview, axis),
             leadingBoundary = preferredFullscreenGeometry.leadingBoundary
         )
-        val fullscreenGeometry = rails(
-            root = fullRoot,
-            screenRoot = fullRoot,
-            axis = axis,
-            density = density,
-            buttonCount = secondaryButtonCount,
-            statsWidth = statsWidthPx.toFloat(),
-            statsHeight = statsHeightPx.toFloat(),
-            activePanelThickness = resolvedActivePanelThickness,
-            maximumPanelThickness = resolvedMaximumPanelThickness,
-            maximumButtonSize = shrunkButtonSizeLimit
-        )
+        val fullscreenGeometry = fullscreenRails(shrunkButtonSizeLimit)
         val previewBounds = betweenRails(fullRoot, axis, fullscreenGeometry)
         return buildSpec(
             mode = CameraLayoutMode.SHRUNK,
@@ -130,7 +109,6 @@ object CameraLayoutCalculator {
             density = density,
             preview = fitCentered(previewBounds, orientedRatio)
         )
-
     }
 
     private fun buildSpec(
@@ -148,7 +126,7 @@ object CameraLayoutCalculator {
         expandedPanel = geometry.expandedPanel,
         primaryActions = primaryActions(preview, geometry.expandedPanel, axis, density),
         manualReset = manualReset(preview, geometry.expandedPanel, axis, density),
-        lowLightBoostIndicator = lowLightBoostIndicator(preview, axis, density),
+        lowLightBoostIndicator = lowLightBoostIndicator(preview, geometry.expandedPanel, axis, density),
         actionRail = geometry.actionRail
     )
 
@@ -194,7 +172,7 @@ object CameraLayoutCalculator {
             previewHeight = bounds.height
         } else {
             previewWidth = bounds.width
-            previewHeight = if (ratio > 0f) bounds.width / ratio else 0f
+            previewHeight = bounds.width / ratio
         }
         val left = bounds.left + (bounds.width - previewWidth) / 2f
         val top = bounds.top + (bounds.height - previewHeight) / 2f

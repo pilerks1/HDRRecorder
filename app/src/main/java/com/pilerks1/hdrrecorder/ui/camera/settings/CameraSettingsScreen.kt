@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.pilerks1.hdrrecorder.R
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
@@ -83,7 +84,7 @@ internal fun CameraSettingsScreen(
 
             if (state.encoding.supportsGammaCurveSelection) {
                 SectionDivider()
-                GammaSettingsSection(state.gammaSettings, listOf(com.pilerks1.hdrrecorder.camera.model.GammaMode.AUTO) + state.cameraCapabilities?.gammaModes.orEmpty()) {
+                GammaSettingsSection(state.gammaSettings, listOf(GammaMode.AUTO) + state.cameraCapabilities?.gammaModes.orEmpty()) {
                     onEvent(CameraUiEvent.SetGammaSettings(it))
                 }
             }

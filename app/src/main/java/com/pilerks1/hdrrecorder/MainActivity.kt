@@ -3,7 +3,6 @@ package com.pilerks1.hdrrecorder
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -13,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pilerks1.hdrrecorder.ui.AppContent
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntimeProvider
@@ -35,7 +33,6 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(!cameraRuntime.usesCameraHardware || permissionsGranted())
                 }
                 val compatibilityViewModel: CompatibilityViewModel = viewModel()
-                val compatibilityState by compatibilityViewModel.state.collectAsStateWithLifecycle()
 
                 val permissionLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -54,7 +51,6 @@ class MainActivity : ComponentActivity() {
                     cameraRuntime = cameraRuntime,
                     hasPermissions = hasPermissions,
                     compatibilityViewModel = compatibilityViewModel,
-                    compatibilityState = compatibilityState,
                     reporter = errorReporter
                 )
             }

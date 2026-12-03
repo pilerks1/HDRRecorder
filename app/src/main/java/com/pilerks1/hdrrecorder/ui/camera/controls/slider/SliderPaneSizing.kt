@@ -8,13 +8,11 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlPanel
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
-import com.pilerks1.hdrrecorder.ui.camera.layout.CameraLayoutCalculator
 import com.pilerks1.hdrrecorder.ui.camera.layout.CameraOrientation
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
@@ -40,68 +38,38 @@ internal fun rememberSliderPaneSizing(
     val textMeasurer = rememberTextMeasurer()
 
     return remember(panels, caps, zoomState.minRatio, zoomState.maxRatio, zoomState.inventory, density, textMeasurer) {
-        val orientations = listOf(
-            CameraLayoutCalculator.axisFor(1, 2),
-            CameraLayoutCalculator.axisFor(2, 1)
-        )
+        val fpsLabels = fpsLayoutLabels(caps)
+        val isoHasBoost = caps?.supportsPostRawSensitivityBoost == true
         SliderPaneSizing(
-            thicknesses = orientations.associate { axis ->
+            thicknesses = CameraOrientation.entries.map(::AxisSpec).associate { axis ->
                 axis.orientation to panels.associateWith { panel ->
-                    val scale = panelScale(panel, caps, zoomState)
-                    val panelScales = listOfNotNull(scale) + if (
-                        panel == CameraControlPanel.ISO && caps?.supportsPostRawSensitivityBoost == true
-                    ) listOf(CameraSliderScales.postRawSensitivity(caps)) else emptyList()
-                    val liveLabels = if (scale != null) panelScales.flatMap { it.layoutLabels }
-                        else fpsLayoutLabels(caps)
-                    val tickLabels = panelScales.flatMap { it.ruler.ticks + it.ruler.markers }
-                        .map(SliderTick::label)
-                        .filter(String::isNotEmpty)
-                        .ifEmpty { liveLabels }
-                    val thickness = with(density) {
+                    with(density) {
                         if (panel == CameraControlPanel.RESOLUTION) {
-                            val fpsLabels = fpsLayoutLabels(caps)
-                            val thumbSize = fpsLabels.maxMeasuredSize(
-                                textMeasurer,
-                                UiTextStyles.Slider.rangeThumb
-                            )
-                            val tickSize = fpsLabels.maxMeasuredSize(
-                                textMeasurer,
-                                UiTextStyles.Slider.rangeTick
-                            )
                             rangePaneThicknessPx(
                                 axis = axis,
-                                thumbLabelWidthPx = thumbSize.width.toFloat(),
-                                thumbLabelHeightPx = thumbSize.height.toFloat(),
-                                tickLabelWidthPx = tickSize.width.toFloat(),
-                                tickLabelHeightPx = tickSize.height.toFloat(),
-                                density = this
+                                thumbLabel = fpsLabels.maxMeasuredSize(textMeasurer, UiTextStyles.Slider.rangeThumb),
+                                tickLabel = fpsLabels.maxMeasuredSize(textMeasurer, UiTextStyles.Slider.rangeTick)
                             )
                         } else {
-                            val standardLiveSize = liveLabels.maxMeasuredSize(
-                                textMeasurer,
-                                UiTextStyles.Slider.liveReadout
+                            val boostRange = caps?.postRawSensitivityBoostRange
+                                ?.takeIf { panel == CameraControlPanel.ISO && isoHasBoost }
+                            val stacksBoost = boostRange != null
+                            val panelScales = listOfNotNull(
+                                panelScale(panel, caps, zoomState),
+                                boostRange?.let(CameraSliderScales::postRawSensitivity)
                             )
-                            val standardTickSize = tickLabels.maxMeasuredSize(
-                                textMeasurer,
-                                UiTextStyles.Slider.tick
-                            )
-                            standardPaneThicknessPx(
+                            val liveLabels = panelScales.flatMap { it.layoutLabels }
+                            val tickLabels = panelScales.flatMap { it.ruler.ticks + it.ruler.markers }
+                                .map(SliderTick::label)
+                                .filter(String::isNotEmpty)
+                                .ifEmpty { liveLabels }
+                            val thickness = standardPaneThicknessPx(
                                 axis = axis,
-                                liveLabelWidthPx = standardLiveSize.width.toFloat(),
-                                liveLabelHeightPx = standardLiveSize.height.toFloat(),
-                                tickLabelWidthPx = standardTickSize.width.toFloat(),
-                                tickLabelHeightPx = standardTickSize.height.toFloat(),
-                                density = this
+                                liveLabel = liveLabels.maxMeasuredSize(textMeasurer, UiTextStyles.Slider.liveReadout),
+                                tickLabel = tickLabels.maxMeasuredSize(textMeasurer, UiTextStyles.Slider.tick)
                             )
+                            if (stacksBoost) thickness * 2f else thickness
                         }
-                    }
-                    if (
-                        panel == CameraControlPanel.ISO &&
-                        caps?.supportsPostRawSensitivityBoost == true
-                    ) {
-                        thickness * 2f
-                    } else {
-                        thickness
                     }
                 }
             }
@@ -109,80 +77,38 @@ internal fun rememberSliderPaneSizing(
     }
 }
 
-internal fun standardPaneThicknessPx(
-    axis: AxisSpec,
-    liveLabelWidthPx: Float,
-    liveLabelHeightPx: Float,
-    tickLabelWidthPx: Float,
-    tickLabelHeightPx: Float,
-    density: Density
-): Float {
-    val upperExtent = standardSliderTopExtentPx(
-        axis = axis,
-        liveLabelWidthPx = liveLabelWidthPx,
-        liveLabelHeightPx = liveLabelHeightPx,
-        density = density
-    )
-    val lowerExtent = standardSliderBottomExtentPx(
-        axis = axis,
-        tickLabelWidthPx = tickLabelWidthPx,
-        tickLabelHeightPx = tickLabelHeightPx,
-        density = density
-    )
-    val actionMinimum = with(density) { SliderDimensions.actionButtonSize.toPx() }
-    val edgePadding = 2f * with(density) { SliderDimensions.standardPaneEdgePadding.toPx() }
-    return max(actionMinimum, upperExtent + lowerExtent + edgePadding)
+/** The label extent across the slider track for the given axis. */
+internal fun IntSize.crossExtent(axis: AxisSpec): Float =
+    (if (axis.usesVerticalTrack) width else height).toFloat()
+
+private fun Density.standardPaneThicknessPx(axis: AxisSpec, liveLabel: IntSize, tickLabel: IntSize): Float {
+    val contentExtent = standardSliderTopExtentPx(axis, liveLabel) + standardSliderBottomExtentPx(axis, tickLabel)
+    return max(SliderDimensions.actionButtonSize.toPx(), contentExtent + 2f * SliderDimensions.standardPaneEdgePadding.toPx())
 }
 
-internal fun standardSliderTopExtentPx(
-    axis: AxisSpec,
-    liveLabelWidthPx: Float,
-    liveLabelHeightPx: Float,
-    density: Density
-): Float {
-    val liveCrossExtent = if (axis.usesVerticalTrack) liveLabelWidthPx else liveLabelHeightPx
-    return with(density) { SliderDimensions.centerIndicatorHalfHeight.toPx() } +
-        with(density) { SliderDimensions.standardElementGap.toPx() } +
-        liveCrossExtent
-}
+internal fun Density.standardSliderTopExtentPx(axis: AxisSpec, liveLabel: IntSize): Float =
+    SliderDimensions.centerIndicatorHalfHeight.toPx() +
+        SliderDimensions.standardElementGap.toPx() +
+        liveLabel.crossExtent(axis)
 
-internal fun standardSliderBottomExtentPx(
-    axis: AxisSpec,
-    tickLabelWidthPx: Float,
-    tickLabelHeightPx: Float,
-    density: Density
-): Float {
-    val labelCrossExtent = if (axis.usesVerticalTrack) tickLabelWidthPx else tickLabelHeightPx
-    return with(density) { SliderDimensions.centerIndicatorHalfHeight.toPx() } +
-        with(density) { SliderDimensions.standardElementGap.toPx() } +
-        with(density) { SliderDimensions.sliderTickHeight.toPx() } +
-        with(density) { SliderDimensions.standardElementGap.toPx() } +
-        labelCrossExtent
-}
+private fun Density.standardSliderBottomExtentPx(axis: AxisSpec, tickLabel: IntSize): Float =
+    SliderDimensions.centerIndicatorHalfHeight.toPx() +
+        SliderDimensions.standardElementGap.toPx() +
+        SliderDimensions.sliderTickHeight.toPx() +
+        SliderDimensions.standardElementGap.toPx() +
+        tickLabel.crossExtent(axis)
 
-internal fun rangePaneThicknessPx(
-    axis: AxisSpec,
-    thumbLabelWidthPx: Float,
-    thumbLabelHeightPx: Float,
-    tickLabelWidthPx: Float,
-    tickLabelHeightPx: Float,
-    density: Density
-): Float {
-    val thumbCrossHalf = if (axis.usesVerticalTrack) thumbLabelWidthPx / 2f else thumbLabelHeightPx / 2f
-    val tickCrossHalf = if (axis.usesVerticalTrack) tickLabelWidthPx / 2f else tickLabelHeightPx / 2f
-    val tickCenterOffset = with(density) { SliderDimensions.rangeTickOffset.toPx() } +
-        with(density) { SliderDimensions.sliderTickHeight.toPx() } +
-        with(density) { SliderDimensions.rangeTickTextPadding.toPx() } +
-        tickLabelHeightPx / 2f
-    val upperExtent = max(
-        with(density) { SliderDimensions.rangeThumbHalfHeight.toPx() },
-        with(density) { SliderDimensions.rangeThumbLabelOffset.toPx() } + thumbCrossHalf
-    )
-    val lowerExtent = max(with(density) { SliderDimensions.rangeThumbHalfHeight.toPx() }, tickCenterOffset + tickCrossHalf)
+private fun Density.rangePaneThicknessPx(axis: AxisSpec, thumbLabel: IntSize, tickLabel: IntSize): Float {
+    val tickCenterOffset = SliderDimensions.rangeTickOffset.toPx() +
+        SliderDimensions.sliderTickHeight.toPx() +
+        SliderDimensions.rangeTickTextPadding.toPx() +
+        tickLabel.height / 2f
+    val thumbHalfHeight = SliderDimensions.rangeThumbHalfHeight.toPx()
+    val upperExtent = max(thumbHalfHeight, SliderDimensions.rangeThumbLabelOffset.toPx() + thumbLabel.crossExtent(axis) / 2f)
+    val lowerExtent = max(thumbHalfHeight, tickCenterOffset + tickLabel.crossExtent(axis) / 2f)
     val contentThickness = 2f * max(upperExtent, lowerExtent)
-    val padding = 2f * with(density) { SliderDimensions.resolutionContentPadding.toPx() }
-    val actionMinimum = with(density) { SliderDimensions.actionButtonSize.toPx() } + padding
-    return max(actionMinimum, contentThickness + padding)
+    return max(SliderDimensions.actionButtonSize.toPx(), contentThickness) +
+        2f * SliderDimensions.resolutionContentPadding.toPx()
 }
 
 private fun panelScale(
@@ -192,11 +118,13 @@ private fun panelScale(
 ): SliderScale<*>? = when (panel) {
     CameraControlPanel.RESOLUTION -> null
     CameraControlPanel.ZOOM -> CameraSliderScales.zoom(zoomState)
-    CameraControlPanel.ISO -> CameraSliderScales.iso(caps)
-    CameraControlPanel.SHUTTER -> CameraSliderScales.shutter(caps)
-    CameraControlPanel.EXPOSURE_COMPENSATION -> CameraSliderScales.exposureCompensation(caps)
-    CameraControlPanel.FOCUS -> CameraSliderScales.focus(caps)
-    CameraControlPanel.WHITE_BALANCE -> CameraSliderScales.whiteBalance(caps)
+    CameraControlPanel.ISO -> caps?.isoRange?.let(CameraSliderScales::iso)
+    CameraControlPanel.SHUTTER -> caps?.ssRangeNanos?.let(CameraSliderScales::shutter)
+    CameraControlPanel.EXPOSURE_COMPENSATION -> caps?.evRange?.let { range ->
+        caps.evStep?.let { CameraSliderScales.exposureCompensation(range, it) }
+    }
+    CameraControlPanel.FOCUS -> caps?.focusMinDistanceDiopters?.let(CameraSliderScales::focus)
+    CameraControlPanel.WHITE_BALANCE -> caps?.cctTemperatureRange?.let(CameraSliderScales::whiteBalance)
     CameraControlPanel.TINT -> CameraSliderScales.tint()
 }
 

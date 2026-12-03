@@ -1,11 +1,12 @@
 package com.pilerks1.hdrrecorder.data.diagnostics
 
+import androidx.annotation.StringRes
 import com.pilerks1.hdrrecorder.R
 
 enum class IssueSeverity { INFO, WARNING, ERROR }
 
 enum class IssueCode(
-    @androidx.annotation.StringRes val message: Int,
+    @StringRes val message: Int,
     val severity: IssueSeverity = IssueSeverity.ERROR,
     val includeSettings: Boolean = false
 ) {

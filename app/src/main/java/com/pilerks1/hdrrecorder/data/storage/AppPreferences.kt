@@ -10,8 +10,4 @@ class AppPreferences(context: Context) {
     var storageUri: String?
         get() = prefs.getString("storage_uri", null)
         set(value) = prefs.edit { putString("storage_uri", value) }
-
-    var selectedPresetId: String?
-        get() = prefs.getString("selected_preset_id", null)
-        set(value) = prefs.edit { putString("selected_preset_id", value) }
 }

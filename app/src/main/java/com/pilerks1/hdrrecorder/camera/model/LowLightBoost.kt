@@ -7,6 +7,10 @@ import android.util.Range
 object LowLightBoostPolicy {
     const val MAX_FPS = 30
 
+    /**
+     * Applied once where CameraX support is read: CameraX checks only the advertised AE modes.
+     * Everything else reads [CameraCapabilities.supportsLowLightBoost].
+     */
     fun isSupported(cameraXSupported: Boolean): Boolean =
         Build.VERSION.SDK_INT >= 35 && cameraXSupported
 
@@ -26,7 +30,7 @@ object LowLightBoostPolicy {
         selectedFps: Int,
         previewFpsRange: Range<Int>? = null
     ): CameraControlValues = if (controls.isLowLightBoostEnabled &&
-        (!isSupported(supported) || !isEligible(controls, selectedFps, previewFpsRange))
+        (!supported || !isEligible(controls, selectedFps, previewFpsRange))
     ) controls.copy(isLowLightBoostEnabled = false) else controls
 }
 

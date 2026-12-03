@@ -1,8 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.camera.state
 
 import com.pilerks1.hdrrecorder.camera.camerax.CameraControlCoordinator
-import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
-import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.presets.CameraPreset
@@ -17,7 +15,6 @@ import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -39,7 +36,7 @@ internal class CameraPresetController(
 ) {
     private var presetDocuments: List<CameraPreset> = emptyList()
 
-    fun onEvent(event: CameraUiEvent) {
+    fun onEvent(event: CameraUiEvent.PresetEvent) {
         when (event) {
             // All document operations share a single busy gate, including recording startup.
             CameraUiEvent.RetryPresets -> if (!uiState.value.arePresetsInitialized) initializePresets()
@@ -78,8 +75,6 @@ internal class CameraPresetController(
             }
             is CameraUiEvent.SetSaveRecordingOptions -> uiState.update { it.copy(saveRecordingOptions = event.enabled) }
             is CameraUiEvent.SetSaveStorageLocation -> uiState.update { it.copy(saveStorageLocation = event.enabled) }
-
-            else -> Unit
         }
     }
 
@@ -126,7 +121,6 @@ internal class CameraPresetController(
     }
 
     private fun selectSavedPreset(preset: CameraPreset) {
-        preferencesManager.selectedPresetId = preset.id
         uiState.update { it.copy(currentPresetId = preset.id, currentPresetName = preset.name) }
     }
 

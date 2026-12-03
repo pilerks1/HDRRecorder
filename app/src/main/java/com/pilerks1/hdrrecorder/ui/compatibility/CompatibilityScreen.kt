@@ -12,9 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,10 +31,13 @@ import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityConfiguration
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityReport
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityTable
+import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.camera.SystemUiManagement
 import com.pilerks1.hdrrecorder.ui.style.CompatibilityDimensions
-import java.text.DateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,8 +87,7 @@ fun CompatibilityScreen(
                     Column(Modifier.padding(horizontal = CompatibilityDimensions.screenPadding, vertical = CompatibilityDimensions.summaryVerticalPadding)) {
                         Text(stringResource(R.string.ui_camera_report_status, report.cameraId,
                             stringResource(if (state.stale) R.string.ui_stale else R.string.ui_current)))
-                        Text(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                            .format(Date(report.completedAt ?: report.startedAt)), style = MaterialTheme.typography.bodySmall)
+                        Text(timestampFormatter.format(Instant.ofEpochMilli(report.completedAt ?: report.startedAt)), style = MaterialTheme.typography.bodySmall)
                     }
                     PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Black, contentColor = Color.White) {
                         Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.ui_camerax)) })
@@ -137,9 +137,8 @@ private fun CameraXReport(report: CompatibilityReport) {
                             color.encoding, color.depth, fps)
                         val combination = index[key]
                         val status = combination?.let { if (boost) it.boostStatus else it.status } ?: CompatibilityStatus.UNKNOWN
-                        Box(Modifier.width(widths[column + 1]).fillMaxHeight().heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray)
-                            .semantics { contentDescription = "$fps FPS · ${status.label}" }
-                            .padding(CompatibilityDimensions.cellPadding), contentAlignment = Alignment.Center) {
+                        Box(Modifier.semantics { contentDescription = "$fps FPS · ${status.label}" }.cell(widths[column + 1]),
+                            contentAlignment = Alignment.Center) {
                             Text(status.symbol, color = statusColor(status), style = MaterialTheme.typography.titleMedium)
                         }
                     }
@@ -151,15 +150,8 @@ private fun CameraXReport(report: CompatibilityReport) {
 }
 
 @Composable
-private fun <T> Choice(label: String, value: T, choices: List<Pair<T, String>>, onSelect: (T) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        com.pilerks1.hdrrecorder.ui.camera.settings.SettingsChoiceDropdown(
-            value = choices.firstOrNull { it.first == value }?.second ?: "Auto",
-            choices = choices, onSelect = onSelect
-        )
-    }
-}
+private fun <T> Choice(label: String, value: T, choices: List<Pair<T, String>>, onSelect: (T) -> Unit) =
+    ChoiceRow(label, choices.firstOrNull { it.first == value }?.second ?: "Auto", choices, onSelect)
 
 @Composable
 private fun ReportTable(table: CompatibilityTable) {
@@ -180,11 +172,15 @@ private fun ReportTable(table: CompatibilityTable) {
 @Composable
 private fun Cell(value: String, width: Dp) {
     val status = statusByLabel[value]
-    Box(Modifier.width(width).fillMaxHeight().heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray).padding(CompatibilityDimensions.cellPadding)) {
+    Box(Modifier.cell(width)) {
         Text(cellText(value),
             color = status?.let(::statusColor) ?: Color.White, style = MaterialTheme.typography.bodySmall)
     }
 }
+
+private fun Modifier.cell(cellWidth: Dp): Modifier = width(cellWidth).fillMaxHeight()
+    .heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray)
+    .padding(CompatibilityDimensions.cellPadding)
 
 private val statusByLabel = CompatibilityStatus.entries.associateBy { it.label }
 
@@ -213,3 +209,6 @@ private fun statusColor(status: CompatibilityStatus): Color = when (status) {
     CompatibilityStatus.CONDITIONAL -> Color(0xFFFFD54F)
     CompatibilityStatus.UNKNOWN, CompatibilityStatus.NOT_REPORTED -> Color.LightGray
 }
+
+private val timestampFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT).withZone(ZoneId.systemDefault())

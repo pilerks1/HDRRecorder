@@ -17,7 +17,7 @@ import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
-import java.util.UUID
+import com.pilerks1.hdrrecorder.camera.model.fromStorageId
 import org.json.JSONObject
 
 /** Version 1 only; no historical preset formats are accepted. */
@@ -98,7 +98,7 @@ internal object PresetCodec {
             audioCodec = json.nullable("audioCodec", JSONObject::getString),
             audioBitrate = json.getString("audioBitrate"),
             videoBitDepth = json.getInt("videoBitDepth"),
-            encoding = requireNotNull(VideoEncoding.fromStorageId(json.getString("encoding"))),
+            encoding = requireNotNull(fromStorageId<VideoEncoding>(json.getString("encoding"))),
             bitrate = json.getString("bitrate"),
             isStabilizationEnabled = json.getBoolean("isStabilizationEnabled"),
             isForceDisplaySdrEnabled = json.getBoolean("isForceDisplaySdrEnabled"),
@@ -107,13 +107,13 @@ internal object PresetCodec {
             isWaitToLockAeEnabled = json.getBoolean("isWaitToLockAeEnabled"),
             gammaSettings = GammaSettings(
                 GammaMode.valueOf(gamma.getString("mode")), gamma.getDouble("value").toFloat(),
-                requireNotNull(GammaCurve.fromStorageId(gamma.getString("curve"))),
+                requireNotNull(fromStorageId<GammaCurve>(gamma.getString("curve"))),
                 GammaPreset.valueOf(gamma.getString("preset"))
             ),
             previewSettings = PreviewSettings(
                 preview.range("frameRate"),
                 preview.nullable("dynamicRange", JSONObject::getString)
-                    ?.let { requireNotNull(PreviewDynamicRange.fromStorageId(it)) }
+                    ?.let { requireNotNull(fromStorageId<PreviewDynamicRange>(it)) }
             ),
             camera2Settings = Camera2Settings(Camera2Control.entries.associateWith {
                 val entry = camera2.getJSONObject(it.name)
@@ -173,8 +173,8 @@ internal object PresetCodec {
         )
         return PresetRecordingControls(
             selectedFps = json.getInt("selectedFps"),
-            selectedResolution = requireNotNull(Resolution.fromStorageId(json.getString("selectedResolution"))),
-            selectedAspectRatio = requireNotNull(RecordingAspectRatio.fromStorageId(json.getString("selectedAspectRatio"))),
+            selectedResolution = requireNotNull(fromStorageId<Resolution>(json.getString("selectedResolution"))),
+            selectedAspectRatio = requireNotNull(fromStorageId<RecordingAspectRatio>(json.getString("selectedAspectRatio"))),
             zoomRatio = json.getDouble("zoomRatio").toFloat(),
             controls = controls
         ).also {

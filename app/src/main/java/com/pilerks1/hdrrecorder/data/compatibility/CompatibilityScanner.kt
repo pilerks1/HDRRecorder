@@ -19,7 +19,7 @@ import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
-import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
+import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
@@ -73,14 +73,11 @@ class CompatibilityScanner(
             }
             val colorsByCodec = codecs.associateWith { codec ->
                 capabilities[codec]?.let { caps -> query("VideoCapabilities.getSupportedDynamicRanges($codec)") {
-                    CameraXRecordingConfiguration.colors(caps).map { color ->
-                        CompatibilityColor(color.encoding.storageId, color.bitDepth,
-                            "${color.encoding.displayName} ${color.bitDepth}-bit")
-                    }
+                    CameraXRecordingConfiguration.colors(caps)
                 } }
             }
             val colors = colorsByCodec.values.filterNotNull().flatten().distinct()
-                .sortedWith(compareBy({ it.depth }, { it.encoding }))
+                .sortedWith(compareBy({ it.bitDepth }, { it.encoding.storageId }))
             check(colors.isNotEmpty()) { "No recording capabilities" }
             val videoStabilization = capabilities[null]?.let { caps ->
                 query("VideoCapabilities.isStabilizationSupported") { caps.isStabilizationSupported }
@@ -114,28 +111,27 @@ class CompatibilityScanner(
                 for (ratio in RecordingAspectRatio.entries) for (codec in codecs)
                     for (stabilization in listOf(false, true)) for (resolution in Resolution.entries)
                         for (color in colors) for (fps in CompatibilityConfiguration.SCAN_FPS) {
-                            add(CompatibilityConfiguration(ratio.storageId, codec, stabilization,
-                                resolution.storageId, color.encoding, color.depth, fps))
+                            add(CaptureConfiguration(fps = fps, aspectRatio = ratio, resolution = resolution,
+                                videoCodec = codec, encoding = color.encoding, bitDepth = color.bitDepth,
+                                isStabilizationEnabled = stabilization))
                         }
             }
             var report = CompatibilityReport(environment = environment, cameraId = cameraId,
                 startedAt = System.currentTimeMillis(), total = candidates.size,
-                videoCodecs = videoCodecs, colors = colors,
+                videoCodecs = videoCodecs, colors = colors.map { color ->
+                    CompatibilityColor(color.encoding.storageId, color.bitDepth,
+                        "${color.encoding.displayName} ${color.bitDepth}-bit")
+                },
                 cameraX = cameraX, camera2 = camera2)
             onProgress(report)
             val results = mutableListOf<CompatibilityCombination>()
             val qualitySupport = mutableMapOf<String, Boolean?>()
-            for (config in candidates) {
+            for (capture in candidates) {
                 currentCoroutineContext().ensureActive()
-                val color = colors.first { it.encoding == config.encoding && it.depth == config.depth }
-                val capture = CaptureConfiguration(
-                    fps = config.fps,
-                    aspectRatio = RecordingAspectRatio.fromStorageId(config.aspectRatio)!!,
-                    resolution = Resolution.fromStorageId(config.resolution)!!,
-                    videoCodec = config.codec, encoding = VideoEncoding.fromStorageId(config.encoding)!!,
-                    bitDepth = config.depth,
-                    isStabilizationEnabled = config.stabilization
-                )
+                val config = CompatibilityConfiguration(capture.aspectRatio.storageId, capture.videoCodec,
+                    capture.isStabilizationEnabled, capture.resolution.storageId, capture.encoding.storageId,
+                    capture.bitDepth, capture.fps)
+                val color = VideoColorOption(capture.bitDepth, capture.encoding)
                 val caps = capabilities[config.codec]
                 val supportedColors = colorsByCodec[config.codec]
                 var status = when {

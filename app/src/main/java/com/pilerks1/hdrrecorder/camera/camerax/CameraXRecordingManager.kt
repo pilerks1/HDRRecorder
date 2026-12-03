@@ -2,17 +2,18 @@ package com.pilerks1.hdrrecorder.camera.camerax
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.util.Log
 import androidx.camera.video.*
 import androidx.core.content.ContextCompat
 import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
+import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.RecordingDestination
 import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
 import com.pilerks1.hdrrecorder.data.telemetry.StatsManager
-import java.text.SimpleDateFormat
-import java.util.*
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -39,11 +40,6 @@ class CameraXRecordingManager(
     private val storage: RecordingStorageManager,
     private val reporter: ErrorReporter
 ) {
-    sealed interface StartResult {
-        data class Started(val destination: RecordingDestination) : StartResult
-        data object Failed : StartResult
-    }
-
     private data class ActiveRecording(
         val id: Long,
         val output: RecordingStorageManager.RecordingOutput,
@@ -63,28 +59,30 @@ class CameraXRecordingManager(
     private val _isRecording = MutableStateFlow(false)
     val isRecording = _isRecording.asStateFlow()
 
-    /** Call from the main thread; the caller must not start another recording until this returns. */
+    /**
+     * Call from the main thread; the caller must not start another recording until this returns.
+     * [onOutputReady] receives the actual destination (after any MediaStore fallback) before
+     * CameraX starts writing. Returns whether the recording started.
+     */
     @SuppressLint("MissingPermission")
     suspend fun startRecording(
         videoCapture: VideoCapture<Recorder>,
         destination: RecordingDestination,
-        videoCodec: String?,
-        audioCodec: String?
-    ): StartResult {
+        config: CaptureConfiguration,
+        onOutputReady: suspend (RecordingDestination) -> Unit
+    ): Boolean {
         if (closing || starting || activeRecording != null) {
             reporter.report(IssueCode.RECORDING_BUSY, "startRecording")
-            return StartResult.Failed
+            return false
         }
 
         starting = true
 
-        val webm = videoCodec in setOf("video/x-vnd.on2.vp8", "video/x-vnd.on2.vp9") ||
-            (videoCodec == null &&
-                audioCodec in setOf("audio/vorbis", "audio/opus"))
+        val webm = CameraXRecordingConfiguration.usesWebm(config)
         val extension = if (webm) "webm" else "mp4"
         val mimeType = if (webm) "video/webm" else "video/mp4"
-        val name = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
-            .format(System.currentTimeMillis()) + ".$extension"
+        val name = DateTimeFormatter.ofPattern("yyyy-MM-dd-HH-mm-ss", Locale.US)
+            .format(LocalDateTime.now()) + ".$extension"
 
         // createOutput already falls back to MediaStore when the custom folder is unusable.
         var pendingOutput: RecordingStorageManager.RecordingOutput? = null
@@ -93,6 +91,7 @@ class CameraXRecordingManager(
             // Retain ownership even if cancellation discards the IO dispatcher's return value.
             withContext(Dispatchers.IO) { pendingOutput = storage.createOutput(destination, name, mimeType) }
             val output = requireNotNull(pendingOutput)
+            onOutputReady(output.destination)
             operation = "startRecording"
             val session = ActiveRecording(id = nextRecordingId++, output = output)
             session.recording = prepareRecording(videoCapture, output)
@@ -103,12 +102,12 @@ class CameraXRecordingManager(
             activeRecording = session
             pendingOutput = null // Finalization now owns the output.
             _isRecording.value = true
-            StartResult.Started(output.destination)
+            true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
             reporter.report(IssueCode.RECORDING_START, operation, e)
-            StartResult.Failed
+            false
         } finally {
             starting = false
             pendingOutput?.let { output ->
