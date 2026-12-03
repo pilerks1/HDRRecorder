@@ -29,3 +29,10 @@ data class GammaSettings(
     /** The mode to apply; Auto (null) when unset or not supported by the bound camera. */
     fun supportedMode(modes: List<GammaMode>): GammaMode? = mode.takeIf { it != GammaMode.AUTO && it in modes }
 }
+
+/** Stable gamma-curve identifiers for UI state and persisted presets. */
+enum class GammaCurve(override val storageId: String, val displayName: String) : StorageIdentified {
+    HLG("hlg", "HLG"),
+    PQ("pq", "PQ"),
+    CUSTOM("custom", "Custom")
+}

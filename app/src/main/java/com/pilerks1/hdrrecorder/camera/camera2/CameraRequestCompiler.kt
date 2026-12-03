@@ -1,18 +1,18 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
-import com.pilerks1.hdrrecorder.camera.model.GammaSettings
-import com.pilerks1.hdrrecorder.camera.model.GammaMode
-import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.model.Camera2Control
-import android.hardware.camera2.CameraMetadata as AndroidCameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.os.Build
 import androidx.annotation.RequiresApi
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.GammaCurve
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
+import android.hardware.camera2.CameraMetadata as AndroidCameraMetadata
 
 /** Processing preferences supplied independently of screen state. */
 data class InteropSettings(

@@ -1,9 +1,9 @@
 package com.pilerks1.hdrrecorder.ui.camera.state
 
 import androidx.core.net.toUri
+import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter

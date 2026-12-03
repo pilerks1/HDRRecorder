@@ -4,9 +4,9 @@ import androidx.camera.camera2.interop.applyCamera2Interop
 import androidx.camera.core.CameraControl
 import androidx.camera.core.FocusMeteringAction
 import androidx.camera.core.MeteringPoint
+import com.google.common.util.concurrent.ListenableFuture
 import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestOverrides
 import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestSupersededException
-import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.await
 
 /** Only this adapter writes CameraX interop. Its caller serializes all operations. */

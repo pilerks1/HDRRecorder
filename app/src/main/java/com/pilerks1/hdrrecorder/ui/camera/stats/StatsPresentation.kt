@@ -4,11 +4,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
+import com.pilerks1.hdrrecorder.camera.model.formatBitrateMbps
+import com.pilerks1.hdrrecorder.camera.model.formatDataSize
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.data.telemetry.ThermalForecast
 import com.pilerks1.hdrrecorder.data.telemetry.ThermalStatus
-import com.pilerks1.hdrrecorder.formatBitrateMbps
-import com.pilerks1.hdrrecorder.formatDataSize
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import java.util.Locale
 import kotlin.math.round

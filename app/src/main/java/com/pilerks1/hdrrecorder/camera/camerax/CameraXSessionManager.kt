@@ -1,13 +1,5 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.cancel
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
@@ -15,7 +7,14 @@ import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.TotalCaptureResult
 import androidx.camera.camera2.interop.camera2Interop
 import androidx.camera.camera2.interop.cameraId
-import androidx.camera.core.*
+import androidx.camera.core.CameraControl
+import androidx.camera.core.CameraInfo
+import androidx.camera.core.CameraState
+import androidx.camera.core.LowLightBoostState
+import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
+import androidx.camera.core.SurfaceRequest
+import androidx.camera.core.ZoomState
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.camera.video.Recorder
@@ -33,20 +32,28 @@ import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestSupersededException
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
 import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
-import com.pilerks1.hdrrecorder.camera.model.DefaultCameraInventory
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostObservation
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRuntimeState
 import com.pilerks1.hdrrecorder.camera.model.PreviewOptions
 import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
 import com.pilerks1.hdrrecorder.camera.model.RecordingOptions
+import com.pilerks1.hdrrecorder.camera.model.ZoomInventory
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryCoordinator
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /** The result of one bind request, delivered on the main thread. */
 sealed interface BindOutcome {
@@ -264,7 +271,7 @@ class CameraXSessionManager(
         }
     }
 
-    private fun observeZoom(info: CameraInfo, inventory: DefaultCameraInventory) {
+    private fun observeZoom(info: CameraInfo, inventory: ZoomInventory) {
         zoomObservation = Observation(info.zoomState) { state ->
             _zoomState.value = CameraZoomState(
                 inventory = inventory,

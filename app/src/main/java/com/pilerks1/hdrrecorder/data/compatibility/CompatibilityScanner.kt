@@ -20,7 +20,6 @@ import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
-import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
@@ -29,9 +28,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.withContext
+import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
 
 /** Capability queries only. Constructing a use case never attaches it to a camera. */
 class CompatibilityScanner(
@@ -44,7 +43,7 @@ class CompatibilityScanner(
 
     suspend fun read(): CompatibilityReport? {
         val json = store.read(COMPATIBILITY_REPORT_ID) ?: return null
-        return try { CompatibilityReportJson.decode(json) } catch (error: Exception) {
+        return try { CompatibilityReportCodec.decode(json) } catch (error: Exception) {
             reporter.report(IssueCode.COMPATIBILITY_CACHE, "readCompatibilityReport", error, notify = false)
             null
         }
@@ -178,7 +177,7 @@ class CompatibilityScanner(
                 if (results.size % 24 == 0) onProgress(report.copy(combinations = results.toList()))
             }
             report = report.copy(completedAt = System.currentTimeMillis(), combinations = results.toList())
-            store.write(COMPATIBILITY_REPORT_ID, CompatibilityReportJson.encode(report))
+            store.write(COMPATIBILITY_REPORT_ID, CompatibilityReportCodec.encode(report))
             onProgress(report)
             report
         }

@@ -1,9 +1,9 @@
 package com.pilerks1.hdrrecorder
 
-import com.pilerks1.hdrrecorder.data.storage.StorageManager
 import android.app.Application
 import android.content.Context
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
+import com.pilerks1.hdrrecorder.data.storage.StorageManager
 
 class HdrRecorderApplication : Application() {
     val storageManager by lazy { StorageManager(this) { errorReporter } }

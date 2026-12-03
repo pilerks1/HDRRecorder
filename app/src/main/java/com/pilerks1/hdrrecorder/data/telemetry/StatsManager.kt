@@ -1,16 +1,12 @@
 package com.pilerks1.hdrrecorder.data.telemetry
 
-import android.os.SystemClock
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import android.content.Context
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
+import android.os.SystemClock
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.RecordingDestination
 import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
-import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.round
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +16,11 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.math.round
 
 /**
  * Acquires slow non-camera telemetry and projects cached values into CameraStatsRail snapshots.

@@ -2,13 +2,14 @@ package com.pilerks1.hdrrecorder.data.presets
 
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
+import com.pilerks1.hdrrecorder.data.presets.PresetManager.Companion.newId
 import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /** Owns preset documents and is the only serializer of preset file operations. */
 class PresetManager(private val store: PrivateDocumentStore, private val reporter: ErrorReporter) {

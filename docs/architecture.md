@@ -8,7 +8,7 @@ HDRRecorder remains one Android module. Main Kotlin source starts at `app/src/ma
 | --- | --- |
 | Android activity, permissions, startup | Root MainActivity.kt |
 | Process-wide initialization/crash handler | Root HdrRecorderApplication.kt |
-| Measurement formatting/time units | Root MeasurementFormatting.kt |
+| Measurement formatting/time units | camera/model/MeasurementFormatting.kt |
 | Root Compose navigation, private route enum, permission message | ui/AppContent.kt |
 | Camera rendering and state/lifecycle integration | ui/camera/CameraScreen.kt and CameraRoute.kt |
 | Window effects/runtime contract | Directly in ui/camera/ |
@@ -31,7 +31,7 @@ HDRRecorder remains one Android module. Main Kotlin source starts at `app/src/ma
 
 AppContent is the root Compose function, while HdrRecorderApplication is Android's Application subclass. Activity/Application identities remain unchanged. AppContent owns its private navigation enum and permission-message component.
 
-Related declarations share subject files: CameraUiState includes actions and manual-state aliases/helpers; ControlPanels includes availability and the panel enum; CameraLayoutGeometry includes layout specification types. VideoSettingsSection contains both video and color sections. CaptureSettings groups capture/preview/resolution/aspect types, RecordingSettings groups recording options/color/bitrate types, and CameraXSessionConfiguration groups existing construction helpers. TelemetryModels replaces a sparse model subfolder. Camera-sample mapping and FPS estimation are file-private helpers beside their sole coordinator consumer.
+Related declarations share subject files: CameraUiState includes actions and manual-state aliases/helpers; CameraControlPanel includes availability and the panel enum; CameraLayoutGeometry includes layout specification types. VideoSettingsSection contains both video and color sections. CaptureSettings groups capture/preview/resolution/aspect types, RecordingSettings groups recording options/color/bitrate types, and GammaSettings includes the gamma curve. Persisted document formats are `<Type>Codec` objects with `encode`/`decode` (PresetCodec, CompatibilityReportCodec, IssueRecordCodec). TelemetryModels replaces a sparse model subfolder. Camera-sample mapping and FPS estimation are file-private helpers beside their sole coordinator consumer.
 
 Screen controllers still share the ViewModel's state and scope. The ViewModel retains event gates, recording actions, collectors, and cleanup ordering. CameraControlCoordinator retains its serialized writer, revisions, cancellation, and recovery; exposure handoff remains under the original lock/timeout. CameraXSessionManager retains provider/lifecycle/observation ownership. Recording finalization retains its existing lifetime. No pipeline API or state-ownership redesign was introduced.
 

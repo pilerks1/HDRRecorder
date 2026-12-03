@@ -1,20 +1,20 @@
 package com.pilerks1.hdrrecorder.data.compatibility
 
-import android.hardware.camera2.CameraCharacteristics as C
-import android.hardware.camera2.CameraMetadata as M
 import android.hardware.camera2.CaptureRequest
 import android.os.Build
 import android.util.Range
-import com.pilerks1.hdrrecorder.camera.model.modeName
-import com.pilerks1.hdrrecorder.camera.model.Camera2Control
-import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCapabilitiesReader
 import com.pilerks1.hdrrecorder.camera.camera2.CameraMetadata
-import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.formatShutterNanos
+import com.pilerks1.hdrrecorder.camera.model.modeName
+import com.pilerks1.hdrrecorder.camera.model.trimmedDecimal
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
-import com.pilerks1.hdrrecorder.formatShutterNanos
-import com.pilerks1.hdrrecorder.trimmedDecimal
+import android.hardware.camera2.CameraCharacteristics as C
+import android.hardware.camera2.CameraMetadata as M
+import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus as S
 
 internal class Camera2ReportCollector(private val metadata: CameraMetadata, private val reporter: ErrorReporter) {
     private fun <T> read(key: C.Key<T>): T? = try { metadata[key] } catch (error: Exception) {

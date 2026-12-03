@@ -1,10 +1,9 @@
-package com.pilerks1.hdrrecorder
+package com.pilerks1.hdrrecorder.camera.model
 
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
 import java.util.Locale
-import kotlin.math.round
 import kotlin.math.roundToLong
 
 /**

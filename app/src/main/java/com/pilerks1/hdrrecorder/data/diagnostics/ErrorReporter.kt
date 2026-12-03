@@ -3,7 +3,6 @@ package com.pilerks1.hdrrecorder.data.diagnostics
 import android.content.Context
 import android.os.SystemClock
 import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 /** Local, bounded diagnostics. No polling, network, or camera-frame work. */
 class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
@@ -102,7 +102,7 @@ class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
                 synchronized(crashLock) {
                     // A pending history write must not delete this new crash as an old import.
                     removeCrashFile = false
-                    store.writeNow("crash", encodeIssueRecord(record).toString())
+                    store.writeNow("crash", IssueRecordCodec.encode(record).toString())
                 }
             } catch (_: Exception) {
                 // Low memory, full storage and abrupt termination can prevent crash capture.
@@ -116,7 +116,7 @@ class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
         val saved = try {
             store.read("history")?.let { json ->
                 val array = JSONArray(json)
-                (0 until minOf(array.length(), MAX_REPORTS)).mapNotNull { decodeIssueRecord(array.getJSONObject(it)) }
+                (0 until minOf(array.length(), MAX_REPORTS)).mapNotNull { IssueRecordCodec.decode(array.getJSONObject(it)) }
             }.orEmpty()
         } catch (_: Exception) {
             markPersistenceUnavailable()
@@ -124,7 +124,7 @@ class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
         }
         // A corrupt history must not prevent recovery of a separate crash report.
         val crash = try {
-            store.read("crash")?.let { decodeIssueRecord(JSONObject(it)) }
+            store.read("crash")?.let { IssueRecordCodec.decode(JSONObject(it)) }
         } catch (_: Exception) {
             markPersistenceUnavailable()
             null
@@ -150,7 +150,7 @@ class ErrorReporter(context: Context, private val store: PrivateDocumentStore) {
     private suspend fun persist() {
         try {
             val snapshot = synchronized(lock) { mutableState.value.history }
-            store.write("history", JSONArray().apply { snapshot.forEach { put(encodeIssueRecord(it)) } }.toString())
+            store.write("history", JSONArray().apply { snapshot.forEach { put(IssueRecordCodec.encode(it)) } }.toString())
             synchronized(crashLock) {
                 if (removeCrashFile && !crashing) {
                     store.deleteNow("crash")

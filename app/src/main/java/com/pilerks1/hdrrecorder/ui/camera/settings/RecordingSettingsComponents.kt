@@ -1,21 +1,28 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
-import com.pilerks1.hdrrecorder.ui.ChoiceRow
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.*
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
+import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 

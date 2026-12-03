@@ -10,7 +10,7 @@ HDRRecorder is a single Android application module built with Kotlin, Jetpack Co
 - `camera/model/` contains shared camera models. `camera/camera2/` contains reusable Camera2 metadata, request, and result code; it must not import CameraX, Compose, or ViewModels. `camera/camerax/` owns CameraX sessions and controls.
 - `camera/camerax/` also owns recording. Shared capture/recording settings and bitrate validation live in `camera/model/`.
 - `data/storage/`, `data/presets/`, `data/telemetry/`, `data/compatibility/`, and `data/diagnostics/` own their platform/data responsibilities and associated models. Preferences live beside storage; telemetry models stay in the telemetry package.
-- Root `MeasurementFormatting.kt` contains measurement formatting and shared time units.
+- `camera/model/MeasurementFormatting.kt` contains measurement formatting and shared time units.
 - `ui/style/UiDimensions.kt` and `UiTextStyles.kt` centralize dimensions and explicit text styles in named groups. Keep runtime measurements, insets, and density conversions beside layout code.
 - Resources and the manifest are in `app/src/main/res/` and `app/src/main/AndroidManifest.xml`.
 

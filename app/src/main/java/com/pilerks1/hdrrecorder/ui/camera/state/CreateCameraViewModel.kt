@@ -9,8 +9,8 @@ import com.pilerks1.hdrrecorder.data.presets.PresetManager
 import com.pilerks1.hdrrecorder.data.telemetry.StatsManager
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryCoordinator
 import com.pilerks1.hdrrecorder.data.telemetry.TelemetryStore
-import com.pilerks1.hdrrecorder.storageManager
 import com.pilerks1.hdrrecorder.errorReporter
+import com.pilerks1.hdrrecorder.storageManager
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 
 /**

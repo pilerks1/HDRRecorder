@@ -1,7 +1,7 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
 import android.util.Range
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
 import kotlin.math.abs
 import kotlin.math.floor
 

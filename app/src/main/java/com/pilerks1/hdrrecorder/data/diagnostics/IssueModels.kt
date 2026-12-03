@@ -47,3 +47,6 @@ data class ErrorReportState(
     val pending: List<String> = emptyList(),
     val persistenceAvailable: Boolean = true
 )
+
+/** The only settings an issue record may store and export. */
+internal val ISSUE_SETTINGS_KEYS = setOf("resolution", "fps", "bitDepth", "encoding", "videoCodec", "stabilization")

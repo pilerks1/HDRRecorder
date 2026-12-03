@@ -1,22 +1,27 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
-import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import com.pilerks1.hdrrecorder.camera.model.modeName
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
 import com.pilerks1.hdrrecorder.camera.model.Camera2ModeOverride
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.modeName
+import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 

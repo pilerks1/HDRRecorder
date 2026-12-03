@@ -10,7 +10,6 @@ import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 import com.pilerks1.hdrrecorder.ui.camera.controls.availableControlPanels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -157,7 +156,7 @@ internal class CameraBindingController(
                         previewSettings = outcome.previewSettings,
                         camera2Settings = it.camera2Settings.reconcile(caps.camera2Modes),
                         activePanel = it.activePanel?.takeIf { panel -> panel in availableControlPanels(caps) },
-                        manualControlsState = ManualControlStateUpdater.normalize(
+                        manualControlsState = ManualControlsTransitions.normalize(
                             it.manualControlsState, caps, it.selectedFps, outcome.previewSettings.frameRate
                         ),
                         isCameraReady = true

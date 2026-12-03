@@ -7,7 +7,7 @@ import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCatalog
-import com.pilerks1.hdrrecorder.camera.model.DefaultCameraInventory
+import com.pilerks1.hdrrecorder.camera.model.ZoomInventory
 import com.pilerks1.hdrrecorder.camera.model.ZoomShortcut
 
 /** The default camera owns capabilities; its physical children supply only zoom shortcuts. */
@@ -19,7 +19,7 @@ class DefaultBackCameraRepository(context: Context) {
         provider.getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA)
 
     /** Catalog metadata is a Result, so unreadable child cameras simply contribute no shortcut. */
-    fun zoomInventory(cameraInfo: CameraInfo): DefaultCameraInventory {
+    fun zoomInventory(cameraInfo: CameraInfo): ZoomInventory {
         val defaultId = cameraInfo.cameraId
         val shortcuts = catalog.camera(defaultId).physicalCameraIds.sorted().mapNotNull { id ->
             // Depth/auxiliary sensors without ordinary image output are not zoom lenses.
@@ -29,6 +29,6 @@ class DefaultBackCameraRepository(context: Context) {
             if (!isImageCamera) return@mapNotNull null
             catalog.lensZoomRatio(id, defaultId)?.let { ZoomShortcut(id, it) }
         }
-        return DefaultCameraInventory(defaultId, shortcuts)
+        return ZoomInventory(defaultId, shortcuts)
     }
 }

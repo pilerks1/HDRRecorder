@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** The feature owns the document format; storage only owns atomic file operations. */
-internal object CompatibilityReportJson {
+internal object CompatibilityReportCodec {
     private const val SCHEMA_VERSION = 1
 
     fun encode(report: CompatibilityReport): String = JSONObject().apply {

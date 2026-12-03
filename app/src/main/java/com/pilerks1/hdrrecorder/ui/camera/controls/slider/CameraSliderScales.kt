@@ -1,12 +1,12 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
 import android.util.Range
 import android.util.Rational
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
 import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
-import com.pilerks1.hdrrecorder.formatShutterNanos
-import com.pilerks1.hdrrecorder.trimmedDecimal
+import com.pilerks1.hdrrecorder.camera.model.formatShutterNanos
+import com.pilerks1.hdrrecorder.camera.model.trimmedDecimal
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt

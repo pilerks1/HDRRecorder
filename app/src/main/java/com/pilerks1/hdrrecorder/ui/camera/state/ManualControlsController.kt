@@ -13,7 +13,6 @@ import com.pilerks1.hdrrecorder.ui.camera.CameraRuntime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,7 +39,7 @@ internal class ManualControlsController(
     fun normalizeManualControls() {
         val caps = uiState.value.cameraCapabilities ?: return
         uiState.update {
-            it.copy(manualControlsState = ManualControlStateUpdater.normalize(it.manualControlsState, caps, it.selectedFps, it.previewSettings.frameRate))
+            it.copy(manualControlsState = ManualControlsTransitions.normalize(it.manualControlsState, caps, it.selectedFps, it.previewSettings.frameRate))
         }
     }
 
@@ -50,12 +49,12 @@ internal class ManualControlsController(
         val caps = currentUi.cameraCapabilities
         val telemetry = telemetryCoordinator.currentCameraTelemetry()
         val oldControls = currentUi.manualControlsState
-        val exposureDefaults = ManualControlStateUpdater.ExposureDefaults(
+        val exposureDefaults = ManualControlsTransitions.ExposureDefaults(
             isoValue = telemetry.sensorSensitivityIso,
             shutterNanos = telemetry.shutterNanos,
             postRawSensitivityBoost = telemetry.postRawSensitivityBoost ?: UNITY_POST_RAW_SENSITIVITY_BOOST
         )
-        val (newState, triggersRebind) = ManualControlStateUpdater.calculateNextState(
+        val (newState, triggersRebind) = ManualControlsTransitions.calculateNextState(
             oldControls,
             caps,
             exposureDefaults,
@@ -90,7 +89,7 @@ internal class ManualControlsController(
     private fun beginExposureTransition(
         oldControls: ManualControlsState,
         targetControls: ManualControlsState,
-        defaults: ManualControlStateUpdater.ExposureDefaults,
+        defaults: ManualControlsTransitions.ExposureDefaults,
         triggersRebind: Boolean
     ) {
         exposureTransitionJob?.cancel()

@@ -8,13 +8,14 @@ data class ZoomShortcut(
     val zoomRatio: Float
 )
 
-data class DefaultCameraInventory(
+/** The default camera and the zoom shortcuts discovered for it. */
+data class ZoomInventory(
     val defaultCameraId: String,
     val shortcuts: List<ZoomShortcut> = emptyList()
 )
 
 data class CameraZoomState(
-    val inventory: DefaultCameraInventory? = null,
+    val inventory: ZoomInventory? = null,
     val ratio: Float = 1f,
     val minRatio: Float = 1f,
     val maxRatio: Float = 1f,

@@ -4,10 +4,10 @@ import android.util.Range
 import android.util.Rational
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
-import com.pilerks1.hdrrecorder.camera.model.DefaultCameraInventory
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostObservation
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRequestState
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRuntimeState
+import com.pilerks1.hdrrecorder.camera.model.ZoomInventory
 import com.pilerks1.hdrrecorder.camera.model.ZoomShortcut
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
@@ -20,7 +20,7 @@ private object UiTestbedCameraData {
         val lenses = factors.map { factor ->
             ZoomShortcut("testbed-$factor", factor)
         }
-        CameraZoomState(DefaultCameraInventory("testbed-main", lenses), 1f, 0.5f, 10f, true)
+        CameraZoomState(ZoomInventory("testbed-main", lenses), 1f, 0.5f, 10f, true)
     }
 
     val allControlsCapabilities = CameraCapabilities(

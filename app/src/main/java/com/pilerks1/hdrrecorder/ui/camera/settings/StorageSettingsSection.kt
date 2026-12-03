@@ -1,20 +1,25 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
 import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
-import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
+import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
 
 @Composable
 fun StorageSettingsSection(

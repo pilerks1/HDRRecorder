@@ -1,12 +1,12 @@
 package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
-import com.pilerks1.hdrrecorder.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.RibbonSlider

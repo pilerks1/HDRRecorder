@@ -1,7 +1,5 @@
 package com.pilerks1.hdrrecorder.camera.model
 
-
-
 /** The authoritative bitrate rules: video in Mbps, audio in kbps; empty text means Auto. */
 object Bitrate {
     const val MAX_MBPS = 999
@@ -39,11 +37,4 @@ enum class VideoEncoding(override val storageId: String, val displayName: String
 
     val supportsGammaCurveSelection: Boolean
         get() = this == UNSPECIFIED
-}
-
-/** Stable gamma-curve identifiers for UI state and persisted presets. */
-enum class GammaCurve(override val storageId: String, val displayName: String) : StorageIdentified {
-    HLG("hlg", "HLG"),
-    PQ("pq", "PQ"),
-    CUSTOM("custom", "Custom")
 }

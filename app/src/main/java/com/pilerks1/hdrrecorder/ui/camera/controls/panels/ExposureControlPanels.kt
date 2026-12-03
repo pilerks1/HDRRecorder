@@ -2,18 +2,17 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.panels
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 import com.pilerks1.hdrrecorder.data.telemetry.CameraSample
-import kotlinx.coroutines.flow.StateFlow
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.BaseSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
@@ -22,6 +21,7 @@ import com.pilerks1.hdrrecorder.ui.camera.controls.slider.autoManualBinding
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import com.pilerks1.hdrrecorder.ui.camera.state.ManualControlsState
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 internal fun IsoPanel(

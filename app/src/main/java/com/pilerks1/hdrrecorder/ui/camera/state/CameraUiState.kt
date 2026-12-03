@@ -1,10 +1,10 @@
 package com.pilerks1.hdrrecorder.ui.camera.state
 
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostObservation
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRequestState

@@ -7,10 +7,10 @@ import com.pilerks1.hdrrecorder.camera.model.LowLightBoostPolicy
 import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 
 /**
- * Pure function to calculate the next ManualControlsState.
+ * Pure transitions from one ManualControlsState to the next; ManualControlsController applies them.
  * Evaluates hardware capabilities and enforces AE fallbacks natively.
  */
-object ManualControlStateUpdater {
+object ManualControlsTransitions {
     data class ExposureDefaults(
         val isoValue: Int?,
         val shutterNanos: Long?,

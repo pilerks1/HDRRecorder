@@ -5,8 +5,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
-import android.os.SystemClock
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode

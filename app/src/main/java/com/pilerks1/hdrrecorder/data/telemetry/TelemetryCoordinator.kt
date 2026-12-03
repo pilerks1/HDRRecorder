@@ -2,9 +2,9 @@ package com.pilerks1.hdrrecorder.data.telemetry
 
 import android.hardware.camera2.CaptureResult
 import android.os.Build
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
 import com.pilerks1.hdrrecorder.camera.camera2.CameraFrameMetadata
 import com.pilerks1.hdrrecorder.camera.camera2.CameraResultReader
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

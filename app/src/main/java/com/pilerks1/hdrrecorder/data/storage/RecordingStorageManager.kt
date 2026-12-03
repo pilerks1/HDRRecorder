@@ -6,7 +6,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.os.StatFs
-import android.os.storage.StorageManager as AndroidStorageManager
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import androidx.camera.video.FileDescriptorOutputOptions
@@ -18,6 +17,7 @@ import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import android.os.storage.StorageManager as AndroidStorageManager
 
 sealed interface RecordingDestination {
     data object Default : RecordingDestination

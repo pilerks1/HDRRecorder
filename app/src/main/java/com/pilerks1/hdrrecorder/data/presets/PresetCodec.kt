@@ -1,23 +1,23 @@
 package com.pilerks1.hdrrecorder.data.presets
 
-import com.pilerks1.hdrrecorder.data.storage.putNullable
-import com.pilerks1.hdrrecorder.data.storage.nullable
 import android.util.Range
+import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import com.pilerks1.hdrrecorder.camera.model.Camera2ModeOverride
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
+import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
+import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.GammaPreset
 import com.pilerks1.hdrrecorder.camera.model.GammaSettings
-import com.pilerks1.hdrrecorder.camera.model.Bitrate
-import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
-import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 import com.pilerks1.hdrrecorder.camera.model.PreviewDynamicRange
 import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
 import com.pilerks1.hdrrecorder.camera.model.fromStorageId
+import com.pilerks1.hdrrecorder.data.storage.nullable
+import com.pilerks1.hdrrecorder.data.storage.putNullable
 import org.json.JSONObject
 
 /** Version 1 only; no historical preset formats are accepted. */

@@ -1,16 +1,16 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
-import com.pilerks1.hdrrecorder.camera.model.GammaMode
-import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
-import com.pilerks1.hdrrecorder.camera.model.Camera2Control
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureRequest
 import android.os.Build
 import android.util.Range
-import com.pilerks1.hdrrecorder.NANOS_PER_SECOND
-import com.pilerks1.hdrrecorder.camera.camera2.CameraMetadata as ReportedCameraMetadata
+import com.pilerks1.hdrrecorder.camera.model.Camera2Control
+import com.pilerks1.hdrrecorder.camera.model.Camera2ModeCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
+import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
+import com.pilerks1.hdrrecorder.camera.camera2.CameraMetadata as ReportedCameraMetadata
 
 /** Projects reported Camera2 metadata into application control capabilities. */
 object CameraCapabilitiesReader {

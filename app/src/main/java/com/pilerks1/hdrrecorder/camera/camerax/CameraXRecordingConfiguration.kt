@@ -7,13 +7,13 @@ import androidx.camera.core.DynamicRange
 import androidx.camera.video.ExperimentalMimeTypeApi
 import androidx.camera.video.Recorder
 import androidx.camera.video.VideoCapabilities
-import com.pilerks1.hdrrecorder.formatFpsRange
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
 import com.pilerks1.hdrrecorder.camera.model.RecordingOptions
 import com.pilerks1.hdrrecorder.camera.model.Resolution
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
+import com.pilerks1.hdrrecorder.camera.model.formatFpsRange
 
 /** CameraX capability discovery and recording configuration share the same encoding mapping. */
 object CameraXRecordingConfiguration {

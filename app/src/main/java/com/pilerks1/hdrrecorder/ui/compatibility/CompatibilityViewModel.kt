@@ -6,8 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityReport
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityScanner
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
-import com.pilerks1.hdrrecorder.storageManager
 import com.pilerks1.hdrrecorder.errorReporter
+import com.pilerks1.hdrrecorder.storageManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

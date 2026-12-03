@@ -2,6 +2,7 @@ package com.pilerks1.hdrrecorder.data.storage
 
 import android.content.Context
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
+import com.pilerks1.hdrrecorder.data.storage.StorageManager.Companion.COMPATIBILITY_REPORT_ID
 import java.io.File
 
 /** Storage entry point. Feature managers retain ownership of document contents. */

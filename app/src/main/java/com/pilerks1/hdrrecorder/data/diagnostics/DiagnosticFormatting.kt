@@ -62,7 +62,7 @@ internal fun newIssueRecord(contextProvider: (() -> Map<String, String>)?, code:
         }
     }.take(4_000)
     return IssueRecord(UUID.randomUUID().toString(), code, System.currentTimeMillis(), operation.take(100), details,
-        settings = if (code.includeSettings) snapshot.filterKeys { it in SETTINGS_KEYS } else emptyMap())
+        settings = if (code.includeSettings) snapshot.filterKeys { it in ISSUE_SETTINGS_KEYS } else emptyMap())
 }
 
 private fun redact(message: String): String = SENSITIVE_TEXT.replace(message, "<redacted>")

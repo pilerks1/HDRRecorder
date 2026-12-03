@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.data.presets
 
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
-import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.PreviewSettings
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution

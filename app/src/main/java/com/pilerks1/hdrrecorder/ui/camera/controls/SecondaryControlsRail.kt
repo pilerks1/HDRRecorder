@@ -14,9 +14,9 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
-import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
 import com.pilerks1.hdrrecorder.ui.camera.layout.ActionRailSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
+import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlin.math.roundToInt
 
