@@ -13,16 +13,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.pilerks1.hdrrecorder.R
@@ -39,14 +34,12 @@ fun SettingsHeader(onClose: () -> Unit) {
         Text(
             text = stringResource(R.string.ui_settings),
             fontSize = UiTextStyles.Settings.headerSize,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
+            fontWeight = FontWeight.Bold
         )
         IconButton(onClick = onClose) {
             Icon(
                 imageVector = Icons.Default.Close,
-                contentDescription = stringResource(R.string.ui_close),
-                tint = Color.White
+                contentDescription = stringResource(R.string.ui_close)
             )
         }
     }
@@ -66,27 +59,8 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-fun settingsSwitchColors(): SwitchColors = SwitchDefaults.colors(
-    checkedThumbColor = MaterialTheme.colorScheme.primary,
-    checkedTrackColor = MaterialTheme.colorScheme.primaryContainer,
-    uncheckedThumbColor = Color.LightGray,
-    uncheckedTrackColor = Color.DarkGray,
-    uncheckedBorderColor = Color.LightGray
-)
-
-@Composable
-fun settingsTextFieldColors(unfocusedBorderColor: Color = Color.DarkGray): TextFieldColors =
-    OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = MaterialTheme.colorScheme.primary,
-        unfocusedBorderColor = unfocusedBorderColor,
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White,
-        cursorColor = MaterialTheme.colorScheme.primary
-    )
-
-@Composable
 fun SectionDivider() {
-    HorizontalDivider(modifier = Modifier.padding(vertical = SettingsDimensions.dividerVerticalPadding), color = Color.DarkGray)
+    HorizontalDivider(modifier = Modifier.padding(vertical = SettingsDimensions.dividerVerticalPadding))
 }
 
 @Composable
@@ -103,16 +77,15 @@ fun HdrSettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
+            Text(text = label, fontSize = UiTextStyles.Settings.rowTitleSize)
             if (description != null) {
-                Text(text = description, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = Color.Gray)
+                Text(text = description, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Switch(
             checked = checked,
             enabled = enabled,
-            onCheckedChange = onCheckedChange,
-            colors = settingsSwitchColors()
+            onCheckedChange = onCheckedChange
         )
     }
 }

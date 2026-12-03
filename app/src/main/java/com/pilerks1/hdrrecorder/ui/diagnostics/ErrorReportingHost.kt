@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,8 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -56,16 +52,8 @@ import java.time.format.FormatStyle
 
 /** The only owner of error dialogs and warning/info Toasts across all app screens. */
 @Composable
-fun ErrorReportingHost(reporter: ErrorReporter, showHistory: Boolean, onShowHistoryChange: (Boolean) -> Unit) {
-    MaterialTheme(colorScheme = darkColorScheme(background = Color.Black, primary = Color.White,
-        onBackground = Color.White, onSurface = Color.White, onSurfaceVariant = Color.White)) {
-        ErrorReportingContent(reporter, showHistory, onShowHistoryChange)
-    }
-}
-
-@Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun ErrorReportingContent(
+fun ErrorReportingHost(
     reporter: ErrorReporter,
     showHistory: Boolean,
     onShowHistoryChange: (Boolean) -> Unit
@@ -86,7 +74,7 @@ private fun ErrorReportingContent(
 
     if (showHistory) {
         BackHandler { onShowHistoryChange(false) }
-        Surface(Modifier.fillMaxSize(), color = Color.Black, contentColor = Color.White) {
+        Surface(Modifier.fillMaxSize()) {
             Scaffold(
                 topBar = {
                     TopAppBar(
@@ -98,20 +86,16 @@ private fun ErrorReportingContent(
                         },
                         actions = {
                             TextButton(onClick = reporter::clearHistory) { Text(stringResource(R.string.diagnostics_clear)) }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black,
-                            titleContentColor = Color.White, navigationIconContentColor = Color.White,
-                            actionIconContentColor = Color.White)
+                        }
                     )
-                }, containerColor = Color.Black, contentColor = Color.White
+                }
             ) { padding ->
                 Column(Modifier.padding(padding).fillMaxSize().padding(DiagnosticsDimensions.screenPadding)) {
                     if (!state.persistenceAvailable) Text(stringResource(R.string.diagnostics_memory_only))
                     if (state.history.isEmpty()) Text(stringResource(R.string.diagnostics_empty), Modifier.padding(top = DiagnosticsDimensions.emptyTopPadding))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(DiagnosticsDimensions.historyGap), modifier = Modifier.weight(1f)) {
                         items(state.history, key = { it.id }) { issue ->
-                            OutlinedCard(onClick = { selectedId = issue.id; expanded = false }, modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.outlinedCardColors(containerColor = Color.Black, contentColor = Color.White)) {
+                            OutlinedCard(onClick = { selectedId = issue.id; expanded = false }, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.padding(DiagnosticsDimensions.recordPadding)) {
                                     Text(stringResource(issue.code.message))
                                     reporter.settingsSummary(issue)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

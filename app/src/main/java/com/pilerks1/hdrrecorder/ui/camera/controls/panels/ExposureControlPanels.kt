@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.R
@@ -13,6 +12,7 @@ import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.UNITY_POST_RAW_SENSITIVITY_BOOST
 import com.pilerks1.hdrrecorder.data.telemetry.CameraSample
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.AutoManualSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.BaseSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
@@ -141,17 +141,23 @@ internal fun ExposureCompensationControlPanel(
         primaryButtonText = stringResource(R.string.ui_res),
         modeKey = isManualEv,
         sliderEnabled = !aeIsOff,
-        primaryButtonColor = if (isManualEv) Color.White else Color.DarkGray,
-        primaryButtonTextColor = if (isManualEv) Color.Black else Color.LightGray,
+        primaryButtonStage = when {
+            aeIsOff -> ControlStage.UNAVAILABLE
+            isManualEv -> ControlStage.ON
+            else -> ControlStage.OFF
+        },
         onPrimaryButtonClick = {
             onSetEv(false, 0)
             onManualControlInteractionFinished()
         },
         secondaryAction = if (caps.supportsLowLightBoost) SliderAction(
             text = "NHT",
+            stage = when {
+                !isLowLightBoostEligible -> ControlStage.UNAVAILABLE
+                state.isLowLightBoostEnabled -> ControlStage.ON
+                else -> ControlStage.OFF
+            },
             enabled = controlsEnabled && isLowLightBoostEligible,
-            background = if (state.isLowLightBoostEnabled) Color.White else Color.DarkGray,
-            textColor = if (state.isLowLightBoostEnabled) Color.Black else Color.LightGray,
             onClick = {
                 onSetLowLightBoost(!state.isLowLightBoostEnabled)
                 onManualControlInteractionFinished()

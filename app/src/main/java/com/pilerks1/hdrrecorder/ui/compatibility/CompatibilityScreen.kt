@@ -36,7 +36,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -64,6 +63,7 @@ import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityStatus
 import com.pilerks1.hdrrecorder.data.compatibility.CompatibilityTable
 import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.camera.SystemUiManagement
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CompatibilityDimensions
 import java.time.Instant
 import java.time.ZoneId
@@ -91,9 +91,8 @@ fun CompatibilityScreen(
                 }
             }, actions = {
                 if (hardwareEnabled && state.ready) TextButton(onClick = onRefresh) { Text(stringResource(R.string.ui_refresh)) }
-            }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black, titleContentColor = Color.White,
-                navigationIconContentColor = Color.White))
-        }, containerColor = Color.Black, contentColor = Color.White
+            })
+        }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             when {
@@ -120,7 +119,7 @@ fun CompatibilityScreen(
                             stringResource(if (state.stale) R.string.ui_stale else R.string.ui_current)))
                         Text(timestampFormatter.format(Instant.ofEpochMilli(report.completedAt ?: report.startedAt)), style = MaterialTheme.typography.bodySmall)
                     }
-                    PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Black, contentColor = Color.White) {
+                    PrimaryTabRow(selectedTabIndex = tab) {
                         Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.ui_camerax)) })
                         Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.ui_camera2)) })
                     }
@@ -150,11 +149,11 @@ private fun CameraXReport(report: CompatibilityReport) {
             Choice(stringResource(R.string.ui_video_codec), codec, listOf(null to "Auto") + report.videoCodecs.map { it to it }) { codec = it }
             Choice(stringResource(R.string.ui_stabilization), stabilization, listOf(false to "Off", true to "On")) { stabilization = it }
             Choice(stringResource(R.string.ui_ae_boost), boost, listOf(false to "Off", true to "On")) { boost = it }
-            Text(stringResource(R.string.ui_preview_fps_auto), style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
-            Text(stringResource(R.string.ui_preview_dynamic_range_auto), style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+            Text(stringResource(R.string.ui_preview_fps_auto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.ui_preview_dynamic_range_auto), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item {
-            Row(Modifier.horizontalScroll(scroll).background(Color.DarkGray)) {
+            Row(Modifier.horizontalScroll(scroll).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 headers.forEachIndexed { column, label -> Cell(label, widths[column]) }
             }
         }
@@ -168,7 +167,7 @@ private fun CameraXReport(report: CompatibilityReport) {
                             color.encoding, color.depth, fps)
                         val combination = index[key]
                         val status = combination?.let { if (boost) it.boostStatus else it.status } ?: CompatibilityStatus.UNKNOWN
-                        Box(Modifier.semantics { contentDescription = "$fps FPS · ${status.label}" }.cell(widths[column + 1]),
+                        Box(Modifier.semantics { contentDescription = "$fps FPS · ${status.label}" }.cell(widths[column + 1], MaterialTheme.colorScheme.outlineVariant),
                             contentAlignment = Alignment.Center) {
                             Text(status.symbol, color = statusColor(status), style = MaterialTheme.typography.titleMedium)
                         }
@@ -190,7 +189,7 @@ private fun ReportTable(table: CompatibilityTable) {
     Column {
         Text(table.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
         Column(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(Modifier.background(Color.DarkGray).height(IntrinsicSize.Min)) {
+            Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min)) {
                 table.columns.forEachIndexed { index, column -> Cell(column, widths[index]) }
             }
             table.rows.forEach { row -> Row(Modifier.height(IntrinsicSize.Min)) {
@@ -203,14 +202,14 @@ private fun ReportTable(table: CompatibilityTable) {
 @Composable
 private fun Cell(value: String, width: Dp) {
     val status = statusByLabel[value]
-    Box(Modifier.cell(width)) {
+    Box(Modifier.cell(width, MaterialTheme.colorScheme.outlineVariant)) {
         Text(cellText(value),
-            color = status?.let(::statusColor) ?: Color.White, style = MaterialTheme.typography.bodySmall)
+            color = status?.let { statusColor(it) } ?: Color.Unspecified, style = MaterialTheme.typography.bodySmall)
     }
 }
 
-private fun Modifier.cell(cellWidth: Dp): Modifier = width(cellWidth).fillMaxHeight()
-    .heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, Color.DarkGray)
+private fun Modifier.cell(cellWidth: Dp, borderColor: Color): Modifier = width(cellWidth).fillMaxHeight()
+    .heightIn(min = CompatibilityDimensions.cellMinHeight).border(CompatibilityDimensions.cellBorderWidth, borderColor)
     .padding(CompatibilityDimensions.cellPadding)
 
 private val statusByLabel = CompatibilityStatus.entries.associateBy { it.label }
@@ -234,11 +233,12 @@ private fun columnWidths(columns: List<String>, rows: List<List<String>>): List<
     }
 }
 
+@Composable
 private fun statusColor(status: CompatibilityStatus): Color = when (status) {
-    CompatibilityStatus.SUPPORTED -> Color(0xFF81C784)
-    CompatibilityStatus.UNSUPPORTED -> Color(0xFFEF9A9A)
-    CompatibilityStatus.CONDITIONAL -> Color(0xFFFFD54F)
-    CompatibilityStatus.UNKNOWN, CompatibilityStatus.NOT_REPORTED -> Color.LightGray
+    CompatibilityStatus.SUPPORTED -> AppColors.Status.good
+    CompatibilityStatus.UNSUPPORTED -> AppColors.Status.critical
+    CompatibilityStatus.CONDITIONAL -> AppColors.Status.elevated
+    CompatibilityStatus.UNKNOWN, CompatibilityStatus.NOT_REPORTED -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 private val timestampFormatter: DateTimeFormatter =

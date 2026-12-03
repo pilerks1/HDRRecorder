@@ -31,6 +31,7 @@ import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
@@ -66,7 +67,7 @@ fun PrimaryCameraActions(
                 if (isRecording) R.drawable.ic_stop else R.drawable.ic_radio_button_checked
             ),
             contentDescription = if (isRecording) stringResource(R.string.ui_stop) else stringResource(R.string.ui_record),
-            tint = if (isRecording) Color.White else Color.Red,
+            tint = if (isRecording) AppColors.Control.content else AppColors.Status.critical,
             sizeDp = CameraDimensions.RECORD_BUTTON_DP,
             enabled = recordEnabled,
             onClick = { onEvent(CameraUiEvent.ToggleRecording) }
@@ -103,7 +104,7 @@ private fun IconAction(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    tint: Color = Color.White,
+    tint: Color = AppColors.Control.content,
     sizeDp: Float = CameraDimensions.SECONDARY_ACTION_DP,
     enabled: Boolean = true
 ) {
@@ -116,7 +117,7 @@ private fun IconAction(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = tint,
+            tint = if (enabled) tint else ControlStage.UNAVAILABLE.contentColor,
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -132,7 +133,7 @@ fun ManualResetButton(
         modifier = modifier
             .fillMaxSize()
             .background(
-                color = Color.Black.copy(alpha = if (enabled) 0.5f else 0.25f),
+                color = AppColors.Control.scrim.copy(alpha = 0.5f),
                 shape = RoundedCornerShape(CameraDimensions.manualResetCornerRadius)
             )
             .clickable(enabled = enabled, onClick = onClick),
@@ -141,7 +142,7 @@ fun ManualResetButton(
         Text(
             text = stringResource(R.string.ui_res),
             style = UiTextStyles.Slider.tick.copy(
-                color = if (enabled) Color.White else Color.Gray,
+                color = ControlStage.ON.contentColor,
                 fontWeight = FontWeight.Bold
             ),
             maxLines = 1,

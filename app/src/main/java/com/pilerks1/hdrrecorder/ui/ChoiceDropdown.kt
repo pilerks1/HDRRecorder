@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
+import com.pilerks1.hdrrecorder.ui.style.disabledContent
 
 /** Labeled dropdown row shared by settings and the compatibility report. */
 @Composable
@@ -46,7 +47,7 @@ fun <T> ChoiceRow(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), fontSize = UiTextStyles.Settings.rowTitleSize,
-            color = if (enabled) Color.White else Color.Gray)
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.disabledContent)
         ChoiceDropdown(value, choices, onSelect, enabled = enabled, isCompatible = isCompatible)
     }
 }
@@ -71,10 +72,7 @@ fun <T> ChoiceDropdown(
             enabled = available,
             modifier = if (wraps) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth + SettingsDimensions.dropdownExtraWidth) else Modifier,
             contentPadding = PaddingValues(horizontal = SettingsDimensions.dropdownHorizontalPadding, vertical = SettingsDimensions.dropdownVerticalPadding),
-            colors = surfaceButtonColors().copy(
-                disabledContainerColor = Color.DarkGray,
-                disabledContentColor = Color.Gray
-            )
+            colors = surfaceButtonColors()
         ) {
             Text(value, modifier = if (wraps) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
                 fontSize = UiTextStyles.Settings.choiceLabelSize, lineHeight = UiTextStyles.Settings.choiceLineHeight, textAlign = TextAlign.Center,
@@ -108,7 +106,7 @@ fun <T> ChoiceDropdown(
                     text = {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                             Text(name, modifier = if (nameWraps) Modifier.widthIn(max = SettingsDimensions.dropdownMaxWidth) else Modifier,
-                                color = if (isCompatible(choice)) LocalContentColor.current else Color.Gray,
+                                color = if (isCompatible(choice)) LocalContentColor.current else MaterialTheme.colorScheme.disabledContent,
                                 textAlign = TextAlign.Center, lineHeight = UiTextStyles.Settings.menuLineHeight,
                                 softWrap = nameWraps, overflow = TextOverflow.Clip)
                         }

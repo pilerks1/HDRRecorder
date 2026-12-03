@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 
 internal data class RibbonTickLayout(
@@ -59,7 +60,8 @@ internal fun DrawScope.drawRibbonSlider(
     tickLayouts: List<RibbonTickLayout>,
     regularLabels: List<Pair<Float, TextLayoutResult>>,
     drawnAuxiliaryLabels: ArrayList<RibbonLabelBounds>,
-    metrics: RibbonDrawingMetrics
+    metrics: RibbonDrawingMetrics,
+    markerColor: Color
 ) {
     val axisGeometry = ribbonAxisGeometry(
         width = size.width,
@@ -92,7 +94,7 @@ internal fun DrawScope.drawRibbonSlider(
             if (tickX < axisGeometry.axisStart || tickX > axisGeometry.axisEnd) return@forEach
             val tickTop = centerY + metrics.tickStartYOffsetPx
             drawLine(
-                color = if (tick.isMarker) Color.Yellow else Color.White,
+                color = if (tick.isMarker) markerColor else AppColors.Control.content,
                 start = Offset(tickX, tickTop),
                 end = Offset(tickX, tickTop + metrics.tickHeightPx),
                 strokeWidth = (if (tick.isMarker) SliderDimensions.markerStrokeWidth else SliderDimensions.tickStrokeWidth).toPx()
@@ -133,7 +135,7 @@ internal fun DrawScope.drawRibbonSlider(
     }
 
     drawLine(
-        color = Color.White,
+        color = AppColors.Control.content,
         start = Offset(centerX, centerY - metrics.centerIndicatorHalfHeightPx),
         end = Offset(centerX, centerY + metrics.centerIndicatorHalfHeightPx),
         strokeWidth = SliderDimensions.centerIndicatorStrokeWidth.toPx()

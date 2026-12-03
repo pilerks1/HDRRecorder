@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.CameraSliderScales
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.RibbonSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderActionButton
@@ -34,8 +34,7 @@ internal fun ZoomControlPanel(
                 val selected = abs(zoomState.ratio - lensRatio) < 0.005f
                 SliderActionButton(
                     text = CameraSliderScales.formatZoomFactor(lensRatio),
-                    background = if (selected) Color.White else Color.DarkGray,
-                    textColor = if (selected) Color.Black else Color.White,
+                    stage = if (selected) ControlStage.ON else ControlStage.OFF,
                     onClick = { onSelectZoomLens(lens.cameraId) }
                 )
             }

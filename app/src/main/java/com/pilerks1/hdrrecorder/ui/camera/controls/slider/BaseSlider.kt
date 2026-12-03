@@ -9,10 +9,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisOverlay
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
@@ -54,21 +54,20 @@ fun BaseSlider(
     modeKey: Any?,
     modifier: Modifier = Modifier,
     sliderEnabled: Boolean = true,
-    primaryButtonEnabled: Boolean = true,
-    primaryButtonColor: Color,
-    primaryButtonTextColor: Color,
+    primaryButtonStage: ControlStage,
+    primaryButtonEnabled: Boolean = primaryButtonStage != ControlStage.UNAVAILABLE,
     onPrimaryButtonClick: () -> Unit,
     secondaryAction: SliderAction? = null
 ) {
-    val buttonActions = listOf(SliderAction(primaryButtonText, primaryButtonEnabled,
-        primaryButtonColor, primaryButtonTextColor, onPrimaryButtonClick)) + listOfNotNull(secondaryAction)
+    val buttonActions = listOf(SliderAction(primaryButtonText, primaryButtonStage,
+        primaryButtonEnabled, onPrimaryButtonClick)) + listOfNotNull(secondaryAction)
     SliderPanelLayout(
         axis = axis,
         modifier = modifier.fillMaxSize(),
         actionCount = buttonActions.size,
         actions = {
             buttonActions.forEach { action ->
-                SliderActionButton(action.text, action.enabled, action.background, action.textColor, action.onClick)
+                SliderActionButton(action.text, action.stage, action.enabled, action.onClick)
             }
         },
         content = { axisReservation ->
@@ -122,17 +121,16 @@ fun SliderPanelLayout(
 @Composable
 fun SliderActionButton(
     text: String,
-    enabled: Boolean = true,
-    background: Color,
-    textColor: Color,
+    stage: ControlStage,
+    enabled: Boolean = stage != ControlStage.UNAVAILABLE,
     onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         colors = ButtonDefaults.buttonColors(
-            containerColor = background,
-            disabledContainerColor = Color.DarkGray
+            containerColor = stage.containerColor,
+            disabledContainerColor = stage.containerColor
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = Modifier.size(SliderDimensions.actionButtonSize),
@@ -140,7 +138,7 @@ fun SliderActionButton(
     ) {
         Text(
             text = text,
-            color = if (enabled) textColor else Color.Gray,
+            color = stage.contentColor,
             fontSize = UiTextStyles.Slider.actionLabelSize,
             fontWeight = FontWeight.Bold
         )
@@ -149,8 +147,7 @@ fun SliderActionButton(
 
 data class SliderAction(
     val text: String,
-    val enabled: Boolean,
-    val background: Color,
-    val textColor: Color,
+    val stage: ControlStage,
+    val enabled: Boolean = stage != ControlStage.UNAVAILABLE,
     val onClick: () -> Unit
 )

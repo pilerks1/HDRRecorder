@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -28,6 +27,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.formatFpsRange
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import kotlin.math.roundToInt
 
@@ -53,8 +53,13 @@ internal fun RotatingRangeSlider(
 ) {
     val textRotation = axis.contentCounterRotationDegrees
 
-    val mainColor = if (isActive) Color.White else if (enabled) Color.Gray else Color.DarkGray
-    val secondaryColor = if (isActive) Color.Gray else if (enabled) Color.Gray else Color.DarkGray
+    val stage = when {
+        isActive -> ControlStage.ON
+        enabled -> ControlStage.OFF
+        else -> ControlStage.UNAVAILABLE
+    }
+    val mainColor = stage.contentColor
+    val secondaryColor = (if (stage == ControlStage.UNAVAILABLE) stage else ControlStage.OFF).contentColor
 
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)

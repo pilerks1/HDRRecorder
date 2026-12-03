@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,7 +70,7 @@ fun PresetSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = stringResource(R.string.ui_current_preset), fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
+        Text(text = stringResource(R.string.ui_current_preset), fontSize = UiTextStyles.Settings.rowTitleSize)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap)
@@ -138,16 +136,15 @@ fun PresetSettingsSection(
         }
         AlertDialog(
             onDismissRequest = dismissAdd,
-            title = { Text(stringResource(R.string.ui_add_preset), color = Color.White) },
+            title = { Text(stringResource(R.string.ui_add_preset)) },
             text = {
                 OutlinedTextField(
                     value = newPresetName,
                     onValueChange = { newPresetName = it },
-                    label = { Text(stringResource(R.string.ui_preset_name), color = Color.LightGray) },
+                    label = { Text(stringResource(R.string.ui_preset_name)) },
                     singleLine = true,
                     isError = nameError != null,
-                    supportingText = { nameError?.let { Text(stringResource(it)) } },
-                    colors = settingsTextFieldColors(unfocusedBorderColor = Color.Gray)
+                    supportingText = { nameError?.let { Text(stringResource(it)) } }
                 )
             },
             confirmButton = {
@@ -160,8 +157,7 @@ fun PresetSettingsSection(
             },
             dismissButton = {
                 TextButton(onClick = dismissAdd) { DialogCancelText() }
-            },
-            containerColor = Color.DarkGray
+            }
         )
     }
 
@@ -199,12 +195,12 @@ private fun RowScope.PresetActionButton(text: String, enabled: Boolean, onClick:
 
 @Composable
 private fun DialogConfirmText() {
-    Text(stringResource(R.string.ui_ok), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.ui_ok), fontWeight = FontWeight.Bold)
 }
 
 @Composable
 private fun DialogCancelText() {
-    Text(stringResource(R.string.ui_cancel), color = Color.LightGray)
+    Text(stringResource(R.string.ui_cancel))
 }
 
 /** OK confirms and dismisses; Cancel or outside taps only dismiss. */
@@ -212,8 +208,8 @@ private fun DialogCancelText() {
 private fun ConfirmationDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, color = Color.White) },
-        text = { Text(message, color = Color.White) },
+        title = { Text(title) },
+        text = { Text(message) },
         confirmButton = {
             TextButton(onClick = {
                 onConfirm()
@@ -224,7 +220,6 @@ private fun ConfirmationDialog(title: String, message: String, onConfirm: () -> 
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { DialogCancelText() }
-        },
-        containerColor = Color.DarkGray
+        }
     )
 }

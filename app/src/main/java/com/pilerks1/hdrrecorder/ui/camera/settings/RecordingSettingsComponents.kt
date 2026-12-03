@@ -9,12 +9,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -40,8 +40,8 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
     Row(Modifier.fillMaxWidth().padding(vertical = SettingsDimensions.bitrateVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White)
-            Text(stringResource(R.string.ui_target_camerax_may_adjust), fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = Color.Gray)
+            Text(label, fontSize = UiTextStyles.Settings.rowTitleSize)
+            Text(stringResource(R.string.ui_target_camerax_may_adjust), fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OutlinedTextField(
             value = value,
@@ -49,13 +49,12 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
                 if (input.all { it.isDigit() } &&
                     (if (audio) Bitrate.isValidAudio(input) else Bitrate.isValid(input))) onChange(input)
             },
-            placeholder = { Text(stringResource(R.string.ui_auto), color = Color.Gray) },
+            placeholder = { Text(stringResource(R.string.ui_auto), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            textStyle = LocalTextStyle.current.copy(color = Color.White, textAlign = TextAlign.End),
+            textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.End),
             singleLine = true,
-            modifier = Modifier.width(SettingsDimensions.inputWidth),
-            colors = settingsTextFieldColors()
+            modifier = Modifier.width(SettingsDimensions.inputWidth)
         )
     }
 }

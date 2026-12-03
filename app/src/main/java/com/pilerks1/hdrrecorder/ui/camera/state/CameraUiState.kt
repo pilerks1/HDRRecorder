@@ -85,6 +85,7 @@ data class CameraUiState(
     val previewOptions: PreviewOptions = PreviewOptions(),
     val isRespectDisplayCutoutsEnabled: Boolean = false,
     val isForceDisplaySdrEnabled: Boolean = false,
+    val useDynamicColor: Boolean = false,
 
     // Camera2
     val camera2Settings: Camera2Settings = Camera2Settings(),

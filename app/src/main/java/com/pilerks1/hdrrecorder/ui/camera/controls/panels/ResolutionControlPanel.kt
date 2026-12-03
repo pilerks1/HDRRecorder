@@ -4,11 +4,11 @@ import android.util.Range
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
 import com.pilerks1.hdrrecorder.camera.model.RecordingAspectRatio
 import com.pilerks1.hdrrecorder.camera.model.Resolution
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.FpsSlider
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderActionButton
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderPanelLayout
@@ -33,6 +33,8 @@ internal fun ResolutionControlPanel(
     controlsEnabled: Boolean
 ) {
     val currentRange = state.fpsRange ?: Range(autoFps, autoFps)
+    val cycleStage = if (isRecording) ControlStage.UNAVAILABLE else ControlStage.ON
+    val fpsStage = if (!isRecording && state.isManualFps) ControlStage.OFF else cycleStage
     SliderPanelLayout(
         axis = axis,
         actionCount = 3,
@@ -41,23 +43,20 @@ internal fun ResolutionControlPanel(
         actions = {
             SliderActionButton(
                 text = selectedResolution.qualityName,
+                stage = cycleStage,
                 enabled = !isRecording,
-                background = Color.DarkGray,
-                textColor = Color.White,
                 onClick = onCycleResolution
             )
             SliderActionButton(
                 text = selectedAspectRatio.displayLabel,
+                stage = cycleStage,
                 enabled = !isRecording,
-                background = Color.DarkGray,
-                textColor = Color.White,
                 onClick = onCycleAspectRatio
             )
             SliderActionButton(
                 text = if (state.isManualFps) "MAN" else "$autoFps",
+                stage = fpsStage,
                 enabled = !isRecording,
-                background = if (state.isManualFps) Color.DarkGray else Color.White,
-                textColor = if (state.isManualFps) Color.LightGray else Color.Black,
                 onClick = onCycleFps
             )
         },

@@ -9,6 +9,7 @@ import com.pilerks1.hdrrecorder.camera.model.formatDataSize
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.data.telemetry.ThermalForecast
 import com.pilerks1.hdrrecorder.data.telemetry.ThermalStatus
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import java.util.Locale
 import kotlin.math.round
@@ -18,7 +19,7 @@ internal data class StatRowModel(
     val label: String,
     val value: String,
     val ceilingValues: List<String>,
-    val valueColor: Color = Color.White
+    val valueColor: Color = AppColors.Status.normal
 )
 
 internal data class StatBlockModel(
@@ -213,20 +214,20 @@ private fun ThermalStatus.toStatsLabel(): String =
     if (this == ThermalStatus.EMERGENCY) "EMER" else label
 
 private fun getThermalColorByStatus(status: ThermalStatus): Color = when (status) {
-    ThermalStatus.NONE -> Color.White
-    ThermalStatus.LIGHT -> Color.Yellow
-    ThermalStatus.MODERATE -> Color(0xFFFFA500)
-    else -> Color.Red
+    ThermalStatus.NONE -> AppColors.Status.normal
+    ThermalStatus.LIGHT -> AppColors.Status.warning
+    ThermalStatus.MODERATE -> AppColors.Status.elevated
+    else -> AppColors.Status.critical
 }
 
 private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (forecast) {
-    ThermalForecast.Unavailable -> Color.Gray
+    ThermalForecast.Unavailable -> AppColors.Status.normal
     is ThermalForecast.Status -> getThermalColorByStatus(forecast.status)
     is ThermalForecast.Headroom -> when {
-        forecast.value >= 1.0f -> Color.Red
-        forecast.value >= 0.85f -> Color(0xFFFFA500)
-        forecast.value >= 0.75f -> Color.Yellow
-        else -> Color.White
+        forecast.value >= 1.0f -> AppColors.Status.critical
+        forecast.value >= 0.85f -> AppColors.Status.elevated
+        forecast.value >= 0.75f -> AppColors.Status.warning
+        else -> AppColors.Status.normal
     }
 }
 

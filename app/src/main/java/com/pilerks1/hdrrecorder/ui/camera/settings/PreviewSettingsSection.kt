@@ -24,7 +24,9 @@ fun PreviewSettingsSection(
     isRespectDisplayCutoutsEnabled: Boolean,
     onRespectDisplayCutoutsChange: (Boolean) -> Unit,
     isForceDisplaySdrEnabled: Boolean,
-    onForceDisplaySdrChange: (Boolean) -> Unit
+    onForceDisplaySdrChange: (Boolean) -> Unit,
+    useDynamicColor: Boolean,
+    onUseDynamicColorChange: (Boolean) -> Unit
 ) {
     SectionTitle(stringResource(R.string.ui_preview))
 
@@ -61,4 +63,12 @@ fun PreviewSettingsSection(
             onCheckedChange = onForceDisplaySdrChange
         )
     }
+
+    Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
+    HdrSettingsSwitchRow(
+        label = stringResource(R.string.ui_dynamic_color),
+        description = stringResource(R.string.ui_use_colors_from_your_wallpaper),
+        checked = useDynamicColor,
+        onCheckedChange = onUseDynamicColorChange
+    )
 }

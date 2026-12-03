@@ -7,17 +7,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pilerks1.hdrrecorder.ui.AppContent
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntimeProvider
 import com.pilerks1.hdrrecorder.ui.compatibility.CompatibilityViewModel
+import com.pilerks1.hdrrecorder.ui.style.AppTheme
 
 /**
  * The main and only activity of the application.
@@ -29,7 +30,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val cameraRuntime = CameraRuntimeProvider.fromIntent(intent)
         setContent {
-            MaterialTheme {
+            val useDynamicColor by storageManager.preferences.useDynamicColor.collectAsStateWithLifecycle()
+            AppTheme(dynamicColor = useDynamicColor) {
                 var hasPermissions by remember {
                     mutableStateOf(!cameraRuntime.usesCameraHardware || permissionsGranted())
                 }

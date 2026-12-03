@@ -114,6 +114,12 @@ internal class CameraSettingsController(
                 it.copy(isForceDisplaySdrEnabled = event.enabled)
             }
 
+            // App-wide theme preference; not part of presets.
+            is CameraUiEvent.SetUseDynamicColor -> {
+                preferencesManager.setUseDynamicColor(event.enabled)
+                uiState.update { it.copy(useDynamicColor = event.enabled) }
+            }
+
             // Active recording destination remains global; presets may optionally restore it.
             is CameraUiEvent.SetStorageUri -> {
                 try {

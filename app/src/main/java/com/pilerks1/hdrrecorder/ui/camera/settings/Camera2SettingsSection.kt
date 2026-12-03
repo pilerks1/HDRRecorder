@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,7 @@ import com.pilerks1.hdrrecorder.camera.model.modeName
 import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
+import com.pilerks1.hdrrecorder.ui.style.disabledContent
 
 @Composable
 fun Camera2SettingsSection(
@@ -84,17 +86,16 @@ private fun Camera2ModeRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = UiTextStyles.Settings.rowTitleSize, color = if (available) Color.White else Color.Gray)
+            Text(title, fontSize = UiTextStyles.Settings.rowTitleSize, color = if (available) Color.Unspecified else MaterialTheme.colorScheme.disabledContent)
             control.description?.let {
-                Text(it, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = Color.Gray)
+                Text(it, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Switch(
             checked = value.enabled,
             onCheckedChange = onEnabledChange,
             enabled = available,
-            modifier = Modifier.semantics { contentDescription = "$title override" },
-            colors = settingsSwitchColors()
+            modifier = Modifier.semantics { contentDescription = "$title override" }
         )
         ChoiceDropdown(
             value = value.mode?.let(control::modeName) ?: "—",

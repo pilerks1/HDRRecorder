@@ -59,6 +59,7 @@ sealed interface CameraUiEvent {
     data class SetPreviewDynamicRange(val dynamicRange: PreviewDynamicRange?) : SettingsEvent
     data class SetRespectDisplayCutouts(val enabled: Boolean) : SettingsEvent
     data class SetForceDisplaySdr(val enabled: Boolean) : SettingsEvent
+    data class SetUseDynamicColor(val enabled: Boolean) : SettingsEvent
 
     // Camera2 Events
     data class SetCamera2OverrideEnabled(val control: Camera2Control, val enabled: Boolean) : SettingsEvent

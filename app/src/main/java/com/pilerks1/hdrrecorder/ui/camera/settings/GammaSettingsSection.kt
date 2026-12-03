@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -89,7 +88,7 @@ private fun GammaValueRow(value: Float, onChange: (Float) -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.ui_gamma_value), fontSize = UiTextStyles.Settings.rowTitleSize, color = Color.White, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.ui_gamma_value), fontSize = UiTextStyles.Settings.rowTitleSize, modifier = Modifier.weight(1f))
         OutlinedTextField(
             value = text,
             onValueChange = { input ->
@@ -100,12 +99,11 @@ private fun GammaValueRow(value: Float, onChange: (Float) -> Unit) {
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            textStyle = LocalTextStyle.current.copy(color = Color.White, textAlign = TextAlign.End),
+            textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.End),
             singleLine = true,
             modifier = Modifier
                 .width(SettingsDimensions.inputWidth)
-                .onFocusChanged { if (!it.isFocused && validGamma(text) == null) text = value.toString() },
-            colors = settingsTextFieldColors()
+                .onFocusChanged { if (!it.isFocused && validGamma(text) == null) text = value.toString() }
         )
     }
 }

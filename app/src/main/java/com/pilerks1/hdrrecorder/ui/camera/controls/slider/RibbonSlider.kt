@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -14,7 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -30,6 +31,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlin.math.abs
@@ -79,8 +81,9 @@ fun RibbonSlider(
             centerIndicatorHalfHeightPx = SliderDimensions.centerIndicatorHalfHeight.toPx()
         ) }
     }
-    val tickTextStyle = remember { UiTextStyles.Slider.tick.copy(color = Color.Gray) }
-    val liveTextStyle = remember { UiTextStyles.Slider.liveReadout.copy(color = Color.White) }
+    val tickTextStyle = remember { UiTextStyles.Slider.tick.copy(color = AppColors.Control.inactive) }
+    val liveTextStyle = remember { UiTextStyles.Slider.liveReadout.copy(color = AppColors.Control.content) }
+    val markerColor = MaterialTheme.colorScheme.primary
     val textMeasurer = rememberTextMeasurer()
     val tickLayouts = remember(ruler, density, textMeasurer) {
         fun layout(tick: SliderTick, isMarker: Boolean, auxiliaryLabel: Boolean) = RibbonTickLayout(
@@ -132,7 +135,10 @@ fun RibbonSlider(
         onDispose { fling.job?.cancel() }
     }
 
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(
+        modifier = modifier.alpha(if (enabled) 1f else AppColors.Control.DISABLED_SLIDER_ALPHA),
+        contentAlignment = Alignment.Center
+    ) {
         Box(
             modifier = Modifier
                 .rotateForAxis(axis)
@@ -165,7 +171,7 @@ fun RibbonSlider(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRibbonSlider(value, textRotation, tickLayouts, regularLabels, drawnAuxiliaryLabels, drawingMetrics)
+                drawRibbonSlider(value, textRotation, tickLayouts, regularLabels, drawnAuxiliaryLabels, drawingMetrics, markerColor)
             }
 
             if (labelString.isNotEmpty()) {

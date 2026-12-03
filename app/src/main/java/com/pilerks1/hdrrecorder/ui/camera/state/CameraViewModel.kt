@@ -105,7 +105,8 @@ internal class CameraViewModel(
 
     init {
         _uiState.value = (cameraRuntime.initialUiState() ?: CameraUiState()).copy(
-            storageUri = preferencesManager.storageUri
+            storageUri = preferencesManager.storageUri,
+            useDynamicColor = preferencesManager.useDynamicColor.value
         )
         reporter.contextProvider = {
             val state = _uiState.value

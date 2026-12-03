@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -24,6 +23,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlPanelContent
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlTouchTargets
 import com.pilerks1.hdrrecorder.ui.camera.controls.ManualResetButton
 import com.pilerks1.hdrrecorder.ui.camera.controls.PrimaryCameraActions
@@ -44,6 +44,7 @@ import com.pilerks1.hdrrecorder.ui.camera.state.hasManualSliderOverride
 import com.pilerks1.hdrrecorder.ui.camera.state.resetManualSlidersToAuto
 import com.pilerks1.hdrrecorder.ui.camera.stats.CameraStatsRail
 import com.pilerks1.hdrrecorder.ui.camera.stats.rememberStatsRail
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 
 /** Renders the camera state using the existing responsive layout. */
@@ -70,7 +71,7 @@ internal fun CameraScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(AppColors.Control.scrim)
     ) {
         val controlPanels = remember(uiState.cameraCapabilities) { availableControlPanels(uiState.cameraCapabilities) }
         val panelSizing = rememberSliderPaneSizing(controlPanels, uiState.cameraCapabilities, uiState.zoomState)
@@ -156,7 +157,7 @@ internal fun CameraScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                color = Color.Black.copy(alpha = 0.5f),
+                                color = AppColors.Control.scrim.copy(alpha = 0.5f),
                                 shape = RoundedCornerShape(CameraDimensions.indicatorCornerRadius)
                             ),
                         contentAlignment = Alignment.Center
@@ -164,7 +165,7 @@ internal fun CameraScreen(
                         Icon(
                             imageVector = ImageVector.vectorResource(R.drawable.ic_mode_night),
                             contentDescription = stringResource(R.string.ui_low_light_boost_active),
-                            tint = Color.White,
+                            tint = ControlStage.ON.contentColor,
                             modifier = Modifier.size(CameraDimensions.LOW_LIGHT_BOOST_INDICATOR_DP.dp)
                         )
                     }

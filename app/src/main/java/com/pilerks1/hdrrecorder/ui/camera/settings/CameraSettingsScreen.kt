@@ -9,13 +9,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.GammaMode
@@ -39,7 +37,7 @@ internal fun CameraSettingsScreen(
     val onClose = { onEvent(CameraUiEvent.CloseSettings) }
     BackHandler(onBack = onClose)
     val options = state.recordingOptions
-    Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+    Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .padding(SettingsDimensions.screenPadding)
@@ -117,7 +115,9 @@ internal fun CameraSettingsScreen(
                 isRespectDisplayCutoutsEnabled = state.isRespectDisplayCutoutsEnabled,
                 onRespectDisplayCutoutsChange = { onEvent(CameraUiEvent.SetRespectDisplayCutouts(it)) },
                 isForceDisplaySdrEnabled = state.isForceDisplaySdrEnabled,
-                onForceDisplaySdrChange = { onEvent(CameraUiEvent.SetForceDisplaySdr(it)) }
+                onForceDisplaySdrChange = { onEvent(CameraUiEvent.SetForceDisplaySdr(it)) },
+                useDynamicColor = state.useDynamicColor,
+                onUseDynamicColorChange = { onEvent(CameraUiEvent.SetUseDynamicColor(it)) }
             )
 
             SectionDivider()
@@ -147,15 +147,13 @@ internal fun CameraSettingsScreen(
 
             OutlinedButton(
                 onClick = { onClose(); onNavigateToCompatibility() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.ui_check_device_compatibility))
             }
             OutlinedButton(
                 onClick = { onClose(); onShowDiagnostics() },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.diagnostics_title))
             }

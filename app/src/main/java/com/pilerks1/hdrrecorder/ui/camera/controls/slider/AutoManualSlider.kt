@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 
 /** Auto/manual toggle for one control: Auto releases the value; manual holds the effective value. */
 internal fun <T : Any> autoManualBinding(
@@ -42,11 +42,9 @@ internal fun <T : Any> AutoManualSlider(
         onValueChangeFinished = onInteractionFinished,
         modifier = modifier,
         sliderEnabled = enabled && hasValue,
-        primaryButtonEnabled = enabled && (hasValue || binding.isManual),
+        primaryButtonStage = if (enabled && (hasValue || binding.isManual)) ControlStage.ON else ControlStage.UNAVAILABLE,
         primaryButtonText = if (binding.isManual) "MAN" else "AUTO",
         modeKey = binding.isManual,
-        primaryButtonColor = if (binding.isManual) Color.DarkGray else Color.White,
-        primaryButtonTextColor = if (binding.isManual) Color.White else Color.Black,
         onPrimaryButtonClick = {
             binding.onToggleAuto()
             onInteractionFinished()

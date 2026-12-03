@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -25,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlinx.coroutines.flow.StateFlow
@@ -181,7 +181,7 @@ private fun StatBlock(
     Column {
         Text(
             text = block.title,
-            color = Color.Gray,
+            color = AppColors.Control.inactive,
             style = typography.headerStyle,
             maxLines = 1
         )
@@ -225,7 +225,7 @@ private fun StatLabel(
 ) {
     Text(
         text = "$label:",
-        color = Color.LightGray,
+        color = AppColors.Control.label,
         style = typography.labelStyle,
         maxLines = 1,
         modifier = modifier

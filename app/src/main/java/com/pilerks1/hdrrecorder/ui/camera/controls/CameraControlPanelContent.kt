@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import com.pilerks1.hdrrecorder.ui.camera.controls.panels.ExposureCompensationControlPanel
 import com.pilerks1.hdrrecorder.ui.camera.controls.panels.FocusControlPanel
@@ -23,6 +22,7 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.EdgeInsets
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraActions
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
+import com.pilerks1.hdrrecorder.ui.style.AppColors
 
 @Composable
 internal fun CameraControlPanelContent(
@@ -51,7 +51,7 @@ internal fun CameraControlPanelContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
+            .background(AppColors.Control.scrim.copy(alpha = 0.5f))
     ) {
         Box(
             modifier = Modifier
@@ -111,7 +111,7 @@ internal fun CameraControlPanelContent(
                     onFinished
                 )
                 CameraControlPanel.EXPOSURE_COMPENSATION -> ExposureCompensationControlPanel(
-                    state, caps, axis, controlsEnabled, uiState.isCameraReady && uiState.isLowLightBoostEligible,
+                    state, caps, axis, controlsEnabled, uiState.isLowLightBoostEligible,
                     { isManual, value -> actions.onManualControlsChange { it.copy(isManualEv = isManual, evValueIndex = value ?: 0) } },
                     { actions.onEvent(CameraUiEvent.SetLowLightBoost(it)) },
                     onFinished

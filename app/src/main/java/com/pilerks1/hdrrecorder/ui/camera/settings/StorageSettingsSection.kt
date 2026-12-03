@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.pilerks1.hdrrecorder.R
@@ -45,15 +45,14 @@ fun StorageSettingsSection(
         Column(modifier = Modifier.weight(1f).padding(end = SettingsDimensions.sectionSpacing)) {
             Text(
                 text = stringResource(R.string.ui_storage_location),
-                fontSize = UiTextStyles.Settings.rowTitleSize,
-                color = Color.White
+                fontSize = UiTextStyles.Settings.rowTitleSize
             )
             // Displays the full folder path nicely below the main text
             Text(
                 text = displayPath,
                 fontSize = UiTextStyles.Settings.descriptionSize,
                 lineHeight = UiTextStyles.Settings.descriptionLineHeight,
-                color = Color.Gray,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2
             )
         }
