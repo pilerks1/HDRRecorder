@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
+import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlinx.coroutines.flow.StateFlow
@@ -113,8 +114,9 @@ internal fun rememberStatsRail(stats: StateFlow<StatsSnapshot>, isRecording: Boo
     val snapshot = stats.collectAsStateWithLifecycle()
     val recording = rememberUpdatedState(isRecording)
     val textMeasurer = rememberTextMeasurer()
-    return remember(snapshot, recording, textMeasurer) {
-        StatsRail(snapshot, recording, StatsMetricsCache(textMeasurer))
+    val endPaddingPx = with(LocalDensity.current) { CameraDimensions.statsBlockEndPadding.roundToPx() }
+    return remember(snapshot, recording, textMeasurer, endPaddingPx) {
+        StatsRail(snapshot, recording, StatsMetricsCache(textMeasurer, endPaddingPx))
     }
 }
 

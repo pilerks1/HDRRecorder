@@ -15,6 +15,7 @@ internal object CameraDimensions {
     const val MANUAL_RESET_HEIGHT_DP = 24f
     const val MANUAL_RESET_INSET_DP = 8f
 
+    val statsBlockEndPadding = 2.dp
     val overlayEdgePadding = 8.dp
     val zoomHorizontalPadding = 12.dp
     val zoomVerticalPadding = 8.dp

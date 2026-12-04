@@ -51,8 +51,12 @@ fun formatDataSize(bytes: Long): String {
     return "$formatted ${DATA_SIZE_UNITS[unitIndex]}"
 }
 
-/** Video bitrate is limited to [Bitrate.MAX_MBPS], so Mbps always fits. */
-fun formatBitrateMbps(mbps: Double): String = "${mbps.coerceAtLeast(0.0).toSigFigs()} Mbps"
+/** Three significant figures in Mbps, promoted to Gbps once the rounded value reaches 1000. */
+fun formatBitrateMbps(mbps: Double): String {
+    val value = mbps.coerceAtLeast(0.0)
+    val formatted = value.toSigFigs()
+    return if (formatted.toDouble() >= 1_000.0) "${(value / 1_000.0).toSigFigs()} Gbps" else "$formatted Mbps"
+}
 
 private val DATA_SIZE_UNITS = listOf("MB", "GB", "TB")
 

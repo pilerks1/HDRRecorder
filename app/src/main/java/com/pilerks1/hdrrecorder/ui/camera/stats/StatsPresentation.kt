@@ -12,6 +12,7 @@ import com.pilerks1.hdrrecorder.data.telemetry.ThermalStatus
 import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.roundToInt
 
@@ -38,9 +39,10 @@ internal data class StatBlockMetrics(
 /**
  * Titles, labels, and ceiling values never change, so their widths are measured once per
  * typography. Only the current values are measured on each update. One instance belongs to one
- * [TextMeasurer], which is itself recreated when density or fonts change.
+ * [TextMeasurer], which is itself recreated when density or fonts change. [endPaddingPx] is added
+ * to each block's natural width so small glyph-width differences never clip or wrap a value.
  */
-internal class StatsMetricsCache(private val textMeasurer: TextMeasurer) {
+internal class StatsMetricsCache(private val textMeasurer: TextMeasurer, private val endPaddingPx: Int) {
     private val static = HashMap<StatsTypography, List<StatBlockMetrics>>()
     private val lineHeights = HashMap<StatsTypography, Int>()
 
@@ -70,7 +72,7 @@ internal class StatsMetricsCache(private val textMeasurer: TextMeasurer) {
             val ceilingWidths = block.rows.map { row -> row.ceilingValues.maxOf { width(it, typography.valueStyle) } }
             val headerWidth = width(block.title, typography.headerStyle)
             StatBlockMetrics(
-                naturalWidth = maxOf(headerWidth, ceilingWidths.maxOf { labelWidth + spaceWidth + it }),
+                naturalWidth = maxOf(headerWidth, ceilingWidths.maxOf { labelWidth + spaceWidth + it }) + endPaddingPx,
                 minimumWidth = maxOf(headerWidth, labelWidth),
                 labelWidth = labelWidth,
                 spaceWidth = spaceWidth,
@@ -114,18 +116,18 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
         rows = listOf(
             StatRowModel(
                 "SS",
-                if (snapshot.shutterSpeed > 0) "1/${snapshot.shutterSpeed.roundToInt()}s" else "N/A",
+                if (snapshot.shutterSpeed > 0) formatShutter(snapshot.shutterSpeed) else "N/A",
                 shutterCeilingValues
             ),
-            StatRowModel("ISO", "${snapshot.iso}", isoCeilingValues),
+            StatRowModel("ISO", "${snapshot.iso.coerceAtMost(MAX_ISO)}", isoCeilingValues),
             StatRowModel(
                 "FPS",
-                if (isRecording) "${snapshot.effectiveFps}" else "N/A",
+                if (isRecording) "${snapshot.effectiveFps.coerceAtMost(MAX_FPS)}" else "N/A",
                 fpsCeilingValues
             ),
             StatRowModel(
                 "DROP",
-                if (isRecording && snapshot.canMeasureDroppedFrames) "${snapshot.droppedFrames}" else "N/A",
+                if (isRecording && snapshot.canMeasureDroppedFrames) "${snapshot.droppedFrames.coerceAtMost(MAX_DROPPED_FRAMES)}" else "N/A",
                 dropCeilingValues
             )
         )
@@ -135,7 +137,7 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
         rows = listOf(
             StatRowModel(
                 "FREE",
-                snapshot.storageAvailableBytes?.let(::formatDataSize) ?: "N/A",
+                snapshot.storageAvailableBytes?.let(::formatStatsDataSize) ?: "N/A",
                 dataSizeCeilingValues
             ),
             StatRowModel(
@@ -145,16 +147,12 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
             ),
             StatRowModel(
                 "BIT",
-                if (isRecording) formatBitrateMbps(snapshot.actualBitrateMbps) else "N/A",
+                if (isRecording) formatBitrateMbps(snapshot.actualBitrateMbps.coerceAtMost(MAX_BITRATE_MBPS)) else "N/A",
                 bitrateCeilingValues
             ),
             StatRowModel(
                 "SIZE",
-                if (snapshot.displayedFileSizeWrittenBytes > 0L) {
-                    formatDataSize(snapshot.displayedFileSizeWrittenBytes)
-                } else {
-                    "N/A"
-                },
+                formatStatsDataSize(snapshot.displayedFileSizeWrittenBytes),
                 dataSizeCeilingValues
             )
         )
@@ -176,23 +174,24 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
             ),
             StatRowModel(
                 "NET",
-                "%.1f W".format(Locale.US, snapshot.netPowerWatts),
+                formatPowerWatts(snapshot.netPowerWatts),
                 powerCeilingValues
             )
         )
     )
 )
 
-private val shutterCeilingValues = listOf("N/A", "1/99999s")
-private val isoCeilingValues = listOf("N/A", "99999")
-private val fpsCeilingValues = listOf("N/A", "999")
-private val dropCeilingValues = listOf("N/A", "999999")
-private val timeCeilingValues = listOf("N/A", "0 Min", "999 Min", "1.00 Hr", "9999 Hr")
-private val thermalCeilingValues = listOf("N/A", "SHUTDOWN")
-private val forecastCeilingValues = listOf("0.00", "SHUTDOWN")
-private val powerCeilingValues = listOf("0.0 W", "-99.9 W")
+// Each clamp's own text is reserved, so a clamped value always fits its block.
+private val shutterCeilingValues = listOf("N/A", "1/${MAX_SHUTTER_DENOMINATOR}s")
+private val isoCeilingValues = listOf("N/A", "$MAX_ISO")
+private val fpsCeilingValues = listOf("N/A", "$MAX_FPS")
+private val dropCeilingValues = listOf("N/A", "$MAX_DROPPED_FRAMES")
+private val timeCeilingValues = listOf("N/A", "0 Min", "999 Min", "1.00 Hr", "$MAX_REMAINING_HOURS Hr")
+private val thermalCeilingValues = listOf("N/A") + ThermalStatus.entries.map { it.toStatsLabel() }
+private val forecastCeilingValues = thermalCeilingValues + formatHeadroom(MAX_HEADROOM)
+private val powerCeilingValues = listOf("0.0 W", "-9.9 W", "-$MAX_POWER_WATTS W")
 
-// Phone storage, including external drives, stays below petabyte scale.
+// Every unit's widest form is reserved because unit letters differ in width.
 private val dataSizeCeilingValues = listOf(
     "N/A",
     "0.00 MB",
@@ -200,18 +199,24 @@ private val dataSizeCeilingValues = listOf(
     "1.00 GB",
     "999 GB",
     "1.00 TB",
-    "99.9 TB"
+    formatStatsDataSize(MAX_DATA_SIZE_BYTES)
 )
 
-// Video bitrate is limited to Bitrate.MAX_MBPS (999), so Mbps never needs promotion.
 private val bitrateCeilingValues = listOf(
     "N/A",
     "0.00 Mbps",
-    "999 Mbps"
+    "999 Mbps",
+    "1.00 Gbps",
+    formatBitrateMbps(MAX_BITRATE_MBPS)
 )
 
-private fun ThermalStatus.toStatsLabel(): String =
-    if (this == ThermalStatus.EMERGENCY) "EMER" else label
+private fun ThermalStatus.toStatsLabel(): String = when (this) {
+    ThermalStatus.CRITICAL -> "CRIT"
+    ThermalStatus.EMERGENCY -> "EMER"
+    ThermalStatus.SHUTDOWN -> "SHUT"
+    ThermalStatus.UNKNOWN -> "UNKN"
+    else -> label
+}
 
 private fun getThermalColorByStatus(status: ThermalStatus): Color = when (status) {
     ThermalStatus.NONE -> Color.Unspecified
@@ -234,11 +239,36 @@ private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (fo
 private fun ThermalForecast.toDisplayText(): String = when (this) {
     ThermalForecast.Unavailable -> "N/A"
     is ThermalForecast.Status -> status.toStatsLabel()
-    is ThermalForecast.Headroom -> "%.2f".format(Locale.US, value)
+    is ThermalForecast.Headroom -> formatHeadroom(value)
 }
+
+private fun formatHeadroom(value: Float): String = "%.2f".format(Locale.US, value.coerceAtMost(MAX_HEADROOM))
+
+private fun formatShutter(shutterSpeed: Double): String =
+    "1/${shutterSpeed.roundToInt().coerceIn(1, MAX_SHUTTER_DENOMINATOR)}s"
+
+/** Clamps before formatting, so values below the cap keep the shared rounding rules. */
+private fun formatStatsDataSize(bytes: Long): String = formatDataSize(bytes.coerceAtMost(MAX_DATA_SIZE_BYTES))
 
 private fun formatRemainingTime(seconds: Long): String = when {
     seconds <= 0L -> "0 Min"
     seconds < 3_600L -> "${round(seconds / 60.0).toInt()} Min"
-    else -> "${round(seconds / 3_600.0).toInt()} Hr"
+    else -> "${round(seconds / 3_600.0).toInt().coerceAtMost(MAX_REMAINING_HOURS)} Hr"
 }
+
+/** Two significant figures (one decimal below 10 W), clamped to ±[MAX_POWER_WATTS]. */
+private fun formatPowerWatts(watts: Double): String {
+    val clamped = watts.coerceIn(-MAX_POWER_WATTS.toDouble(), MAX_POWER_WATTS.toDouble())
+    val tenths = (clamped * 10.0).roundToInt()
+    return if (abs(tenths) < 100) "%.1f W".format(Locale.US, tenths / 10.0) else "${clamped.roundToInt()} W"
+}
+
+private const val MAX_SHUTTER_DENOMINATOR = 99_999
+private const val MAX_ISO = 99_999
+private const val MAX_FPS = 999
+private const val MAX_DROPPED_FRAMES = 99_999
+private const val MAX_DATA_SIZE_BYTES = 99_900_000_000_000L // 99.9 TB
+private const val MAX_REMAINING_HOURS = 999
+private const val MAX_BITRATE_MBPS = 999_000.0 // 999 Gbps
+private const val MAX_HEADROOM = 99.99f
+private const val MAX_POWER_WATTS = 99

@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicLong
-import kotlin.math.round
 
 /**
  * Acquires slow non-camera telemetry and projects cached values into CameraStatsRail snapshots.
@@ -42,6 +41,8 @@ class StatsManager(
     private val storageGeneration = AtomicLong(0L)
     // Thermal and power polling only run while a camera generation is active.
     private var thermalPollingJob: Job? = null
+    // Read and written only by the presentation loop that calls buildSnapshot.
+    private var snapshotWasRecording = false
 
     init {
         scope.launch {
@@ -150,6 +151,14 @@ class StatsManager(
         val bitrate = if (recording.isRecording && recording.actualBitrateMbps > 0.0)
             recording.actualBitrateMbps else recording.targetBitrateMbps.toDouble()
         val remainingSeconds = if (bitrate > 0.0) availableBytes?.let { (it * 8.0 / (bitrate * 1_000_000.0)).toLong() } else null
+        // SIZE resets to 0 on the first snapshot of each recording, even if bytes already arrived.
+        val recordingStarted = recording.isRecording && !snapshotWasRecording
+        snapshotWasRecording = recording.isRecording
+        val displayedFileSize = when {
+            recordingStarted -> 0L
+            refreshSlowDisplay -> recording.recordedBytes
+            else -> previous.displayedFileSizeWrittenBytes
+        }
 
         return StatsSnapshot(
             iso = effectiveIso,
@@ -159,11 +168,11 @@ class StatsManager(
             canMeasureDroppedFrames = recording.targetFps != null,
             thermalStatus = thermalPower.thermalStatus,
             thermalForecast = thermalPower.thermalForecast,
-            netPowerWatts = normalizePower(thermalPower.netPowerWatts),
+            netPowerWatts = thermalPower.netPowerWatts,
             storageAvailableBytes = if (refreshSlowDisplay) availableBytes else previous.storageAvailableBytes,
             storageRemainingSeconds = if (refreshSlowDisplay) remainingSeconds else previous.storageRemainingSeconds,
             actualBitrateMbps = recording.actualBitrateMbps,
-            displayedFileSizeWrittenBytes = if (refreshSlowDisplay) recording.recordedBytes else previous.displayedFileSizeWrittenBytes
+            displayedFileSizeWrittenBytes = displayedFileSize
         )
     }
 
@@ -228,8 +237,6 @@ class StatsManager(
             scope.cancel()
         }
     }
-
-    private fun normalizePower(value: Double): Double = round(value * 100.0) / 100.0
 
     private companion object {
         const val POWER_INTERVAL_MS = 500L
