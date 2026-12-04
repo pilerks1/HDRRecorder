@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,13 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.data.presets.presetNameError
 import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
 
 @Composable
@@ -70,7 +69,7 @@ fun PresetSettingsSection(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = stringResource(R.string.ui_current_preset), fontSize = UiTextStyles.Settings.rowTitleSize)
+        Text(text = stringResource(R.string.ui_current_preset))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap)
@@ -189,13 +188,13 @@ private fun RowScope.PresetActionButton(text: String, enabled: Boolean, onClick:
         colors = surfaceButtonColors(),
         contentPadding = PaddingValues(horizontal = SettingsDimensions.presetActionHorizontalPadding)
     ) {
-        Text(text, fontSize = UiTextStyles.Settings.actionLabelSize, textAlign = TextAlign.Center, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
 @Composable
 private fun DialogConfirmText() {
-    Text(stringResource(R.string.ui_ok), fontWeight = FontWeight.Bold)
+    Text(stringResource(R.string.ui_ok))
 }
 
 @Composable

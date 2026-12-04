@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -14,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -24,7 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pilerks1.hdrrecorder.data.telemetry.StatsSnapshot
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.evenlySpacedOrigins
-import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.StatsTypography
 import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import kotlinx.coroutines.flow.StateFlow
@@ -181,7 +182,7 @@ private fun StatBlock(
     Column {
         Text(
             text = block.title,
-            color = AppColors.Control.inactive,
+            color = MaterialTheme.colorScheme.outline,
             style = typography.headerStyle,
             maxLines = 1
         )
@@ -194,7 +195,7 @@ private fun StatBlock(
                     StatLabel(row.label, typography, Modifier)
                     Text(
                         text = row.value,
-                        color = row.valueColor,
+                        color = row.valueColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
                         style = typography.valueStyle,
                         softWrap = true
                     )
@@ -205,7 +206,7 @@ private fun StatBlock(
                     Spacer(Modifier.width(spaceWidth))
                     Text(
                         text = row.value,
-                        color = row.valueColor,
+                        color = row.valueColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
                         style = typography.valueStyle,
                         maxLines = 1,
                         softWrap = false,
@@ -225,7 +226,7 @@ private fun StatLabel(
 ) {
     Text(
         text = "$label:",
-        color = AppColors.Control.label,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = typography.labelStyle,
         maxLines = 1,
         modifier = modifier

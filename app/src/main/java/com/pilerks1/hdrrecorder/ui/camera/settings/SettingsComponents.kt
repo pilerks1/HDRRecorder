@@ -19,10 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 @Composable
 fun SettingsHeader(onClose: () -> Unit) {
@@ -33,8 +31,7 @@ fun SettingsHeader(onClose: () -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.ui_settings),
-            fontSize = UiTextStyles.Settings.headerSize,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleLarge
         )
         IconButton(onClick = onClose) {
             Icon(
@@ -51,8 +48,7 @@ fun SettingsHeader(onClose: () -> Unit) {
 fun SectionTitle(text: String) {
     Text(
         text = text,
-        fontSize = UiTextStyles.Settings.sectionTitleSize,
-        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMedium,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(bottom = SettingsDimensions.sectionTitleBottomPadding)
     )
@@ -77,9 +73,9 @@ fun HdrSettingsSwitchRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, fontSize = UiTextStyles.Settings.rowTitleSize)
+            Text(text = label)
             if (description != null) {
-                Text(text = description, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Switch(

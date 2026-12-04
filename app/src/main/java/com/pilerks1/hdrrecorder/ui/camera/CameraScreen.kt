@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,8 +23,8 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlPanelContent
-import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.CameraControlTouchTargets
+import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.camera.controls.ManualResetButton
 import com.pilerks1.hdrrecorder.ui.camera.controls.PrimaryCameraActions
 import com.pilerks1.hdrrecorder.ui.camera.controls.SecondaryControlsRail
@@ -44,7 +44,6 @@ import com.pilerks1.hdrrecorder.ui.camera.state.hasManualSliderOverride
 import com.pilerks1.hdrrecorder.ui.camera.state.resetManualSlidersToAuto
 import com.pilerks1.hdrrecorder.ui.camera.stats.CameraStatsRail
 import com.pilerks1.hdrrecorder.ui.camera.stats.rememberStatsRail
-import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
 
 /** Renders the camera state using the existing responsive layout. */
@@ -71,7 +70,7 @@ internal fun CameraScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.Control.scrim)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         val controlPanels = remember(uiState.cameraCapabilities) { availableControlPanels(uiState.cameraCapabilities) }
         val panelSizing = rememberSliderPaneSizing(controlPanels, uiState.cameraCapabilities, uiState.zoomState)
@@ -157,8 +156,8 @@ internal fun CameraScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(
-                                color = AppColors.Control.scrim.copy(alpha = 0.5f),
-                                shape = RoundedCornerShape(CameraDimensions.indicatorCornerRadius)
+                                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
+                                shape = MaterialTheme.shapes.extraSmall
                             ),
                         contentAlignment = Alignment.Center
                     ) {

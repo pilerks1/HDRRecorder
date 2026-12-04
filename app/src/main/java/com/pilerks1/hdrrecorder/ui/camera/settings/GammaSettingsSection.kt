@@ -32,7 +32,6 @@ import com.pilerks1.hdrrecorder.camera.model.GammaPreset
 import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 @Composable
 fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChange: (GammaSettings) -> Unit) {
@@ -88,7 +87,7 @@ private fun GammaValueRow(value: Float, onChange: (Float) -> Unit) {
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.ui_gamma_value), fontSize = UiTextStyles.Settings.rowTitleSize, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.ui_gamma_value), modifier = Modifier.weight(1f))
         OutlinedTextField(
             value = text,
             onValueChange = { input ->

@@ -81,11 +81,13 @@ fun RibbonSlider(
             centerIndicatorHalfHeightPx = SliderDimensions.centerIndicatorHalfHeight.toPx()
         ) }
     }
-    val tickTextStyle = remember { UiTextStyles.Slider.tick.copy(color = AppColors.Control.inactive) }
-    val liveTextStyle = remember { UiTextStyles.Slider.liveReadout.copy(color = AppColors.Control.content) }
+    val tickColor = MaterialTheme.colorScheme.outline
+    val lineColor = MaterialTheme.colorScheme.onSurface
+    val tickTextStyle = remember(tickColor) { UiTextStyles.Slider.tick.copy(color = tickColor) }
+    val liveTextStyle = remember(lineColor) { UiTextStyles.Slider.liveReadout.copy(color = lineColor) }
     val markerColor = MaterialTheme.colorScheme.primary
     val textMeasurer = rememberTextMeasurer()
-    val tickLayouts = remember(ruler, density, textMeasurer) {
+    val tickLayouts = remember(ruler, density, textMeasurer, tickTextStyle) {
         fun layout(tick: SliderTick, isMarker: Boolean, auxiliaryLabel: Boolean) = RibbonTickLayout(
             fraction = tick.position,
             label = tick.label.takeIf(String::isNotEmpty)?.let {
@@ -136,7 +138,7 @@ fun RibbonSlider(
     }
 
     Box(
-        modifier = modifier.alpha(if (enabled) 1f else AppColors.Control.DISABLED_SLIDER_ALPHA),
+        modifier = modifier.alpha(if (enabled) 1f else AppColors.DISABLED_SLIDER_ALPHA),
         contentAlignment = Alignment.Center
     ) {
         Box(
@@ -171,7 +173,7 @@ fun RibbonSlider(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
-                drawRibbonSlider(value, textRotation, tickLayouts, regularLabels, drawnAuxiliaryLabels, drawingMetrics, markerColor)
+                drawRibbonSlider(value, textRotation, tickLayouts, regularLabels, drawnAuxiliaryLabels, drawingMetrics, markerColor, lineColor)
             }
 
             if (labelString.isNotEmpty()) {

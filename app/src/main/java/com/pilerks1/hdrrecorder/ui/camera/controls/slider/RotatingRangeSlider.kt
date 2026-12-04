@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -27,7 +28,6 @@ import androidx.compose.ui.semantics.stateDescription
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.formatFpsRange
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
-import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import kotlin.math.roundToInt
 
@@ -53,13 +53,14 @@ internal fun RotatingRangeSlider(
 ) {
     val textRotation = axis.contentCounterRotationDegrees
 
-    val stage = when {
-        isActive -> ControlStage.ON
-        enabled -> ControlStage.OFF
-        else -> ControlStage.UNAVAILABLE
+    // With no background to carry the state, the slider steps through opaque grays: On, Off (outline), Unavailable (outlineVariant).
+    val colors = MaterialTheme.colorScheme
+    val mainColor = when {
+        isActive -> colors.onSurface
+        enabled -> colors.outline
+        else -> colors.outlineVariant
     }
-    val mainColor = stage.contentColor
-    val secondaryColor = (if (stage == ControlStage.UNAVAILABLE) stage else ControlStage.OFF).contentColor
+    val secondaryColor = if (isActive || enabled) colors.outline else colors.outlineVariant
 
     val currentValue by rememberUpdatedState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)

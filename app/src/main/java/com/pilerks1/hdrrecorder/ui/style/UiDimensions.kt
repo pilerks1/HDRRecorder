@@ -15,8 +15,6 @@ internal object CameraDimensions {
     const val MANUAL_RESET_HEIGHT_DP = 24f
     const val MANUAL_RESET_INSET_DP = 8f
 
-    val indicatorCornerRadius = 2.dp
-    val manualResetCornerRadius = 2.dp
     val overlayEdgePadding = 8.dp
     val zoomHorizontalPadding = 12.dp
     val zoomVerticalPadding = 8.dp
@@ -103,7 +101,6 @@ internal object SliderDimensions {
     val rangeTickOffset = 16.dp
     val rangeTickTextPadding = 2.dp
 
-    val actionCornerRadius = 4.dp
     val rangeTickAxisHeight = 32.dp
     val tickStrokeWidth = 1.dp
     val markerStrokeWidth = 2.dp

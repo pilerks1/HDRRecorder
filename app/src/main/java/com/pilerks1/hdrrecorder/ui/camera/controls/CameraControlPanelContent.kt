@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,7 +23,6 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.EdgeInsets
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraActions
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
-import com.pilerks1.hdrrecorder.ui.style.AppColors
 
 @Composable
 internal fun CameraControlPanelContent(
@@ -51,7 +51,7 @@ internal fun CameraControlPanelContent(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.Control.scrim.copy(alpha = 0.5f))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f))
     ) {
         Box(
             modifier = Modifier

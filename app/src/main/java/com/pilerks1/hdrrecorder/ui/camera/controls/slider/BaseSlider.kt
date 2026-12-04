@@ -3,13 +3,12 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
@@ -17,7 +16,6 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.AxisOverlay
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 data class SliderAxisReservation(
     val start: Dp = 0.dp,
@@ -134,13 +132,12 @@ fun SliderActionButton(
         ),
         contentPadding = PaddingValues(0.dp),
         modifier = Modifier.size(SliderDimensions.actionButtonSize),
-        shape = RoundedCornerShape(SliderDimensions.actionCornerRadius)
+        shape = MaterialTheme.shapes.extraSmall
     ) {
         Text(
             text = text,
             color = stage.contentColor,
-            fontSize = UiTextStyles.Slider.actionLabelSize,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.labelSmall
         )
     }
 }

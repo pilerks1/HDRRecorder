@@ -24,7 +24,6 @@ import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.camera.model.modeName
 import com.pilerks1.hdrrecorder.ui.ChoiceDropdown
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import com.pilerks1.hdrrecorder.ui.style.disabledContent
 
 @Composable
@@ -86,9 +85,9 @@ private fun Camera2ModeRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = UiTextStyles.Settings.rowTitleSize, color = if (available) Color.Unspecified else MaterialTheme.colorScheme.disabledContent)
+            Text(title, color = if (available) Color.Unspecified else MaterialTheme.colorScheme.disabledContent)
             control.description?.let {
-                Text(it, fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Switch(

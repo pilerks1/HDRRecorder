@@ -19,7 +19,7 @@ internal data class StatRowModel(
     val label: String,
     val value: String,
     val ceilingValues: List<String>,
-    val valueColor: Color = AppColors.Status.normal
+    val valueColor: Color = Color.Unspecified // Unspecified renders in the theme's onSurface.
 )
 
 internal data class StatBlockModel(
@@ -214,20 +214,20 @@ private fun ThermalStatus.toStatsLabel(): String =
     if (this == ThermalStatus.EMERGENCY) "EMER" else label
 
 private fun getThermalColorByStatus(status: ThermalStatus): Color = when (status) {
-    ThermalStatus.NONE -> AppColors.Status.normal
+    ThermalStatus.NONE -> Color.Unspecified
     ThermalStatus.LIGHT -> AppColors.Status.warning
     ThermalStatus.MODERATE -> AppColors.Status.elevated
     else -> AppColors.Status.critical
 }
 
 private fun getThermalForecastColor(forecast: ThermalForecast): Color = when (forecast) {
-    ThermalForecast.Unavailable -> AppColors.Status.normal
+    ThermalForecast.Unavailable -> Color.Unspecified
     is ThermalForecast.Status -> getThermalColorByStatus(forecast.status)
     is ThermalForecast.Headroom -> when {
         forecast.value >= 1.0f -> AppColors.Status.critical
         forecast.value >= 0.85f -> AppColors.Status.elevated
         forecast.value >= 0.75f -> AppColors.Status.warning
-        else -> AppColors.Status.normal
+        else -> Color.Unspecified
     }
 }
 

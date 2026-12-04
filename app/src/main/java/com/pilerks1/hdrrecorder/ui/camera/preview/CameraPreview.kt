@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,9 +41,7 @@ import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
 import com.pilerks1.hdrrecorder.camera.model.RegionalMeteringState
 import com.pilerks1.hdrrecorder.ui.camera.layout.LayoutRect
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
-import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -156,17 +153,16 @@ fun CameraPreview(
                 modifier = Modifier
                     .fillMaxSize()
                     // The labelled testbed placeholder is gray so the preview bounds stand out.
-                    .background(if (placeholderLabel != null) AppColors.Control.placeholder else AppColors.Control.scrim),
+                    .background(if (placeholderLabel != null) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.background),
                 contentAlignment = Alignment.Center
             ) {
                 placeholderLabel?.let { label ->
                     Text(
                         text = label,
                         color = Color.Yellow,
-                        fontSize = UiTextStyles.Camera.zoomReadoutSize,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier
-                            .background(AppColors.Control.scrim.copy(alpha = 0.75f))
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.75f))
                             .padding(horizontal = CameraDimensions.zoomHorizontalPadding, vertical = CameraDimensions.zoomVerticalPadding)
                     )
                 }
@@ -186,7 +182,7 @@ fun CameraPreview(
                             IntOffset((x - radius).roundToInt(), (y - radius).roundToInt())
                         }
                         .size(diameter)
-                        .border(CameraDimensions.meteringStrokeWidth, AppColors.Control.content, CircleShape)
+                        .border(CameraDimensions.meteringStrokeWidth, MaterialTheme.colorScheme.onSurface, CircleShape)
                 )
             }
         }
@@ -215,12 +211,11 @@ private fun RecordingTimer(durationNanos: StateFlow<Long>, isRecording: Boolean,
     val timeString = if (h > 0) "%d:%02d:%02d".format(Locale.US, h, m, s) else "%02d:%02d".format(Locale.US, m, s)
     Text(
         text = timeString,
-        color = AppColors.Control.content,
-        fontSize = UiTextStyles.Camera.recordingTimerSize,
-        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.titleMedium,
         modifier = modifier
             .padding(top = CameraDimensions.timerTopPadding)
-            .background(AppColors.Control.scrim.copy(alpha = 0.5f), shape = MaterialTheme.shapes.small)
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f), shape = MaterialTheme.shapes.small)
             .padding(horizontal = CameraDimensions.timerHorizontalPadding, vertical = CameraDimensions.timerVerticalPadding)
     )
 }

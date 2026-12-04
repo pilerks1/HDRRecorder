@@ -5,12 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -33,7 +32,6 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.AxisStack
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.style.AppColors
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 /** Camera buttons use their visible bounds for both layout and touch input. */
 @Composable
@@ -67,7 +65,7 @@ fun PrimaryCameraActions(
                 if (isRecording) R.drawable.ic_stop else R.drawable.ic_radio_button_checked
             ),
             contentDescription = if (isRecording) stringResource(R.string.ui_stop) else stringResource(R.string.ui_record),
-            tint = if (isRecording) AppColors.Control.content else AppColors.Status.critical,
+            tint = if (isRecording) MaterialTheme.colorScheme.onSurface else AppColors.Status.critical,
             sizeDp = CameraDimensions.RECORD_BUTTON_DP,
             enabled = recordEnabled,
             onClick = { onEvent(CameraUiEvent.ToggleRecording) }
@@ -104,7 +102,7 @@ private fun IconAction(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
-    tint: Color = AppColors.Control.content,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
     sizeDp: Float = CameraDimensions.SECONDARY_ACTION_DP,
     enabled: Boolean = true
 ) {
@@ -133,18 +131,16 @@ fun ManualResetButton(
         modifier = modifier
             .fillMaxSize()
             .background(
-                color = AppColors.Control.scrim.copy(alpha = 0.5f),
-                shape = RoundedCornerShape(CameraDimensions.manualResetCornerRadius)
+                color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.5f),
+                shape = MaterialTheme.shapes.extraSmall
             )
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = stringResource(R.string.ui_res),
-            style = UiTextStyles.Slider.tick.copy(
-                color = ControlStage.ON.contentColor,
-                fontWeight = FontWeight.Bold
-            ),
+            color = ControlStage.ON.contentColor,
+            style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             softWrap = false,
             textAlign = TextAlign.Center

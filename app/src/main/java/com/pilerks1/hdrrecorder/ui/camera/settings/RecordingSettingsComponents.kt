@@ -24,7 +24,6 @@ import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.Bitrate
 import com.pilerks1.hdrrecorder.ui.ChoiceRow
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
-import com.pilerks1.hdrrecorder.ui.style.UiTextStyles
 
 @Composable
 fun CodecRow(label: String, selected: String?, codecs: List<String>, onSelect: (String?) -> Unit,
@@ -40,8 +39,8 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
     Row(Modifier.fillMaxWidth().padding(vertical = SettingsDimensions.bitrateVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(label, fontSize = UiTextStyles.Settings.rowTitleSize)
-            Text(stringResource(R.string.ui_target_camerax_may_adjust), fontSize = UiTextStyles.Settings.descriptionSize, lineHeight = UiTextStyles.Settings.descriptionLineHeight, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(label)
+            Text(stringResource(R.string.ui_target_camerax_may_adjust), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         OutlinedTextField(
             value = value,

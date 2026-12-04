@@ -51,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import com.pilerks1.hdrrecorder.R
@@ -158,7 +157,7 @@ private fun CameraXReport(report: CompatibilityReport) {
             }
         }
         for (resolution in Resolution.entries) {
-            item(key = resolution.storageId) { Text(resolution.qualityName, fontWeight = FontWeight.Bold) }
+            item(key = resolution.storageId) { Text(resolution.qualityName, style = MaterialTheme.typography.titleMedium) }
             items(report.colors, key = { "${resolution.storageId}|${it.encoding}|${it.depth}" }) { color ->
                 Row(Modifier.horizontalScroll(scroll).height(IntrinsicSize.Min)) {
                     Cell(color.label, widths[0])
@@ -187,7 +186,7 @@ private fun <T> Choice(label: String, value: T, choices: List<Pair<T, String>>, 
 private fun ReportTable(table: CompatibilityTable) {
     val widths = columnWidths(table.columns, table.rows)
     Column {
-        Text(table.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
+        Text(table.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
         Column(Modifier.horizontalScroll(rememberScrollState())) {
             Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min)) {
                 table.columns.forEachIndexed { index, column -> Cell(column, widths[index]) }
