@@ -6,7 +6,7 @@ fun availableControlPanels(
     caps: CameraCapabilities?
 ): List<CameraControlPanel> = buildList {
     add(CameraControlPanel.RESOLUTION)
-    add(CameraControlPanel.ZOOM)
+    if (caps?.hasZoomControl == true) add(CameraControlPanel.ZOOM)
     if (caps?.hasManualShutterControl == true) add(CameraControlPanel.SHUTTER)
     if (caps?.hasManualIsoControl == true) add(CameraControlPanel.ISO)
     // The EV pane also hosts the low-light boost button; both need the reported EV range and step.

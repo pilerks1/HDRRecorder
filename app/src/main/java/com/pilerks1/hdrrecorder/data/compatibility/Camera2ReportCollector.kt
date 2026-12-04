@@ -62,6 +62,7 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
             "${decimal(evRange.lower * evStep.toDouble())}…${decimal(evRange.upper * evStep.toDouble())} EV · ${evStep} EV/step · [${evRange.lower}, ${evRange.upper}]"
         } else S.NOT_REPORTED.label
         val ranges = listOf(
+            listOf("Zoom", range(caps.zoomRatioRange, "x")),
             listOf("ISO", range(caps.isoRange)),
             listOf("Shutter", shutter(caps.ssRangeNanos)),
             listOf("Post-RAW boost", range(caps.postRawSensitivityBoostRange, "%")),

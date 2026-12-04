@@ -9,6 +9,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraActions
+import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraViewModel
 import com.pilerks1.hdrrecorder.ui.camera.state.createCameraViewModel
 
@@ -18,6 +19,8 @@ internal fun CameraRoute(
     cameraRuntime: CameraRuntime,
     onNavigateToCompatibility: () -> Unit,
     onShowDiagnostics: () -> Unit,
+    openSettings: Boolean,
+    onSettingsOpened: () -> Unit,
     viewModel: CameraViewModel = viewModel {
         createCameraViewModel(checkNotNull(this[APPLICATION_KEY]), cameraRuntime)
     }
@@ -42,13 +45,24 @@ internal fun CameraRoute(
         viewModel.attachCamera(lifecycleOwner)
     }
 
+    // Settings render from the first frame of a reopen request, so the preview never flashes while the
+    // request reaches the collected state. A rejected request releases the flag at once.
+    LaunchedEffect(openSettings) {
+        if (!openSettings) return@LaunchedEffect
+        viewModel.onEvent(CameraUiEvent.OpenSettings)
+        if (!viewModel.uiState.value.isSettingsSheetVisible) onSettingsOpened()
+    }
+    LaunchedEffect(uiState.isSettingsSheetVisible) {
+        if (uiState.isSettingsSheetVisible) onSettingsOpened()
+    }
+
     SystemUiManagement()
     ScreenTimeoutManagement(isRecording = uiState.isRecording)
     HdrBrightnessManagement(shouldLimitBrightness = uiState.isForceDisplaySdrEnabled)
     ActivityOrientationManagement(isRecording = uiState.isRecording)
 
     CameraScreen(
-        uiState = uiState,
+        uiState = if (openSettings) uiState.copy(isSettingsSheetVisible = true) else uiState,
         surfaceRequest = surfaceRequest,
         actions = actions,
         onNavigateToCompatibility = onNavigateToCompatibility,

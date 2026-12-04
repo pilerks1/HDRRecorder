@@ -38,7 +38,11 @@ internal fun AppContent(
     var currentScreen by rememberSaveable { mutableStateOf(AppScreen.Camera) }
     // Diagnostics history visibility is screen state, shared by every screen that opens it.
     var showDiagnostics by rememberSaveable { mutableStateOf(false) }
+    // In-app back buttons return to settings when settings opened the screen; system back still returns to the camera.
+    var diagnosticsFromSettings by rememberSaveable { mutableStateOf(false) }
+    var reopenSettings by rememberSaveable { mutableStateOf(false) }
     val openDiagnostics = { showDiagnostics = true }
+    val closeDiagnostics = { showDiagnostics = false; diagnosticsFromSettings = false }
     LaunchedEffect(currentScreen, cameraRuntime) {
         if (currentScreen == AppScreen.Compatibility && cameraRuntime.usesCameraHardware) {
             compatibilityViewModel.initialize()
@@ -52,11 +56,14 @@ internal fun AppContent(
                     onNavigateToCompatibility = {
                         currentScreen = AppScreen.Compatibility
                     },
-                    onShowDiagnostics = openDiagnostics
+                    onShowDiagnostics = { diagnosticsFromSettings = true; openDiagnostics() },
+                    openSettings = reopenSettings,
+                    onSettingsOpened = { reopenSettings = false }
                 )
                 AppScreen.Compatibility -> CompatibilityRoute(
                     viewModel = compatibilityViewModel,
                     onNavigateBack = { currentScreen = AppScreen.Camera },
+                    onNavigateUp = { reopenSettings = true; currentScreen = AppScreen.Camera },
                     onShowDiagnostics = openDiagnostics,
                     hardwareEnabled = cameraRuntime.usesCameraHardware
                 )
@@ -67,7 +74,8 @@ internal fun AppContent(
         ErrorReportingHost(
             reporter = reporter,
             showHistory = showDiagnostics,
-            onShowHistoryChange = { showDiagnostics = it }
+            onShowHistoryChange = { if (it) openDiagnostics() else closeDiagnostics() },
+            onNavigateUp = { reopenSettings = diagnosticsFromSettings; closeDiagnostics() }
         )
     }
 }
@@ -77,6 +85,7 @@ internal fun AppContent(
 private fun CompatibilityRoute(
     viewModel: CompatibilityViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateUp: () -> Unit,
     onShowDiagnostics: () -> Unit,
     hardwareEnabled: Boolean
 ) {
@@ -84,6 +93,7 @@ private fun CompatibilityRoute(
     CompatibilityScreen(
         state = state,
         onNavigateBack = onNavigateBack,
+        onNavigateUp = onNavigateUp,
         onRetry = viewModel::retry,
         onRefresh = viewModel::refresh,
         onShowDiagnostics = onShowDiagnostics,

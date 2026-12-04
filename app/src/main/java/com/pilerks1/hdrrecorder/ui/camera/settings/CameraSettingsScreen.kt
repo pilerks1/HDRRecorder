@@ -40,8 +40,8 @@ internal fun CameraSettingsScreen(
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
-                .padding(SettingsDimensions.screenPadding)
                 .verticalScroll(rememberScrollState())
+                .padding(SettingsDimensions.screenPadding)
         ) {
             SettingsHeader(onClose = onClose)
 

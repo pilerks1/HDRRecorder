@@ -74,6 +74,7 @@ import java.time.format.FormatStyle
 fun CompatibilityScreen(
     state: CompatibilityUiState,
     onNavigateBack: () -> Unit,
+    onNavigateUp: () -> Unit,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
     onShowDiagnostics: () -> Unit,
@@ -85,7 +86,7 @@ fun CompatibilityScreen(
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(stringResource(R.string.ui_device_compatibility)) }, navigationIcon = {
-                IconButton(onClick = onNavigateBack) {
+                IconButton(onClick = onNavigateUp) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.ui_back))
                 }
             }, actions = {
@@ -123,6 +124,7 @@ fun CompatibilityScreen(
                         Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.ui_camera2)) })
                     }
                     if (tab == 0) CameraXReport(report) else LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(CompatibilityDimensions.screenPadding), verticalArrangement = Arrangement.spacedBy(CompatibilityDimensions.sectionGap)
                     ) { items(report.camera2) { ReportTable(it) } }
                 }
@@ -142,7 +144,7 @@ private fun CameraXReport(report: CompatibilityReport) {
     val headers = listOf("Color") + scanFps.map { "$it FPS" }
     val widths = columnWidths(headers, report.colors.map { listOf(it.label) + scanFps.map { "✓" } })
     val scroll = rememberScrollState()
-    LazyColumn(contentPadding = PaddingValues(CompatibilityDimensions.screenPadding), verticalArrangement = Arrangement.spacedBy(CompatibilityDimensions.reportGap)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(CompatibilityDimensions.screenPadding), verticalArrangement = Arrangement.spacedBy(CompatibilityDimensions.reportGap)) {
         item {
             Choice(stringResource(R.string.ui_aspect_ratio), ratio, RecordingAspectRatio.entries.map { it.storageId to it.displayLabel }) { ratio = it }
             Choice(stringResource(R.string.ui_video_codec), codec, listOf(null to "Auto") + report.videoCodecs.map { it to it }) { codec = it }

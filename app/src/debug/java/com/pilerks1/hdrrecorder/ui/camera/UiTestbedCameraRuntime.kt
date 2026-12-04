@@ -49,7 +49,8 @@ private object UiTestbedCameraData {
         supportsIsoPriorityAe = true,
         supportsAeLock = true,
         supportsPostRawSensitivityBoost = true,
-        supportsLowLightBoost = true
+        supportsLowLightBoost = true,
+        zoomRatioRange = Range(testbedZoomState.minRatio, testbedZoomState.maxRatio)
     )
 }
 

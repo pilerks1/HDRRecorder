@@ -56,7 +56,8 @@ import java.time.format.FormatStyle
 fun ErrorReportingHost(
     reporter: ErrorReporter,
     showHistory: Boolean,
-    onShowHistoryChange: (Boolean) -> Unit
+    onShowHistoryChange: (Boolean) -> Unit,
+    onNavigateUp: () -> Unit
 ) {
     // Collection is STARTED-scoped, so issues raised while stopped surface on return.
     val state by reporter.state.collectAsStateWithLifecycle()
@@ -80,7 +81,7 @@ fun ErrorReportingHost(
                     TopAppBar(
                         title = { Text(stringResource(R.string.diagnostics_title)) },
                         navigationIcon = {
-                            IconButton(onClick = { onShowHistoryChange(false) }) {
+                            IconButton(onClick = onNavigateUp) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.diagnostics_back))
                             }
                         },

@@ -29,5 +29,8 @@ data class CameraCapabilities(
     val maxAwbRegions: Int = 0,
     val afModes: List<Int> = emptyList(),
     val camera2Modes: Camera2ModeCapabilities? = null,
-    val gammaModes: List<GammaMode> = emptyList()
-)
+    val gammaModes: List<GammaMode> = emptyList(),
+    val zoomRatioRange: Range<Float>? = null
+) {
+    val hasZoomControl: Boolean get() = zoomRatioRange?.let { it.lower < it.upper } == true
+}

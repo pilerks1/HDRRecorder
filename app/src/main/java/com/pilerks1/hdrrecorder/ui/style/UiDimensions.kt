@@ -21,7 +21,7 @@ internal object CameraDimensions {
     val meteringOuterRingSize = 64.dp
     val meteringInnerRingSize = 54.dp
     val meteringStrokeWidth = 2.dp
-    val timerTopPadding = 16.dp
+    val timerTopPadding = 8.dp
     val timerHorizontalPadding = 8.dp
     val timerVerticalPadding = 4.dp
 }
@@ -83,7 +83,7 @@ internal object SettingsDimensions {
 internal object SliderDimensions {
     val actionButtonSize = 36.dp
     val actionButtonGap = 4.dp
-    val actionEdgePadding = 8.dp
+    val actionEdgePadding = 7.dp
     val resolutionContentPadding = 8.dp
     val sliderAxisEdgePadding = 8.dp
     val sliderTickHeight = 8.dp
