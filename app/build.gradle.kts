@@ -6,6 +6,7 @@ plugins {
 configure<com.android.build.api.dsl.ApplicationExtension> {
     namespace = "com.pilerks1.hdrrecorder"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.pilerks1.hdrrecorder"
