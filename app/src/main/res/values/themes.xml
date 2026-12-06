@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.HDRRecorder" parent="android:Theme.Material.NoActionBar" />
+    <style name="Theme.HDRRecorder" parent="android:Theme.Material.NoActionBar">
+        <!-- Draw under cutouts below Android 15, matching its enforced edge-to-edge behavior. -->
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+    </style>
 </resources>

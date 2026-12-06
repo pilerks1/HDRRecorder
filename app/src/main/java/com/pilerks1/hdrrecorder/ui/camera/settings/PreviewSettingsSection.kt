@@ -64,11 +64,13 @@ fun PreviewSettingsSection(
         )
     }
 
-    Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
-    HdrSettingsSwitchRow(
-        label = stringResource(R.string.ui_dynamic_color),
-        description = stringResource(R.string.ui_use_colors_from_your_wallpaper),
-        checked = useDynamicColor,
-        onCheckedChange = onUseDynamicColorChange
-    )
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
+        HdrSettingsSwitchRow(
+            label = stringResource(R.string.ui_dynamic_color),
+            description = stringResource(R.string.ui_use_colors_from_your_wallpaper),
+            checked = useDynamicColor,
+            onCheckedChange = onUseDynamicColorChange
+        )
+    }
 }

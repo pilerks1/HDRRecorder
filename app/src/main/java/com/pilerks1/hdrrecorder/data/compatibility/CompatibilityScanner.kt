@@ -156,7 +156,7 @@ class CompatibilityScanner(
                     try {
                         // Feature groups cannot coexist with the explicit production use-case options.
                         val session = SessionConfig.Builder(listOf(
-                            CameraXSessionFactory.preview(capture, 0),
+                            CameraXSessionFactory.preview(capture, 0, previewStabilization == true),
                             CameraXSessionFactory.video(capture, 0)
                         )).build()
                         if (!info.isSessionConfigSupported(session) ||

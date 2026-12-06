@@ -9,7 +9,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.pilerks1.hdrrecorder"
-        minSdk = 33         // 13 is required for a magnitude of reasons, most notably cameraX requires for HDR recording
+        minSdk = 30         // CameraX offers 10-bit HDR only on API 33+; older devices record 8-bit SDR
         targetSdk = 37
         versionCode = 1
         versionName = "Alpha 1.0"

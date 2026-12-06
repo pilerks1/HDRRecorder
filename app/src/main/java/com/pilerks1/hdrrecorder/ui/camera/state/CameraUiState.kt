@@ -61,8 +61,8 @@ data class CameraUiState(
     val selectedAspectRatio: RecordingAspectRatio = RecordingAspectRatio.FOUR_THREE,
 
     // Color Settings
-    val encoding: VideoEncoding = VideoEncoding.HLG,
-    val videoBitDepth: Int = 10,
+    val encoding: VideoEncoding = VideoEncoding.SDR,
+    val videoBitDepth: Int = 8,
     val recordingOptions: RecordingOptions = RecordingOptions(),
     val gammaSettings: GammaSettings = GammaSettings(),
 

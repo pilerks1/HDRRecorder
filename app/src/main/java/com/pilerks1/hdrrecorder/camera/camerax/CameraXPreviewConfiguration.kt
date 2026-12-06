@@ -23,7 +23,8 @@ object CameraXPreviewConfiguration {
         return PreviewOptions(
             frameRates = cameraInfo.supportedFrameRateRanges
                 .sortedWith(compareBy({ it.lower }, { it.upper })),
-            dynamicRanges = dynamicRanges.filterValues { it in supported }.keys.toList()
+            dynamicRanges = dynamicRanges.filterValues { it in supported }.keys.toList(),
+            isStabilizationSupported = Preview.getPreviewCapabilities(cameraInfo).isStabilizationSupported
         )
     }
 

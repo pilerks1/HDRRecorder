@@ -13,8 +13,11 @@ import com.pilerks1.hdrrecorder.camera.model.Resolution
 
 /** Builds unbound use cases shared by recording and capability queries. */
 object CameraXSessionFactory {
-    fun preview(config: CaptureConfiguration, rotation: Int): Preview =
-        CameraXPreviewConfiguration.build(config.previewSettings, rotation, config.isStabilizationEnabled)
+    /** Preview stabilization is requested only where CameraX reports support (API 33+). */
+    fun preview(config: CaptureConfiguration, rotation: Int, isStabilizationSupported: Boolean): Preview =
+        CameraXPreviewConfiguration.build(
+            config.previewSettings, rotation, config.isStabilizationEnabled && isStabilizationSupported
+        )
 
     /** The Recorder keeps CameraX's default executor, separate from capture-result processing. */
     fun video(config: CaptureConfiguration, rotation: Int): VideoCapture<Recorder> {

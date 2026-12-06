@@ -178,7 +178,7 @@ class CameraXSessionManager(
                 CameraXPreviewConfiguration.queryOptions(cameraInfo) to CameraXRecordingConfiguration.queryOptions(cameraInfo)
             }.also { discoveredOptions[cameraInfo.cameraId] = it }
             _recordingOptions.value = options.second
-            Triple(options.first, CameraXSessionFactory.preview(config, displayRotation),
+            Triple(options.first, CameraXSessionFactory.preview(config, displayRotation, options.first.isStabilizationSupported),
                 CameraXSessionFactory.video(config, displayRotation))
         } catch (error: Exception) {
             if (error is CancellationException) throw error

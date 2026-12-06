@@ -1,5 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.style
 
+import android.os.Build
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 /** The app's single dark Material 3 theme; dynamic color swaps in the wallpaper palette. Press ripples are off app-wide. */
 @Composable
 fun AppTheme(dynamicColor: Boolean, content: @Composable () -> Unit) {
-    val baseScheme = if (dynamicColor) dynamicDarkColorScheme(LocalContext.current) else darkColorScheme()
+    val baseScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        dynamicDarkColorScheme(LocalContext.current)
+    } else darkColorScheme()
     MaterialTheme(colorScheme = baseScheme.copy(background = Color.Black, surface = Color.Black)) {
         CompositionLocalProvider(LocalRippleConfiguration provides null, content = content)
     }

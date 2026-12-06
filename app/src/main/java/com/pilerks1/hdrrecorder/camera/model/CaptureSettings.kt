@@ -49,7 +49,8 @@ enum class PreviewDynamicRange(override val storageId: String, val displayName: 
 
 data class PreviewOptions(
     val frameRates: List<Range<Int>> = emptyList(),
-    val dynamicRanges: List<PreviewDynamicRange> = emptyList()
+    val dynamicRanges: List<PreviewDynamicRange> = emptyList(),
+    val isStabilizationSupported: Boolean = false
 )
 
 /** Recording and preview aspect ratios exposed by the camera UI. */
