@@ -28,6 +28,7 @@ import androidx.lifecycle.Observer
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCapabilitiesReader
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCatalog
 import com.pilerks1.hdrrecorder.camera.camera2.CameraFrameMetadata
+import com.pilerks1.hdrrecorder.camera.camera2.CameraMetadata
 import com.pilerks1.hdrrecorder.camera.camera2.CameraRequestSupersededException
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
@@ -86,7 +87,8 @@ class CameraXSessionManager(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var bindJob: Job? = null
-    private val discoveredOptions = mutableMapOf<String, Pair<PreviewOptions, RecordingOptions>>()
+    private val discoveredPreviewOptions = mutableMapOf<String, PreviewOptions>()
+    private var recordingOptionsJob: Job? = null
     private var cameraProvider: ProcessCameraProvider? = null
     private var activeCameraGeneration: Long? = null
     private var currentBind: BindRequest? = null
@@ -141,6 +143,26 @@ class CameraXSessionManager(
         bindUseCases(BindRequest(lifecycleOwner, onSurfaceRequest, configuration, onResult))
     }
 
+    /**
+     * Starts CameraX provider initialization and the default camera's metadata reads before the
+     * first bind needs them. The bind awaits the same provider and reuses CameraCatalog's cache;
+     * it repeats any step that failed here and reports that failure itself.
+     */
+    fun warmUp() {
+        scope.launch {
+            try {
+                val provider = cameraProvider ?: ProcessCameraProvider.awaitInstance(context).also { cameraProvider = it }
+                val cameraInfo = defaultBackCamera.cameraInfo(provider)
+                withContext(Dispatchers.Default) {
+                    CameraCatalog.get(context).camera(cameraInfo.cameraId)
+                    defaultBackCamera.zoomInventory(cameraInfo)
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+            }
+        }
+    }
+
     /** A request rejected before teardown leaves the previous session (if any) in place. */
     private fun rejectBeforeTeardown(request: BindRequest) {
         request.onResult(currentBind?.let { BindOutcome.Retained(it.configuration) } ?: BindOutcome.Failed)
@@ -173,12 +195,19 @@ class CameraXSessionManager(
         }
         val cameraSelector = cameraInfo.cameraSelector
         val config = request.configuration
+        val cameraId = cameraInfo.cameraId
+        val cachedPreviewOptions = discoveredPreviewOptions[cameraId]
         val outputs = try {
-            val options = discoveredOptions[cameraInfo.cameraId] ?: withContext(Dispatchers.Default) {
-                CameraXPreviewConfiguration.queryOptions(cameraInfo) to CameraXRecordingConfiguration.queryOptions(cameraInfo)
-            }.also { discoveredOptions[cameraInfo.cameraId] = it }
-            _recordingOptions.value = options.second
-            Triple(options.first, CameraXSessionFactory.preview(config, displayRotation, options.first.isStabilizationSupported),
+            // System-service metadata reads stay off the main thread; recording options follow the bind.
+            val camera = withContext(Dispatchers.Default) {
+                PreparedCamera(
+                    previewOptions = cachedPreviewOptions ?: CameraXPreviewConfiguration.queryOptions(cameraInfo),
+                    metadata = CameraCatalog.get(context).camera(cameraId).metadata.getOrThrow(),
+                    zoomInventory = defaultBackCamera.zoomInventory(cameraInfo)
+                )
+            }
+            discoveredPreviewOptions[cameraId] = camera.previewOptions
+            Triple(camera, CameraXSessionFactory.preview(config, displayRotation, camera.previewOptions.isStabilizationSupported),
                 CameraXSessionFactory.video(config, displayRotation))
         } catch (error: Exception) {
             if (error is CancellationException) throw error
@@ -187,7 +216,7 @@ class CameraXSessionManager(
             rejectBeforeTeardown(request)
             return
         }
-        val (previewOptions, newPreview, newVideoCapture) = outputs
+        val (camera, newPreview, newVideoCapture) = outputs
         invalidateAttachment()
         val cameraGeneration = telemetryCoordinator.beginCameraGeneration()
         activeCameraGeneration = cameraGeneration
@@ -226,17 +255,15 @@ class CameraXSessionManager(
             if (supportsLowLightBoost) observeLowLightBoostState(boundCamera.cameraInfo, cameraGeneration)
 
             // Extract characteristics and pass back to ViewModel
-            val cameraId = boundCamera.cameraInfo.cameraId
-            val metadata = CameraCatalog.get(context).camera(cameraId).metadata.getOrThrow()
             val caps = CameraCapabilitiesReader.extractCapabilities(
-                metadata,
+                camera.metadata,
                 supportsLowLightBoost,
                 extendManualRanges = config.isExtendManualRangesEnabled
             ).copy(
-                camera2Modes = CameraCapabilitiesReader.extractCamera2Modes(metadata)
+                camera2Modes = CameraCapabilitiesReader.extractCamera2Modes(camera.metadata)
             )
             controls.attach(CameraXRequestBackend(cameraGeneration, boundCamera.cameraControl, controls::isCurrent))
-            observeZoom(boundCamera.cameraInfo, defaultBackCamera.zoomInventory(cameraInfo))
+            observeZoom(boundCamera.cameraInfo, camera.zoomInventory)
             val savedZoom = config.zoomRatio.coerceIn(_zoomState.value.minRatio, _zoomState.value.maxRatio)
             confirmedZoomRatio = _zoomState.value.ratio
             currentBind = request.copy(configuration = config.copy(zoomRatio = savedZoom))
@@ -251,8 +278,9 @@ class CameraXSessionManager(
                 invalidateAttachment()
                 return
             }
-            request.onResult(BindOutcome.Bound(caps, previewOptions, config.previewSettings))
+            request.onResult(BindOutcome.Bound(caps, camera.previewOptions, config.previewSettings))
             setZoomRatio(savedZoom)
+            discoverRecordingOptions(cameraInfo)
         } catch (exc: Exception) {
             try {
                 cameraProvider.unbindAll()
@@ -386,6 +414,31 @@ class CameraXSessionManager(
         // Only capture-result processing runs here; the Recorder uses CameraX's own executor.
         val captureExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     }
+
+    /**
+     * Codec queries are slow and never shape the session, so they run once after the first bind.
+     * A failure leaves the options empty until the next bind retries.
+     */
+    private fun discoverRecordingOptions(cameraInfo: CameraInfo) {
+        if (recordingOptionsJob != null) return
+        recordingOptionsJob = scope.launch {
+            try {
+                _recordingOptions.value = withContext(Dispatchers.Default) {
+                    CameraXRecordingConfiguration.queryOptions(cameraInfo)
+                }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                recordingOptionsJob = null
+                reporter.report(IssueCode.CAMERA_CONFIGURATION, "recordingOptions", error)
+            }
+        }
+    }
+
+    private data class PreparedCamera(
+        val previewOptions: PreviewOptions,
+        val metadata: CameraMetadata,
+        val zoomInventory: ZoomInventory
+    )
 
     private data class BindRequest(
         val lifecycleOwner: LifecycleOwner,

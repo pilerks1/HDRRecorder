@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import com.pilerks1.hdrrecorder.R
 import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
+import com.pilerks1.hdrrecorder.data.presets.PresetManager
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiState
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
@@ -47,6 +48,7 @@ internal fun CameraSettingsScreen(
 
             PresetSettingsSection(
                 currentPreset = state.currentPresetName,
+                isDefaultPreset = state.currentPresetId == PresetManager.DEFAULT_ID,
                 presetsList = state.presetsList,
                 onAddPreset = { onEvent(CameraUiEvent.AddPreset(it)) },
                 onSavePreset = { onEvent(CameraUiEvent.SavePreset) },

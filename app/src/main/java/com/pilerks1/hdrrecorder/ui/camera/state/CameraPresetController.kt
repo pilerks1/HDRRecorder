@@ -5,8 +5,6 @@ import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.presets.CameraPreset
 import com.pilerks1.hdrrecorder.data.presets.PresetManager
-import com.pilerks1.hdrrecorder.data.presets.PresetRecordingControls
-import com.pilerks1.hdrrecorder.data.presets.PresetSettings
 import com.pilerks1.hdrrecorder.data.presets.presetNameError
 import com.pilerks1.hdrrecorder.data.storage.AppPreferences
 import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
@@ -57,10 +55,7 @@ internal class CameraPresetController(
             }
             is CameraUiEvent.LoadPreset -> runPresetOperation {
                 val id = presetDocuments.firstOrNull { it.name == event.name }?.id ?: return@runPresetOperation
-                val preset = presetManager.read(id)
-                applyPreset(preset)
-                selectSavedPreset(preset)
-                bindImmediately()
+                activatePreset(presetManager.read(id))
             }
             is CameraUiEvent.DeletePreset -> runPresetOperation {
                 val id = presetDocuments.first { it.name == event.name }.id
@@ -69,7 +64,7 @@ internal class CameraPresetController(
                 selectAfterDeletion()
             }
             CameraUiEvent.DeleteAllPresets -> runPresetOperation {
-                for (preset in presetDocuments) presetManager.delete(preset.id)
+                for (preset in presetDocuments) if (preset.id != PresetManager.DEFAULT_ID) presetManager.delete(preset.id)
                 refreshPresets()
                 selectAfterDeletion()
             }
@@ -106,14 +101,20 @@ internal class CameraPresetController(
 
     fun initializePresets() {
         runPresetOperation {
+            // Only the restored preset gates the first bind; the full list loads afterward.
+            // Falls back to Default when the last-used preset was deleted or is unreadable;
+            // the list reports an unreadable document.
+            val preset = preferencesManager.lastPresetId?.let { id ->
+                try {
+                    presetManager.read(id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            } ?: PresetManager.DEFAULT
+            activatePreset(preset)
             refreshPresets()
-            val default = createDefaultPreset()
-            // Falls back to Default when the last-used preset was deleted or is unreadable.
-            val preset = presetDocuments.firstOrNull { it.id == preferencesManager.lastPresetId } ?: default
-            applyPreset(preset)
-            selectSavedPreset(preset)
-            uiState.update { it.copy(arePresetsInitialized = true) }
-            bindImmediately()
         }
     }
 
@@ -127,44 +128,48 @@ internal class CameraPresetController(
         preferencesManager.lastPresetId = preset.id
     }
 
-    private suspend fun createDefaultPreset(): CameraPreset {
-        val existing = presetDocuments.firstOrNull { it.name == "Default" }
-        val preset = CameraPreset(existing?.id ?: PresetManager.newId(), "Default", PresetSettings(),
-            recording = PresetRecordingControls())
-        presetManager.save(preset, create = existing == null)
-        refreshPresets()
-        return preset
-    }
-
     private suspend fun selectAfterDeletion() {
         if (presetDocuments.any { it.id == uiState.value.currentPresetId }) return
-        val reset = presetDocuments.isEmpty()
-        val preset = if (reset) createDefaultPreset() else
-            presetDocuments.firstOrNull { it.name == "Default" } ?: presetDocuments.first()
-        applyPreset(preset)
-        selectSavedPreset(preset)
-        bindImmediately()
+        activatePreset(PresetManager.DEFAULT)
     }
 
-    private suspend fun applyPreset(preset: CameraPreset) {
-        var destination = uiState.value.storageUri
-        if (preset.saveStorageLocation) {
-            val saved = preset.storageUri
-            val usable = saved?.let { recordingStorage.checkPresetDestination(it) } ?: Result.success(true)
-            if (usable.getOrDefault(false)) destination = saved
-            else reporter.report(IssueCode.PRESET_FOLDER, "applyPreset", usable.exceptionOrNull(),
-                mapOf("recovery" to "current folder kept"))
-        }
+    /**
+     * Binds before checking the preset's folder, which never affects the camera session; the
+     * preset busy gate keeps recording blocked until the check finishes. The first activation
+     * also completes initialization, which the bind requires.
+     */
+    private suspend fun activatePreset(preset: CameraPreset) {
+        applyPreset(preset)
+        selectSavedPreset(preset)
+        uiState.update { it.copy(arePresetsInitialized = true) }
+        bindImmediately()
+        applyPresetDestination(preset)
+    }
+
+    private fun applyPreset(preset: CameraPreset) {
         cancelExposureTransition()
         controlCoordinator.invalidateLowLightBoostRequest()
-        uiState.update { it.withPreset(preset).copy(storageUri = destination, isExposureTransitioning = false) }
-        preferencesManager.storageUri = destination
-        statsManager.updateStorageUri(destination)
+        uiState.update { it.withPreset(preset).copy(isExposureTransitioning = false) }
         normalizeManualControls()
         if (!cameraRuntime.usesCameraHardware) {
             uiState.update { it.copy(zoomState = it.zoomState.let { zoom ->
                 zoom.copy(ratio = zoom.ratio.coerceIn(zoom.minRatio, zoom.maxRatio))
             }) }
         }
+    }
+
+    private suspend fun applyPresetDestination(preset: CameraPreset) {
+        if (preset.saveStorageLocation) {
+            val saved = preset.storageUri
+            val usable = saved?.let { recordingStorage.checkPresetDestination(it) } ?: Result.success(true)
+            if (usable.getOrDefault(false)) {
+                uiState.update { it.copy(storageUri = saved) }
+                preferencesManager.storageUri = saved
+            } else {
+                reporter.report(IssueCode.PRESET_FOLDER, "applyPreset", usable.exceptionOrNull(),
+                    mapOf("recovery" to "current folder kept"))
+            }
+        }
+        statsManager.updateStorageUri(uiState.value.storageUri)
     }
 }

@@ -104,6 +104,8 @@ internal class CameraViewModel(
     )
 
     init {
+        // Overlaps CameraX startup with preset loading; the first bind waits for presets.
+        if (cameraRuntime.usesCameraHardware) cameraManager.warmUp()
         _uiState.value = (cameraRuntime.initialUiState() ?: CameraUiState()).copy(
             storageUri = preferencesManager.storageUri,
             useDynamicColor = preferencesManager.useDynamicColor.value

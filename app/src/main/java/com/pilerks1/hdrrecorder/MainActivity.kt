@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pilerks1.hdrrecorder.camera.camerax.DefaultBackCameraRepository
 import com.pilerks1.hdrrecorder.ui.AppContent
 import com.pilerks1.hdrrecorder.ui.camera.CameraRuntimeProvider
 import com.pilerks1.hdrrecorder.ui.compatibility.CompatibilityViewModel
@@ -29,6 +30,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val cameraRuntime = CameraRuntimeProvider.fromIntent(intent)
+        // Begins CameraX startup before composition creates the camera ViewModel and its warm-up.
+        if (cameraRuntime.usesCameraHardware && permissionsGranted()) DefaultBackCameraRepository.startProvider(this)
         setContent {
             val useDynamicColor by storageManager.preferences.useDynamicColor.collectAsStateWithLifecycle()
             AppTheme(dynamicColor = useDynamicColor) {

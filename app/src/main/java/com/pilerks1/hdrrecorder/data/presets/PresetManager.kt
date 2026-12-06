@@ -11,11 +11,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** Owns preset documents and is the only serializer of preset file operations. */
+/** Owns preset documents and is the only serializer of preset file operations. [DEFAULT] is built in and never stored. */
 class PresetManager(private val store: PrivateDocumentStore, private val reporter: ErrorReporter) {
     private val mutex = Mutex()
 
-    suspend fun list(): List<CameraPreset> = mutex.withLock {
+    suspend fun list(): List<CameraPreset> = listOf(DEFAULT) + mutex.withLock {
         store.listIds().mapNotNull { id ->
             try {
                 readDocument(id)
@@ -28,7 +28,7 @@ class PresetManager(private val store: PrivateDocumentStore, private val reporte
         }.sortedWith(compareBy<CameraPreset, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id })
     }
 
-    suspend fun read(id: String): CameraPreset = mutex.withLock { readDocument(id) }
+    suspend fun read(id: String): CameraPreset = if (id == DEFAULT_ID) DEFAULT else mutex.withLock { readDocument(id) }
 
     /** New presets always receive a fresh UUID from [newId]; updates must target an existing file. */
     suspend fun save(preset: CameraPreset, create: Boolean = false) = mutex.withLock {
@@ -47,6 +47,9 @@ class PresetManager(private val store: PrivateDocumentStore, private val reporte
     }
 
     companion object {
+        const val DEFAULT_ID = "default"
+        val DEFAULT = CameraPreset(DEFAULT_ID, "Default", PresetSettings(), recording = PresetRecordingControls())
+
         fun newId(): String = UUID.randomUUID().toString()
     }
 }

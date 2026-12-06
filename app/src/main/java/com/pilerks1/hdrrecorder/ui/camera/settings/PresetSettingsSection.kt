@@ -33,6 +33,7 @@ import com.pilerks1.hdrrecorder.ui.surfaceButtonColors
 @Composable
 fun PresetSettingsSection(
     currentPreset: String,
+    isDefaultPreset: Boolean,
     presetsList: List<String>,
     onAddPreset: (String) -> Unit,
     onSavePreset: () -> Unit,
@@ -94,14 +95,16 @@ fun PresetSettingsSection(
     Spacer(modifier = Modifier.height(SettingsDimensions.controlSpacing))
 
     // Preset Action Buttons
-    val actionsEnabled = enabled && presetsList.isNotEmpty()
+    // The built-in Default is always listed and cannot be saved or deleted.
+    val currentEditable = enabled && presetsList.isNotEmpty() && !isDefaultPreset
+    val hasStoredPresets = enabled && presetsList.size > 1
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(SettingsDimensions.rowGap)
     ) {
-        PresetActionButton(stringResource(R.string.ui_save), actionsEnabled, onSavePreset)
-        PresetActionButton(stringResource(R.string.ui_delete_current), actionsEnabled) { showDeleteCurrentDialog = true }
-        PresetActionButton(stringResource(R.string.ui_delete_all), actionsEnabled) { showDeleteAllDialog = true }
+        PresetActionButton(stringResource(R.string.ui_save), currentEditable, onSavePreset)
+        PresetActionButton(stringResource(R.string.ui_delete_current), currentEditable) { showDeleteCurrentDialog = true }
+        PresetActionButton(stringResource(R.string.ui_delete_all), hasStoredPresets) { showDeleteAllDialog = true }
     }
 
     Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))

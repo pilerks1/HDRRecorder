@@ -2,9 +2,11 @@ package com.pilerks1.hdrrecorder.camera.camerax
 
 import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
+import androidx.camera.camera2.Camera2Config
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.CameraInfo
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraXConfig
 import androidx.camera.lifecycle.ProcessCameraProvider
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCatalog
 import com.pilerks1.hdrrecorder.camera.model.ZoomInventory
@@ -17,6 +19,21 @@ class DefaultBackCameraRepository(context: Context) {
     /** Throws IllegalArgumentException when the device has no back camera. */
     fun cameraInfo(provider: ProcessCameraProvider): CameraInfo =
         provider.getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA)
+
+    companion object {
+        /**
+         * CameraX initializes only the default back camera, the only one the app uses, which
+         * shortens provider startup. Camera2 metadata reads (CameraCatalog) are unaffected.
+         */
+        fun cameraXConfig(): CameraXConfig = CameraXConfig.Builder.fromConfig(Camera2Config.defaultConfig())
+            .setAvailableCamerasLimiter(CameraSelector.DEFAULT_BACK_CAMERA)
+            .build()
+
+        /** Starts CameraX provider initialization early; later awaits reuse the same instance. */
+        fun startProvider(context: Context) {
+            ProcessCameraProvider.getInstance(context)
+        }
+    }
 
     /** Catalog metadata is a Result, so unreadable child cameras simply contribute no shortcut. */
     fun zoomInventory(cameraInfo: CameraInfo): ZoomInventory {
