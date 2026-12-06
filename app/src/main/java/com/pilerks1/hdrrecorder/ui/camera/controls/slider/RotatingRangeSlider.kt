@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
@@ -34,7 +33,6 @@ import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.style.SliderDimensions
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RotatingRangeSlider(
     value: ClosedFloatingPointRange<Float>,

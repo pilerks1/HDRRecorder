@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Permissions: What the app is allowed to do -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -13,18 +14,22 @@
         android:name=".HdrRecorderApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.HDRRecorder">
         <!-- Added configChanges to prevent activity restart on rotation -->
+        <!-- fullSensor deliberately rotates the camera UI even when the user's rotation lock is on;
+             Android 16+ ignores it on large screens, which is acceptable. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
             android:screenOrientation="fullSensor"
-            android:theme="@style/Theme.HDRRecorder">
+            android:theme="@style/Theme.HDRRecorder"
+            tools:ignore="DiscouragedApi">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

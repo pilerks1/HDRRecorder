@@ -1,6 +1,5 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CaptureRequest
@@ -71,7 +70,6 @@ sealed interface BindOutcome {
     data object Failed : BindOutcome
 }
 
-@SuppressLint("MissingPermission")
 class CameraXSessionManager(
     private val context: Context,
     private val telemetryCoordinator: TelemetryCoordinator,

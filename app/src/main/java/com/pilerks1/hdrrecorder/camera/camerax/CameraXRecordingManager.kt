@@ -1,7 +1,8 @@
 package com.pilerks1.hdrrecorder.camera.camerax
 
-import android.annotation.SuppressLint
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import androidx.camera.video.FileDescriptorOutputOptions
 import androidx.camera.video.MediaStoreOutputOptions
 import androidx.camera.video.PendingRecording
@@ -70,7 +71,6 @@ class CameraXRecordingManager(
      * [onOutputReady] receives the actual destination (after any MediaStore fallback) before
      * CameraX starts writing. Returns whether the recording started.
      */
-    @SuppressLint("MissingPermission")
     suspend fun startRecording(
         videoCapture: VideoCapture<Recorder>,
         destination: RecordingDestination,
@@ -100,8 +100,14 @@ class CameraXRecordingManager(
             onOutputReady(output.destination)
             operation = "startRecording"
             val session = ActiveRecording(id = nextRecordingId++, output = output)
-            session.recording = prepareRecording(videoCapture, output)
-                .withAudioEnabled()
+            val pendingRecording = prepareRecording(videoCapture, output)
+            // Fallback: without microphone permission, record video only rather than fail.
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                pendingRecording.withAudioEnabled()
+            }
+            session.recording = pendingRecording
                 .start(ContextCompat.getMainExecutor(context)) { event ->
                     handleRecordingEvent(session.id, event)
                 }

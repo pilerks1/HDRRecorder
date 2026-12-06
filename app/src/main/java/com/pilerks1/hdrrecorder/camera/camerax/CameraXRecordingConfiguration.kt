@@ -15,12 +15,19 @@ import com.pilerks1.hdrrecorder.camera.model.VideoColorOption
 import com.pilerks1.hdrrecorder.camera.model.VideoEncoding
 import com.pilerks1.hdrrecorder.camera.model.formatFpsRange
 
-/** CameraX capability discovery and recording configuration share the same encoding mapping. */
+/**
+ * CameraX capability discovery and recording configuration share the same encoding mapping.
+ * The object-level opt-in keeps CameraX's experimental MIME-type queries in this one place.
+ */
+@OptIn(ExperimentalMimeTypeApi::class)
 object CameraXRecordingConfiguration {
-    @OptIn(ExperimentalMimeTypeApi::class)
+    fun supportedVideoMimeTypes(): List<String> = Recorder.getSupportedVideoMimeTypes().distinct()
+
+    fun supportedAudioMimeTypes(): List<String> = Recorder.getSupportedAudioMimeTypes().distinct()
+
     fun queryOptions(cameraInfo: CameraInfo): RecordingOptions {
-        val video = Recorder.getSupportedVideoMimeTypes().distinct()
-        val audio = Recorder.getSupportedAudioMimeTypes().distinct()
+        val video = supportedVideoMimeTypes()
+        val audio = supportedAudioMimeTypes()
         val colors = (listOf<String?>(null) + video).associateWith { mime ->
             colors(videoCapabilities(cameraInfo, mime))
         }
@@ -32,7 +39,6 @@ object CameraXRecordingConfiguration {
     }
 
     /** Null [mimeType] selects CameraX's automatic codec. */
-    @OptIn(ExperimentalMimeTypeApi::class)
     fun videoCapabilities(cameraInfo: CameraInfo, mimeType: String?): VideoCapabilities? =
         if (mimeType == null) Recorder.getVideoCapabilities(cameraInfo)
         else Recorder.getVideoCapabilities(cameraInfo, mimeType)

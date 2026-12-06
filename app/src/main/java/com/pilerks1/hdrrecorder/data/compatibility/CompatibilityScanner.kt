@@ -7,8 +7,6 @@ import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.Preview
 import androidx.camera.core.SessionConfig
 import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.video.ExperimentalMimeTypeApi
-import androidx.camera.video.Recorder
 import com.pilerks1.hdrrecorder.BuildConfig
 import com.pilerks1.hdrrecorder.camera.camera2.CameraCatalog
 import com.pilerks1.hdrrecorder.camera.camerax.CameraXPreviewConfiguration
@@ -49,7 +47,6 @@ class CompatibilityScanner(
         }
     }
 
-    @androidx.annotation.OptIn(ExperimentalMimeTypeApi::class)
     suspend fun scan(onProgress: (CompatibilityReport) -> Unit): CompatibilityReport =
         withContext(Dispatchers.Default) {
             val provider = ProcessCameraProvider.getInstance(context).await()
@@ -61,8 +58,8 @@ class CompatibilityScanner(
                     mapOf("query" to source), notify = false)
                 null
             }
-            val videoCodecs = Recorder.getSupportedVideoMimeTypes().distinct()
-            val audioCodecs = Recorder.getSupportedAudioMimeTypes().distinct()
+            val videoCodecs = CameraXRecordingConfiguration.supportedVideoMimeTypes()
+            val audioCodecs = CameraXRecordingConfiguration.supportedAudioMimeTypes()
             val codecs = listOf<String?>(null) + videoCodecs
             val unsupportedCodecs = mutableSetOf<String?>()
             val capabilities = codecs.associateWith { codec ->

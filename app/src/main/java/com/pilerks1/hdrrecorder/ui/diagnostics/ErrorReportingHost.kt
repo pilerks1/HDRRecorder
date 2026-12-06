@@ -18,7 +18,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,7 +51,6 @@ import java.time.format.FormatStyle
 
 /** The only owner of error dialogs and warning/info Toasts across all app screens. */
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 fun ErrorReportingHost(
     reporter: ErrorReporter,
     showHistory: Boolean,
