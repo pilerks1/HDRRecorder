@@ -42,14 +42,14 @@ import com.pilerks1.hdrrecorder.camera.model.RegionalMeteringState
 import com.pilerks1.hdrrecorder.ui.camera.layout.LayoutRect
 import com.pilerks1.hdrrecorder.ui.camera.state.CameraUiEvent
 import com.pilerks1.hdrrecorder.ui.style.CameraDimensions
-import java.util.Locale
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Camera preview composable. Layout and capture rotation are owned outside this component.

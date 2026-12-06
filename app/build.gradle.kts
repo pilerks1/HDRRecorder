@@ -1,9 +1,14 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
-configure<com.android.build.api.dsl.ApplicationExtension> {
+val appVersionCode = 1
+val appVersionName = "Alpha 1.0"
+
+android {
     namespace = "com.pilerks1.hdrrecorder"
     compileSdk = 37
     compileSdkMinor = 1
@@ -12,22 +17,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         applicationId = "com.pilerks1.hdrrecorder"
         minSdk = 30         // CameraX offers 10-bit HDR only on API 33+; older devices record 8-bit SDR
         targetSdk = 37
-        versionCode = 1
-        versionName = "Alpha 1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         buildConfigField("String", "CAMERAX_VERSION", "\"${libs.versions.cameraX.get()}\"")
-
-    }
-
-    // Keep symbols outside build/ so clean does not remove diagnostics for shipped versions.
-    val releaseMappingArchive = tasks.register<Copy>("archiveReleaseMapping") {
-        dependsOn("minifyReleaseWithR8", "mergeReleaseComposeMapping")
-        from(layout.buildDirectory.file("outputs/mapping/release/mapping.txt"))
-        into(rootProject.layout.projectDirectory.dir(
-            "release-diagnostics/${defaultConfig.versionCode}-${defaultConfig.versionName}"
-        ))
-    }
-    tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
-        dependsOn(releaseMappingArchive)
     }
 
     buildTypes {
@@ -40,18 +32,6 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
                 "proguard-rules.pro"
             )
         }
-        debug {
-
-            isMinifyEnabled = false
-
-        }
-    }
-
-    // The jvmToolchain is now set in the top-level kotlin block.
-    // This replaces the old compileOptions and kotlinOptions blocks.
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
     }
 
     buildFeatures {
@@ -61,7 +41,20 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
 }
 
 kotlin {
-    jvmToolchain(11)
+    jvmToolchain(17)
+}
+
+// Keep symbols outside build/ so clean does not remove diagnostics for shipped versions.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val archiveMapping = tasks.register<Copy>("archiveReleaseMapping") {
+            from(variant.artifacts.get(SingleArtifact.OBFUSCATION_MAPPING_FILE))
+            into(rootProject.layout.projectDirectory.dir("release-diagnostics/$appVersionCode-$appVersionName"))
+        }
+        tasks.named { it == "assembleRelease" || it == "bundleRelease" }.configureEach {
+            dependsOn(archiveMapping)
+        }
+    }
 }
 
 dependencies {

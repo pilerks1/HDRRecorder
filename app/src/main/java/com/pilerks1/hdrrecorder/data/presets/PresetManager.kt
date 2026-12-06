@@ -2,7 +2,6 @@ package com.pilerks1.hdrrecorder.data.presets
 
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
-import com.pilerks1.hdrrecorder.data.presets.PresetManager.Companion.newId
 import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

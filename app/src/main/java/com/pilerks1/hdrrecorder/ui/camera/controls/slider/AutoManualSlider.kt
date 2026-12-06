@@ -2,8 +2,8 @@ package com.pilerks1.hdrrecorder.ui.camera.controls.slider
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 import com.pilerks1.hdrrecorder.ui.camera.controls.ControlStage
+import com.pilerks1.hdrrecorder.ui.camera.layout.AxisSpec
 
 /** Auto/manual toggle for one control: Auto releases the value; manual holds the effective value. */
 internal fun <T : Any> autoManualBinding(
