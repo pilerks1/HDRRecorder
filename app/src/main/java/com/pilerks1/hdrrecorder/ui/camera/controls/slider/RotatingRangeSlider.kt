@@ -9,9 +9,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
+import androidx.compose.material3.RangeSliderState
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -154,18 +157,20 @@ internal fun RotatingRangeSlider(
                 contentAlignment = Alignment.Center
             ) {
                 if (singleThumb) {
+                    val sliderState = remember(value, valueRange) {
+                        SliderState(value.endInclusive, 0, valueRange)
+                    }
                     Slider(
-                        value = value.endInclusive,
+                        state = sliderState,
                         onValueChange = {},
-                        valueRange = valueRange,
                         enabled = false,
                         colors = sliderColors,
                         thumb = {
                             thumb(value.endInclusive)
                         },
-                        track = { sliderState ->
+                        track = { trackState ->
                             SliderDefaults.Track(
-                                sliderState = sliderState,
+                                sliderState = trackState,
                                 modifier = Modifier.height(SliderDimensions.rangeTrackThickness),
                                 colors = sliderColors,
                                 enabled = false
@@ -174,10 +179,12 @@ internal fun RotatingRangeSlider(
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
+                    val rangeSliderState = remember(value, valueRange) {
+                        RangeSliderState(value.start, value.endInclusive, 0, valueRange)
+                    }
                     RangeSlider(
-                        value = value,
+                        state = rangeSliderState,
                         onValueChange = {},
-                        valueRange = valueRange,
                         enabled = false,
                         colors = sliderColors,
                         startThumb = {
@@ -186,9 +193,9 @@ internal fun RotatingRangeSlider(
                         endThumb = {
                             thumb(value.endInclusive)
                         },
-                        track = { rangeSliderState ->
+                        track = { trackState ->
                             SliderDefaults.Track(
-                                rangeSliderState = rangeSliderState,
+                                rangeSliderState = trackState,
                                 modifier = Modifier.height(SliderDimensions.rangeTrackThickness),
                                 colors = sliderColors,
                                 enabled = false
