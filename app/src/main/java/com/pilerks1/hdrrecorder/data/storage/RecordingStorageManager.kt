@@ -8,9 +8,6 @@ import android.os.ParcelFileDescriptor
 import android.os.StatFs
 import android.provider.DocumentsContract
 import android.provider.MediaStore
-import androidx.camera.video.FileDescriptorOutputOptions
-import androidx.camera.video.MediaStoreOutputOptions
-import androidx.camera.video.OutputOptions
 import androidx.core.net.toUri
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
@@ -32,6 +29,12 @@ sealed interface RecordingDestination {
         fun fromStorageUri(uri: String?): RecordingDestination =
             if (uri == null) Default else DocumentTree(uri.toUri())
     }
+}
+
+/** Where a recording is written: an open document descriptor, or a new MediaStore entry. */
+sealed interface RecordingTarget {
+    class Document(val descriptor: ParcelFileDescriptor) : RecordingTarget
+    class MediaStoreEntry(val collection: Uri, val values: ContentValues) : RecordingTarget
 }
 
 class RecordingStorageManager(private val context: Context, private val reporter: ErrorReporter) {
@@ -79,10 +82,7 @@ class RecordingStorageManager(private val context: Context, private val reporter
                     ?: error("Document provider did not create the requested file")
                 descriptor = resolver.openFileDescriptor(document, "rw")
                     ?: error("Document provider did not open the requested file")
-                return RecordingOutput(
-                    FileDescriptorOutputOptions.Builder(descriptor).build(),
-                    destination, descriptor, document
-                )
+                return RecordingOutput(RecordingTarget.Document(descriptor), destination, document)
             } catch (error: Exception) {
                 closeDescriptor(descriptor)
                 deleteDocument(document)
@@ -95,10 +95,8 @@ class RecordingStorageManager(private val context: Context, private val reporter
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.Video.Media.RELATIVE_PATH, "DCIM/HDR-Recorder")
         }
-        val options = MediaStoreOutputOptions.Builder(
-            resolver, MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        ).setContentValues(values).build()
-        return RecordingOutput(options, RecordingDestination.Default, null, null)
+        val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        return RecordingOutput(RecordingTarget.MediaStoreEntry(collection, values), RecordingDestination.Default, null)
     }
 
     /** Call from an IO dispatcher. An unavailable measurement is never another drive's space. */
@@ -132,11 +130,11 @@ class RecordingStorageManager(private val context: Context, private val reporter
 
     /** Retained by CameraXRecordingManager until CameraX finalizes; all cleanup is idempotent. */
     inner class RecordingOutput internal constructor(
-        val options: OutputOptions,
+        val target: RecordingTarget,
         val destination: RecordingDestination,
-        private val descriptor: ParcelFileDescriptor?,
         private val document: Uri?
     ) {
+        private val descriptor = (target as? RecordingTarget.Document)?.descriptor
         private var finished = false
 
         fun abort() {

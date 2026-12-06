@@ -17,6 +17,7 @@ import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
 import com.pilerks1.hdrrecorder.data.storage.RecordingDestination
 import com.pilerks1.hdrrecorder.data.storage.RecordingStorageManager
+import com.pilerks1.hdrrecorder.data.storage.RecordingTarget
 import com.pilerks1.hdrrecorder.data.telemetry.StatsManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -100,7 +101,7 @@ class CameraXRecordingManager(
             onOutputReady(output.destination)
             operation = "startRecording"
             val session = ActiveRecording(id = nextRecordingId++, output = output)
-            val pendingRecording = prepareRecording(videoCapture, output)
+            val pendingRecording = prepareRecording(videoCapture, output.target)
             // Fallback: without microphone permission, record video only rather than fail.
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 PackageManager.PERMISSION_GRANTED
@@ -130,11 +131,16 @@ class CameraXRecordingManager(
 
     private fun prepareRecording(
         videoCapture: VideoCapture<Recorder>,
-        output: RecordingStorageManager.RecordingOutput
-    ): PendingRecording = when (val options = output.options) {
-        is FileDescriptorOutputOptions -> videoCapture.output.prepareRecording(context, options)
-        is MediaStoreOutputOptions -> videoCapture.output.prepareRecording(context, options)
-        else -> error("Unsupported recording output")
+        target: RecordingTarget
+    ): PendingRecording = when (target) {
+        is RecordingTarget.Document -> videoCapture.output.prepareRecording(
+            context, FileDescriptorOutputOptions.Builder(target.descriptor).build()
+        )
+        is RecordingTarget.MediaStoreEntry -> videoCapture.output.prepareRecording(
+            context,
+            MediaStoreOutputOptions.Builder(context.contentResolver, target.collection)
+                .setContentValues(target.values).build()
+        )
     }
 
     fun stopRecording() {

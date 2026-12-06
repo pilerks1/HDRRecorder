@@ -1,54 +1,173 @@
-# Source organization
+# HDRRecorder Architecture
 
-HDRRecorder remains one Android module. Main Kotlin source starts at `app/src/main/java/com/pilerks1/hdrrecorder/`, with three package roots: `ui`, `camera`, and `data`.
+HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/com/pilerks1/hdrrecorder/` (abbreviated below) with three package roots: `ui`, `camera`, and `data`. CameraX owns preview and recording. A Camera2 layer, independent of CameraX, describes the hardware and compiles manual-control requests that CameraX submits through Camera2 interop.
 
 ## Source map
 
 | Responsibility | Location |
 | --- | --- |
-| Android activity, permissions, startup | Root MainActivity.kt |
-| Process-wide initialization/crash handler | Root HdrRecorderApplication.kt |
-| Measurement formatting/time units | camera/model/MeasurementFormatting.kt |
-| Root Compose navigation, private route enum, permission message | ui/AppContent.kt |
-| Camera rendering and state/lifecycle integration | ui/camera/CameraScreen.kt and CameraRoute.kt |
-| Window effects/runtime contract | Directly in ui/camera/ |
-| ViewModel, shared UI state/actions, events, controllers | ui/camera/state/ |
-| Control rail, panels, sliders | ui/camera/controls/, panels/, slider/ |
-| Preview, geometry/placement, statistics | ui/camera/preview/, layout/, stats/ |
-| Settings screen/sections | ui/camera/settings/ |
-| Compatibility and diagnostics presentation | ui/compatibility/, ui/diagnostics/ |
-| Dimensions and explicit typography | ui/style/UiDimensions.kt and UiTextStyles.kt |
-| Shared capture/recording/control models | camera/model/ |
-| Reusable Camera2 metadata/requests/results/policies | camera/camera2/ |
-| CameraX sessions, controls, configuration, recording | camera/camerax/ |
-| Document/output storage and preferences | data/storage/ |
-| Preset schema/documents | data/presets/ |
-| Telemetry sampling, aggregation, models | data/telemetry/ |
-| Compatibility scanning and persisted reports | data/compatibility/ |
-| Diagnostic records, formatting, JSON, persistence | data/diagnostics/ |
+| Activity: permissions, CameraX provider warm-up, Compose host | `MainActivity.kt` |
+| Application: crash handler, `StorageManager`/`ErrorReporter` singletons, CameraX config | `HdrRecorderApplication.kt` |
+| Root navigation (private `AppScreen` enum), permission message | `ui/AppContent.kt` |
+| Shared choice row/dropdown used by settings and compatibility | `ui/ChoiceDropdown.kt` |
+| Theme, colors, dimensions, explicit typography | `ui/style/` (`AppTheme`, `UiDimensions`, `UiTextStyles`) |
+| Camera lifecycle/ViewModel integration and rendering | `ui/camera/CameraRoute.kt`, `CameraScreen.kt` |
+| Orientation, rotation, brightness, system UI, screen timeout effects | `ui/camera/CameraWindowEffects.kt` |
+| Build-specific runtime contract | `ui/camera/CameraRuntime.kt` |
+| ViewModel, factory, `UiState`/actions, `UiEvent`, controllers, preset mapping | `ui/camera/state/` |
+| Control rail, primary actions, panel content and availability | `ui/camera/controls/` |
+| Individual control panels (exposure, focus, WB/tint, zoom, resolution) | `ui/camera/controls/panels/` |
+| Ribbon and range sliders: scales, drawing, gestures, sizing | `ui/camera/controls/slider/` |
+| Preview surface and gestures | `ui/camera/preview/` |
+| Orientation-aware layout geometry and slot layout | `ui/camera/layout/` |
+| Statistics rail and its presentation model | `ui/camera/stats/` |
+| Settings screen and sections | `ui/camera/settings/` |
+| Compatibility screen/ViewModel; diagnostics host | `ui/compatibility/`, `ui/diagnostics/` |
+| Shared capture, recording, control, zoom, metering, gamma, low-light models; bitrate validation; measurement formatting | `camera/model/` |
+| Camera2 catalog, capabilities, request compiler/overrides, frame metadata, tonemaps, fixed FPS | `camera/camera2/` |
+| CameraX session, control coordination, request backend, use-case configuration, metering, recording | `camera/camerax/` |
+| Private documents, recording destinations/output, preferences | `data/storage/` |
+| Preset schema and persistence | `data/presets/` |
+| Telemetry sampling, aggregation, thermal, models | `data/telemetry/` |
+| Compatibility scanning and persisted reports | `data/compatibility/` |
+| Issue records, formatting, persistence, crash handling | `data/diagnostics/` |
 
-## Consolidation and ownership
+### Grouping conventions
 
-AppContent is the root Compose function, while HdrRecorderApplication is Android's Application subclass. Activity/Application identities remain unchanged. AppContent owns its private navigation enum and permission-message component.
+- Related declarations share a subject file. `CameraUiState.kt` includes `CameraActions` and manual-state helpers. `CameraControlPanel.kt` holds the panel enum and its availability function. `CameraLayoutGeometry.kt` holds the layout specification types. `CaptureSettings.kt` groups the capture, preview, resolution, and aspect-ratio types. `RecordingSettings.kt` groups the recording-option, color, and bitrate types. `GammaSettings.kt` includes the gamma curve. `RecordingSettingsSections.kt` holds the video, color, and audio sections and their shared codec/bitrate rows. `CameraViewModelFactory.kt` holds `createCameraViewModel`. `TelemetryModels.kt` holds all telemetry models. `CameraFrameMetadata.kt` holds `CameraResultReader`.
+- Persisted document formats are `<Type>Codec` objects with `encode`/`decode`: `PresetCodec`, `CompatibilityReportCodec`, and `IssueRecordCodec`. Shared JSON extensions live in `data/storage/DocumentJson.kt`.
+- Values that can be persisted implement `StorageIdentified`. Their `storageId` strings are serialized identifiers and must not change.
 
-Related declarations share subject files: CameraUiState includes actions and manual-state aliases/helpers; CameraControlPanel includes availability and the panel enum; CameraLayoutGeometry includes layout specification types. VideoSettingsSection contains both video and color sections. CaptureSettings groups capture/preview/resolution/aspect types, RecordingSettings groups recording options/color/bitrate types, and GammaSettings includes the gamma curve. Persisted document formats are `<Type>Codec` objects with `encode`/`decode` (PresetCodec, CompatibilityReportCodec, IssueRecordCodec). TelemetryModels replaces a sparse model subfolder. Camera-sample mapping and FPS estimation are file-private helpers beside their sole coordinator consumer.
+## Runtime flow
 
-Screen controllers still share the ViewModel's state and scope. The ViewModel retains event gates, recording actions, collectors, and cleanup ordering. CameraControlCoordinator retains its serialized writer, revisions, cancellation, and recovery; exposure handoff remains under the original lock/timeout. CameraXSessionManager retains provider/lifecycle/observation ownership. Recording finalization retains its existing lifetime. No pipeline API or state-ownership redesign was introduced.
+1. `HdrRecorderApplication` creates `StorageManager` and `ErrorReporter`, installs the crash handler, and preloads preferences off the main thread.
+2. `MainActivity` selects a `CameraRuntime` from the intent. If permissions are already granted, it starts the CameraX provider before composition. Then it hosts `AppContent`.
+3. `AppContent` switches between the camera and compatibility screens. `CameraRoute` builds `CameraViewModel` through `createCameraViewModel`, which wires all managers by hand (no DI framework). The ViewModel survives configuration changes, so rotation does not rebuild the camera.
+4. `CameraViewModel` owns `CameraUiState`, event gates, recording actions, collectors, and cleanup ordering. It delegates to four controllers that share its state flow and `viewModelScope`:
+   - `CameraBindingController` handles binding and rebinding.
+   - `ManualControlsController` handles control changes, using `ManualControlsTransitions`.
+   - `CameraSettingsController` handles settings.
+   - `CameraPresetController` handles presets, using `PresetStateMapping`.
+5. `CameraScreen` renders state and sends `CameraUiEvent`s back. It does not call camera or data APIs directly.
 
-A folder should represent a substantial responsibility, and a file should provide a useful ownership or lookup boundary. Prefer 50-250 lines with no minimum; review functions above 50 lines without mechanically splitting them. The ViewModel, control coordinator, and session manager remain deliberate larger-file exceptions. Independently useful small files, including preferences and diagnostic JSON, remain separate.
+`CameraXSessionManager` binds the use cases that `CameraXSessionFactory` builds, with preview and recorder configuration from `CameraXPreviewConfiguration` and `CameraXRecordingConfiguration`. `CameraXRecordingManager` records to destinations that `RecordingStorageManager` resolves. A repeating-capture callback feeds `CameraResultReader`, which in turn feeds `TelemetryCoordinator` and `CameraControlCoordinator`.
 
-Dimensions retain their named objects in UiDimensions. Statistics text metrics live directly in UiTextStyles. Current values and geometry formulas are unchanged; runtime measurements, insets, density conversion, weights, and algorithm thresholds remain local.
+## Build variants and UI testbed
 
-## Source sets and validation
+Main defines the `CameraRuntime` contract and `RealCameraRuntime`. Debug and release each provide `ui/camera/CameraRuntimeProvider.kt`:
 
-Main contains ui/camera/CameraRuntime.kt. Debug contains CameraRuntimeProvider.kt and UiTestbedCameraRuntime.kt in that same package, with private simulated data in the runtime file. Release contains a provider that always returns RealCameraRuntime; no simulation data/classes are included. The runtime is screen-development infrastructure, not a backend interface.
+- The debug provider returns `UiTestbedCameraRuntime` when the `ui_testbed` extra is true. That runtime keeps its simulated data private in the same file.
+- The release provider always returns `RealCameraRuntime`.
 
-Launch a fresh debug process using `adb shell am start -n com.pilerks1.hdrrecorder/.MainActivity --ez ui_testbed true`. A normal fresh launch uses hardware. The testbed renders the actual UI with the existing simulated values/events. Keep automated tests/frameworks removed and validate with debug builds/lint plus manual checks on Samsung S24 / Android 17.
+The runtime is screen-development infrastructure, not a camera-backend interface.
 
-## Compatibility and future pipelines
+```powershell
+adb shell am start -n com.pilerks1.hdrrecorder/.MainActivity --ez ui_testbed true
+```
 
-Automatic supported codec/bit-depth/encoding selection preserves the touched setting, then other settings by most recent use. Compatibility scanning remains advisory and does not gate startup or predictively reject frame-rate/resolution/stabilization/session combinations. Actual platform-operation failures retain diagnostics and cleanup. Numeric validation and recording/lifecycle gates remain.
+Launch a fresh process when changing the flag. The testbed shows layout only. Validate camera behavior on the Samsung S24 / Android 17.
 
-Future code belongs in camera/direct/, camera/processing/gpu/, and camera/encoding/mediacodec/. These folders do not exist yet. Reusable Camera2 support imports no UI, ViewModels, or CameraX. Existing SurfaceRequest/VideoCapture/metering boundaries elsewhere remain unchanged.
+## Camera pipeline
 
-There is one repository-owned .gitignore at project root. See [camera ownership](camera-architecture.md), [diagnostics history](error-reporting.md), and [consolidation validation](consolidation-validation.md).
+### Layer boundary
+
+`camera/camera2` depends only on Android Camera2 and `camera/model`. It must not import CameraX, Compose, or ViewModels. Only `camera/camerax` submits requests to the camera.
+
+`data/storage` is independent of CameraX. `RecordingStorageManager` picks the save location and returns a `RecordingTarget`: an open document descriptor or a MediaStore entry. `CameraXRecordingManager` turns that target into CameraX output options, so another encoder could reuse the same storage code.
+
+The only `data` code that uses CameraX is `CompatibilityScanner`, by design: its `VideoCapture`/`SessionConfig` support queries are CameraX questions.
+
+### Three sources of truth
+
+- **Hardware description.** `CameraCatalog` reads `CameraCharacteristics` without opening a camera. It caches successful and failed descriptors and invalidates the cache when the CAMERA permission changes. `CameraCapabilitiesReader` projects these descriptors into `CameraCapabilities`. CameraX separately reports low-light availability. `DefaultBackCameraRepository` resolves the default CameraX back camera and builds the zoom inventory from catalog metadata.
+- **Requested values.** `CameraRequestOverrides` holds only the values this app requests. It holds no measurements and no complete request. Removing a key releases the app's override for it.
+- **Observed results.** `CameraFrameMetadata` reads a completed capture's request and result from the logical `TotalCaptureResult`. Reported values may differ from requested ones.
+
+A key's presence in the characteristics does not prove that every combination of controls, streams, encoders, and dynamic ranges works.
+
+Sensor timestamps and local receipt timestamps use different clocks unless the device guarantees otherwise. Frame numbers are meaningful only within one capture session generation.
+
+### Request compilation and submission
+
+`CameraRequestCompiler` implements the current control policies: exposure, focus, white balance, FPS, noise reduction, sharpening, and tonemapping (`TonemapCurves`). Storage, diffing, and submission accept any typed `CaptureRequest.Key<T>`.
+
+The coordinator compiles one complete desired state. There is no owner/contribution registry. Override values are immutable Camera2 parameters: scalars, `Range`, and cached `TonemapCurve` instances. Mutable arrays, `Rect`, or `Location` values would need an explicit copying policy before they could be added.
+
+`CameraControlCoordinator` serializes override writes and CameraX-native zoom, metering, and low-light operations:
+
+- It keeps the desired state while a submission is in flight.
+- It coalesces drag updates at a 33 ms cadence and always flushes the final value.
+
+`CameraXRequestBackend` submits only added or changed keys, and clears removed keys, in one `applyCamera2Interop` block. Unchanged settings cause no interop call.
+
+Submitting a request does not mean the camera applied it. A failed or canceled submission invalidates the submission cache. The next explicit operation then reconciles the full desired set. There is no unbounded retry loop. Generation checks keep late completions and results from updating a new attachment.
+
+### Exposure handoffs
+
+`performExposureHandoff` runs inside `CameraControlCoordinator`, under the writer lock with a 2-second timeout. The coordinator owns the writer for the whole handoff. `ExposureHandoff.kt` provides result matching and the exposure and FPS calculations.
+
+1. From automatic or priority AE, request an AE lock without changing EV.
+2. Wait for a newer result from the same generation that shows the lock request and a locked AE state. Use that result's exposure values, not a previously displayed sample.
+3. Copy sensitivity, exposure time, frame duration, and any post-RAW boost into the manual request. Disable AE and release the temporary lock in the same submission. Priority handoffs keep AE enabled in the matching priority mode.
+4. Wait for a result that shows the new request and mode. Only then apply a different user target and confirm the transition.
+5. Returning to Auto releases the manual and priority overrides and waits for automatic, unlocked operation. Never request an AE lock while AE is OFF.
+
+If the device does not advertise AE lock, the best-effort path uses the latest valid exposure result from the same generation. This does not guarantee locked continuity.
+
+The transition fails if required exposure metadata is missing. On failure, the coordinator tries to restore Auto and reports whether a camera result confirmed the restore. A completed interop future alone does not count as confirmation.
+
+Focus and CCT/tint keep their own policies and do not use the AE sequence. A future gains-based white-balance handoff must use Android's AWB-lock and result-copy sequence. Gains must not be reinterpreted as CCT/tint.
+
+### Results, telemetry, and lifecycle
+
+`CameraResultReader` keeps only the latest frame for the active generation and drops out-of-order frames. Consumers read it at different rates:
+
+| Consumer | Rate |
+| --- | --- |
+| Exposure handoffs | Every result (unthrottled) |
+| Slider telemetry | Every 250 ms (`TelemetryCoordinator`) |
+| Statistics | Every 500 ms (`TelemetryCoordinator`) |
+| Power sampling | Every 500 ms (`StatsManager`) |
+| Thermal forecasts | About every 10 s (`StatsManager`) |
+
+Camera timestamps estimate capture cadence. They do not count encoded frames or confirm encoder drops.
+
+Stopping the lifecycle or rebinding ends the current generation and clears live results. Starting again binds a fresh generation. CameraX owns its `CameraDevice`, session, surfaces, templates, and repeating requests. Callbacks must never close those objects or submit requests to them directly.
+
+## Settings and compatibility policy
+
+- Compatibility scanning runs when its screen opens. It is advisory and never blocks entry to the camera.
+- Session setup tries the requested configuration as-is. Nothing rejects a frame rate, resolution, stabilization, codec, or color combination in advance.
+- When the user changes codec, bit depth, or encoding, automatic selection keeps the setting they just changed and adjusts the others, preserving the most recently changed ones first. Offered color modes come from the reported supported combinations. A combination the device does not advertise may appear grayed out, but stays selectable.
+- Preview settings are never rejected in advance or silently replaced.
+- When construction, binding, or recording actually fails, the app reports diagnostics and cleans up. Numeric input checks and the recording/lifecycle concurrency gates remain.
+
+## Future pipelines
+
+These packages do not exist yet:
+
+| Future work | Package |
+| --- | --- |
+| Direct Camera2 device, session, and output ownership | `camera/direct/` |
+| GPU processing | `camera/processing/gpu/` |
+| Direct MediaCodec encoding | `camera/encoding/mediacodec/` |
+
+A direct pipeline can reuse the catalog, typed key snapshots, control policies, and result reader. It would need to:
+
+- Implement its own versions of the CameraX-native controls (zoom, metering, low light).
+- When releasing an override, restore the template or baseline value rather than leave a stale builder value.
+- Change sessions and outputs through real session/output configuration, not repeating overrides.
+
+## Physical-device acceptance
+
+Desktop builds and lint cannot show whether a device honors the requested modes. Check these on the Samsung S24 / Android 17:
+
+- Camera inventory and reported telemetry.
+- Auto, manual, and priority exposure handoffs, and restoring Auto.
+- Focus and CCT.
+- EV, metering, and low light.
+- Processing controls and rapid slider changes.
+- Recording, rotation, and background/resume.
+- Changing settings during a rebind.
+
+Also confirm that unchanged requests cause no interop writes, and that late results never repopulate an inactive generation.
