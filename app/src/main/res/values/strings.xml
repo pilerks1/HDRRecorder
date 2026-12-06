@@ -90,12 +90,11 @@
     <string name="ui_frame_rate">Frame rate</string>
     <string name="ui_dynamic_range">Dynamic range</string>
     <string name="ui_respect_display_cutouts">Respect Display Cutouts</string>
-    <string name="ui_keeps_the_preview_and_camera_controls_clear_of_notches_and_camera_hole">Keeps the preview and camera controls clear of notches and camera holes</string>
+    <string name="ui_prevents_selfie_camera_from_blocking_preview_elements">Prevents selfie camera from blocking preview elements</string>
     <string name="ui_force_display_sdr">Force Display SDR</string>
-    <string name="ui_limits_hdr_headroom_android_15">Limits HDR headroom (Android 15+)</string>
+    <string name="ui_limits_display_brightness">Limits display brightness</string>
     <string name="ui_dynamic_color">Dynamic Color</string>
     <string name="ui_use_colors_from_your_wallpaper">Use colors from your wallpaper</string>
-    <string name="ui_target_camerax_may_adjust">Target; CameraX may adjust</string>
     <string name="ui_auto">Auto</string>
     <string name="ui_audio">Audio</string>
     <string name="ui_audio_codec">Audio Codec</string>

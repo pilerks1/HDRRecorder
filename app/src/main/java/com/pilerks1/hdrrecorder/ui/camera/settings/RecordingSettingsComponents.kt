@@ -1,7 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.camera.settings
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -38,10 +37,7 @@ fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit
     val focusManager = LocalFocusManager.current
     Row(Modifier.fillMaxWidth().padding(vertical = SettingsDimensions.bitrateVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(label)
-            Text(stringResource(R.string.ui_target_camerax_may_adjust), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(label, Modifier.weight(1f))
         OutlinedTextField(
             value = value,
             onValueChange = { input ->

@@ -107,7 +107,9 @@ internal class CameraPresetController(
     fun initializePresets() {
         runPresetOperation {
             refreshPresets()
-            val preset = createDefaultPreset()
+            val default = createDefaultPreset()
+            // Falls back to Default when the last-used preset was deleted or is unreadable.
+            val preset = presetDocuments.firstOrNull { it.id == preferencesManager.lastPresetId } ?: default
             applyPreset(preset)
             selectSavedPreset(preset)
             uiState.update { it.copy(arePresetsInitialized = true) }
@@ -122,6 +124,7 @@ internal class CameraPresetController(
 
     private fun selectSavedPreset(preset: CameraPreset) {
         uiState.update { it.copy(currentPresetId = preset.id, currentPresetName = preset.name) }
+        preferencesManager.lastPresetId = preset.id
     }
 
     private suspend fun createDefaultPreset(): CameraPreset {

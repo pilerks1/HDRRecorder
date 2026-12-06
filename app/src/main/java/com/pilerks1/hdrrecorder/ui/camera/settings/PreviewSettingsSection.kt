@@ -49,7 +49,7 @@ fun PreviewSettingsSection(
     Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
     HdrSettingsSwitchRow(
         label = stringResource(R.string.ui_respect_display_cutouts),
-        description = stringResource(R.string.ui_keeps_the_preview_and_camera_controls_clear_of_notches_and_camera_hole),
+        description = stringResource(R.string.ui_prevents_selfie_camera_from_blocking_preview_elements),
         checked = isRespectDisplayCutoutsEnabled,
         onCheckedChange = onRespectDisplayCutoutsChange
     )
@@ -58,7 +58,7 @@ fun PreviewSettingsSection(
         Spacer(Modifier.height(SettingsDimensions.sectionSpacing))
         HdrSettingsSwitchRow(
             label = stringResource(R.string.ui_force_display_sdr),
-            description = stringResource(R.string.ui_limits_hdr_headroom_android_15),
+            description = stringResource(R.string.ui_limits_display_brightness),
             checked = isForceDisplaySdrEnabled,
             onCheckedChange = onForceDisplaySdrChange
         )

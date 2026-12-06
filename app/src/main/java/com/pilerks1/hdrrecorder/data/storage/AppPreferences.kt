@@ -15,6 +15,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getString("storage_uri", null)
         set(value) = prefs.edit { putString("storage_uri", value) }
 
+    /** The preset restored on the next launch. */
+    var lastPresetId: String?
+        get() = prefs.getString("last_preset_id", null)
+        set(value) = prefs.edit { putString("last_preset_id", value) }
+
     /** App-wide theme choice, observed by the activity; never stored in presets. */
     val useDynamicColor: StateFlow<Boolean> = dynamicColor.asStateFlow()
 

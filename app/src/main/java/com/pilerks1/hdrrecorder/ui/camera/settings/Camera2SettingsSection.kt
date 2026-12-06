@@ -109,9 +109,9 @@ private fun Camera2ModeRow(
 private val Camera2Control.description: String?
     get() = when (this) {
         Camera2Control.COLOR_CORRECTION_ABERRATION_MODE -> "Reduces colored fringes around edges"
-        Camera2Control.CONTROL_AF_MODE -> "Autofocus behavior; manual focus takes priority"
+        Camera2Control.CONTROL_AF_MODE -> "Autofocus priority"
         Camera2Control.DISTORTION_CORRECTION_MODE -> "Corrects lens distortion"
-        Camera2Control.EDGE_MODE -> "Adjusts sharpening"
+        Camera2Control.EDGE_MODE -> null
         Camera2Control.HOT_PIXEL_MODE -> "Corrects defective sensor pixels"
         Camera2Control.NOISE_REDUCTION_MODE -> null
         Camera2Control.SHADING_MODE -> "Corrects brightness falloff toward image corners"

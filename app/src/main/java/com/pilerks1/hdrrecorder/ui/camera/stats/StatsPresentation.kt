@@ -127,7 +127,8 @@ internal fun statsBlocks(snapshot: StatsSnapshot, isRecording: Boolean): List<St
             ),
             StatRowModel(
                 "DROP",
-                if (isRecording && snapshot.canMeasureDroppedFrames) "${snapshot.droppedFrames.coerceAtMost(MAX_DROPPED_FRAMES)}" else "N/A",
+                // Retained after recording ends; reset only when the next recording starts.
+                if (snapshot.canMeasureDroppedFrames) "${snapshot.droppedFrames.coerceAtMost(MAX_DROPPED_FRAMES)}" else "N/A",
                 dropCeilingValues
             )
         )
