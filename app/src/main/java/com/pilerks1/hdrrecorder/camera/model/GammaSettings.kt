@@ -41,7 +41,8 @@ data class GammaSettings(
 
     companion object {
         const val DEFAULT_MAX_BRIGHTNESS_NITS = 1000
-        val AE_GREY_RANGE = 0.01f..0.35f
+        /** 0.7% maps sensor clip to the 10,000-nit PQ peak; 36% puts sensor clip 1 stop below diffuse white. */
+        val AE_GREY_RANGE = 0.007f..0.36f
         val MAX_BRIGHTNESS_RANGE = 203..10_000
     }
 }

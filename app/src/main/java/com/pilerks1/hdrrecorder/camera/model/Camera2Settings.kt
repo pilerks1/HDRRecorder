@@ -12,22 +12,22 @@ enum class Camera2Control(
     COLOR_CORRECTION_ABERRATION_MODE(
         CaptureRequest.COLOR_CORRECTION_ABERRATION_MODE,
         CameraCharacteristics.COLOR_CORRECTION_AVAILABLE_ABERRATION_MODES,
-        "Aberration"
+        "Aberration Correction"
     ),
     CONTROL_AF_MODE(CaptureRequest.CONTROL_AF_MODE, CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES, "Control AF"),
     DISTORTION_CORRECTION_MODE(
         CaptureRequest.DISTORTION_CORRECTION_MODE,
         CameraCharacteristics.DISTORTION_CORRECTION_AVAILABLE_MODES,
-        "Distortion"
+        "Distortion Correction"
     ),
     EDGE_MODE(CaptureRequest.EDGE_MODE, CameraCharacteristics.EDGE_AVAILABLE_EDGE_MODES, "Sharpening"),
-    HOT_PIXEL_MODE(CaptureRequest.HOT_PIXEL_MODE, CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES, "Hot Pixel"),
+    HOT_PIXEL_MODE(CaptureRequest.HOT_PIXEL_MODE, CameraCharacteristics.HOT_PIXEL_AVAILABLE_HOT_PIXEL_MODES, "Hot Pixel Correction"),
     NOISE_REDUCTION_MODE(
         CaptureRequest.NOISE_REDUCTION_MODE,
         CameraCharacteristics.NOISE_REDUCTION_AVAILABLE_NOISE_REDUCTION_MODES,
-        "Noise"
+        "Noise Reduction"
     ),
-    SHADING_MODE(CaptureRequest.SHADING_MODE, CameraCharacteristics.SHADING_AVAILABLE_MODES, "Shading")
+    SHADING_MODE(CaptureRequest.SHADING_MODE, CameraCharacteristics.SHADING_AVAILABLE_MODES, "Shading Correction")
 }
 
 data class Camera2ModeOverride(val enabled: Boolean = false, val mode: Int? = null)

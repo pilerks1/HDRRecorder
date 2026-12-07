@@ -31,6 +31,7 @@ import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.GammaPreset
 import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.ui.ChoiceRow
+import com.pilerks1.hdrrecorder.ui.camera.controls.slider.SliderScale
 import com.pilerks1.hdrrecorder.ui.camera.controls.slider.logarithmicScale
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
 import java.math.BigDecimal
@@ -94,8 +95,11 @@ private val aeGreyScale = logarithmicScale(
     format = ::formatPercent
 )
 
-/** Drags within this slider fraction of the curve's default snap to it (about ±4.4%, e.g. 4.57%–4.98%). */
-private const val AE_GREY_DETENT_PROGRESS = 0.012f
+/** Drags within this slider fraction of a detent snap to it (about ±4.4% on both sliders, e.g. 4.57%–4.98%). */
+private const val DETENT_PROGRESS = 0.011f
+
+/** BT.2408 reference white, VESA DisplayHDR 400/600, and common mastering peaks up to the PQ ceiling. */
+private val MAX_BRIGHTNESS_DETENTS = listOf(203, 400, 600, 1000, 2000, 4000, 10_000)
 
 private val maxBrightnessScale = logarithmicScale(
     lower = GammaSettings.MAX_BRIGHTNESS_RANGE.first.toDouble(),
@@ -109,6 +113,11 @@ private val maxBrightnessScale = logarithmicScale(
 /** Grey point as a percentage with 3 significant figures, e.g. 4.77, 12.3, 1.00. */
 private fun formatPercent(fraction: Float): String = String.format(Locale.ROOT, "%.3g", fraction * 100f)
 
+/** The nearest detent within [DETENT_PROGRESS] of [progress], otherwise the slider value. */
+private fun <T : Any> SliderScale<T>.snappedValue(progress: Float, detents: List<T>): T =
+    detents.minBy { abs(progress - progress(it)) }
+        .takeIf { abs(progress - progress(it)) < DETENT_PROGRESS } ?: value(progress)
+
 @Composable
 private fun ContrastCurveControls(settings: GammaSettings, onChange: (GammaSettings) -> Unit) {
     val isPq = settings.curve == GammaCurve.PQ
@@ -118,11 +127,8 @@ private fun ContrastCurveControls(settings: GammaSettings, onChange: (GammaSetti
         label = stringResource(R.string.ui_ae_grey_point),
         valueText = stringResource(R.string.ui_percent_format, formatPercent(settings.aeGreyPoint)),
         progress = aeGreyScale.progress(settings.aeGreyPoint),
-        onProgressChange = { progress ->
-            val grey = if (abs(progress - aeGreyScale.progress(defaultGrey)) < AE_GREY_DETENT_PROGRESS) {
-                defaultGrey
-            } else aeGreyScale.value(progress)
-            onChange(settings.copy(aeGreyPoint = grey))
+        onProgressChange = {
+            onChange(settings.copy(aeGreyPoint = aeGreyScale.snappedValue(it, listOf(defaultGrey))))
         }
     )
     if (isPq) {
@@ -131,12 +137,15 @@ private fun ContrastCurveControls(settings: GammaSettings, onChange: (GammaSetti
             label = stringResource(R.string.ui_max_brightness),
             valueText = stringResource(R.string.ui_nits_format, settings.maxBrightnessNits.toString()),
             progress = maxBrightnessScale.progress(settings.maxBrightnessNits),
-            onProgressChange = { onChange(settings.copy(maxBrightnessNits = maxBrightnessScale.value(it))) }
+            onProgressChange = {
+                onChange(settings.copy(maxBrightnessNits = maxBrightnessScale.snappedValue(it, MAX_BRIGHTNESS_DETENTS)))
+            }
         )
     }
     Spacer(Modifier.height(SettingsDimensions.smallGap))
     HdrSettingsSwitchRow(
         label = stringResource(R.string.ui_skew_tonemap_points),
+        description = stringResource(R.string.ui_skew_tonemap_points_description),
         checked = settings.isSkewTonemapPointsEnabled,
         onCheckedChange = { onChange(settings.copy(isSkewTonemapPointsEnabled = it)) }
     )
@@ -144,6 +153,7 @@ private fun ContrastCurveControls(settings: GammaSettings, onChange: (GammaSetti
         Spacer(Modifier.height(SettingsDimensions.smallGap))
         HdrSettingsSwitchRow(
             label = stringResource(R.string.ui_use_bt2390),
+            description = stringResource(R.string.ui_use_bt2390_description),
             checked = settings.isBt2390Enabled,
             onCheckedChange = { onChange(settings.copy(isBt2390Enabled = it)) }
         )

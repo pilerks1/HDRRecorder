@@ -61,7 +61,6 @@ fun Camera2SettingsSection(
     Spacer(modifier = Modifier.height(SettingsDimensions.sectionSpacing))
     HdrSettingsSwitchRow(
         label = stringResource(R.string.ui_wait_to_lock_ae),
-        description = stringResource(R.string.ui_read_manual_for_further_info),
         checked = isWaitToLockAeEnabled,
         onCheckedChange = onWaitToLockAeChange
     )

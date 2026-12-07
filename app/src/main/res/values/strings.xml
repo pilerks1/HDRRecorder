@@ -62,7 +62,6 @@
     <string name="ui_extend_manual_ranges">Extend Manual Ranges</string>
     <string name="ui_accept_larger_ranges_for_manual_ss_and_iso">Accept larger ranges for manual SS and ISO</string>
     <string name="ui_wait_to_lock_ae">Wait to Lock AE</string>
-    <string name="ui_read_manual_for_further_info">Read manual for further info</string>
     <string name="ui_check_device_compatibility">Check Device Compatibility</string>
     <string name="ui_gamma">Gamma</string>
     <string name="ui_gamma_value">Gamma Value</string>
@@ -71,7 +70,9 @@
     <string name="ui_ae_grey_point">AE Grey Point</string>
     <string name="ui_max_brightness">Max Brightness</string>
     <string name="ui_skew_tonemap_points">Skew Tonemap Points</string>
+    <string name="ui_skew_tonemap_points_description">Concentrates tonemap curve points in shadows. May produce incorrect results</string>
     <string name="ui_use_bt2390">Use BT.2390</string>
+    <string name="ui_use_bt2390_description">Hard clips at max brightness if disabled</string>
     <string name="ui_percent_format">%1$s%%</string>
     <string name="ui_nits_format">%1$s nits</string>
     <string name="ui_preset_curve">Preset Curve</string>
