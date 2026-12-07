@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -156,10 +158,9 @@ private fun CameraXReport(report: CompatibilityReport) {
                 headers.forEachIndexed { column, label -> Cell(label, widths[column]) }
             }
         }
-        for (resolution in Resolution.entries) {
-            item(key = resolution.storageId) { Text(resolution.qualityName, style = MaterialTheme.typography.titleMedium) }
-            items(report.colors, key = { "${resolution.storageId}|${it.encoding}|${it.depth}" }) { color ->
-                Row(Modifier.horizontalScroll(scroll).height(IntrinsicSize.Min)) {
+        items(Resolution.entries, key = { it.storageId }) { resolution ->
+            TableSection(resolution.qualityName, scroll) {
+                report.colors.forEach { color -> Row(Modifier.height(IntrinsicSize.Min)) {
                     Cell(color.label, widths[0])
                     for ((column, fps) in scanFps.withIndex()) {
                         val key = CompatibilityConfiguration(ratio, codec, stabilization, resolution.storageId,
@@ -171,7 +172,7 @@ private fun CameraXReport(report: CompatibilityReport) {
                             Text(status.symbol, color = statusColor(status), style = MaterialTheme.typography.titleMedium)
                         }
                     }
-                }
+                } }
             }
         }
         items(report.cameraX) { ReportTable(it) }
@@ -185,16 +186,21 @@ private fun <T> Choice(label: String, value: T, choices: List<Pair<T, String>>, 
 @Composable
 private fun ReportTable(table: CompatibilityTable) {
     val widths = columnWidths(table.columns, table.rows)
-    Column {
-        Text(table.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
-        Column(Modifier.horizontalScroll(rememberScrollState())) {
-            Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min)) {
-                table.columns.forEachIndexed { index, column -> Cell(column, widths[index]) }
-            }
-            table.rows.forEach { row -> Row(Modifier.height(IntrinsicSize.Min)) {
-                row.forEachIndexed { index, value -> Cell(value, widths[index]) }
-            } }
+    TableSection(table.title, rememberScrollState()) {
+        Row(Modifier.background(MaterialTheme.colorScheme.surfaceVariant).height(IntrinsicSize.Min)) {
+            table.columns.forEachIndexed { index, column -> Cell(column, widths[index]) }
         }
+        table.rows.forEach { row -> Row(Modifier.height(IntrinsicSize.Min)) {
+            row.forEachIndexed { index, value -> Cell(value, widths[index]) }
+        } }
+    }
+}
+
+@Composable
+private fun TableSection(title: String, scroll: ScrollState, rows: @Composable ColumnScope.() -> Unit) {
+    Column {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
+        Column(Modifier.horizontalScroll(scroll), content = rows)
     }
 }
 
