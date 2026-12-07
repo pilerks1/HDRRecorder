@@ -1,0 +1,185 @@
+package com.pilerks1.tenbitrec.data.compatibility
+
+import android.content.Context
+import android.os.Build
+import android.util.Range
+import androidx.camera.camera2.interop.cameraId
+import androidx.camera.core.Preview
+import androidx.camera.core.SessionConfig
+import androidx.camera.lifecycle.ProcessCameraProvider
+import com.pilerks1.tenbitrec.BuildConfig
+import com.pilerks1.tenbitrec.camera.camera2.CameraCatalog
+import com.pilerks1.tenbitrec.camera.camerax.CameraXPreviewConfiguration
+import com.pilerks1.tenbitrec.camera.camerax.CameraXRecordingConfiguration
+import com.pilerks1.tenbitrec.camera.camerax.CameraXSessionFactory
+import com.pilerks1.tenbitrec.camera.camerax.DefaultBackCameraRepository
+import com.pilerks1.tenbitrec.camera.model.CaptureConfiguration
+import com.pilerks1.tenbitrec.camera.model.LowLightBoostPolicy
+import com.pilerks1.tenbitrec.camera.model.RecordingAspectRatio
+import com.pilerks1.tenbitrec.camera.model.Resolution
+import com.pilerks1.tenbitrec.camera.model.VideoColorOption
+import com.pilerks1.tenbitrec.data.diagnostics.ErrorReporter
+import com.pilerks1.tenbitrec.data.diagnostics.IssueCode
+import com.pilerks1.tenbitrec.data.storage.PrivateDocumentStore
+import com.pilerks1.tenbitrec.data.storage.StorageManager.Companion.COMPATIBILITY_REPORT_ID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.withContext
+import com.pilerks1.tenbitrec.data.compatibility.CompatibilityStatus as S
+
+/** Capability queries only. Constructing a use case never attaches it to a camera. */
+class CompatibilityScanner(
+    private val context: Context,
+    private val store: PrivateDocumentStore,
+    private val reporter: ErrorReporter
+) {
+    val environment: String = listOf(Build.MANUFACTURER, Build.MODEL, Build.FINGERPRINT,
+        Build.VERSION.SDK_INT, BuildConfig.VERSION_CODE, BuildConfig.CAMERAX_VERSION).joinToString("|")
+
+    suspend fun read(): CompatibilityReport? {
+        val json = store.read(COMPATIBILITY_REPORT_ID) ?: return null
+        return try { CompatibilityReportCodec.decode(json) } catch (error: Exception) {
+            reporter.report(IssueCode.COMPATIBILITY_CACHE, "readCompatibilityReport", error, notify = false)
+            null
+        }
+    }
+
+    suspend fun scan(onProgress: (CompatibilityReport) -> Unit): CompatibilityReport =
+        withContext(Dispatchers.Default) {
+            val provider = ProcessCameraProvider.getInstance(context).await()
+            val info = DefaultBackCameraRepository(context).cameraInfo(provider)
+            val cameraId = info.cameraId
+            fun <T> query(source: String, block: () -> T): T? = try { block() } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                reporter.report(IssueCode.CAPABILITY_QUERY, "compatibilityQuery", error,
+                    mapOf("query" to source), notify = false)
+                null
+            }
+            val videoCodecs = CameraXRecordingConfiguration.supportedVideoMimeTypes()
+            val audioCodecs = CameraXRecordingConfiguration.supportedAudioMimeTypes()
+            val codecs = listOf<String?>(null) + videoCodecs
+            val unsupportedCodecs = mutableSetOf<String?>()
+            val capabilities = codecs.associateWith { codec ->
+                query("Recorder.getVideoCapabilities(${codec ?: "Auto"})") {
+                    CameraXRecordingConfiguration.videoCapabilities(info, codec).also { if (it == null) unsupportedCodecs += codec }
+                }
+            }
+            val colorsByCodec = codecs.associateWith { codec ->
+                capabilities[codec]?.let { caps -> query("VideoCapabilities.getSupportedDynamicRanges($codec)") {
+                    CameraXRecordingConfiguration.colors(caps)
+                } }
+            }
+            val colors = colorsByCodec.values.filterNotNull().flatten().distinct()
+                .sortedWith(compareBy({ it.bitDepth }, { it.encoding.storageId }))
+            check(colors.isNotEmpty()) { "No recording capabilities" }
+            val videoStabilization = capabilities[null]?.let { caps ->
+                query("VideoCapabilities.isStabilizationSupported") { caps.isStabilizationSupported }
+            }
+            val previewStabilization = query("PreviewCapabilities.isStabilizationSupported") {
+                Preview.getPreviewCapabilities(info).isStabilizationSupported
+            }
+            val boost = query("CameraInfo.isLowLightBoostSupported") { LowLightBoostPolicy.isSupported(info.isLowLightBoostSupported) }
+            val preview = query("CameraXPreviewConfiguration.queryOptions") { CameraXPreviewConfiguration.queryOptions(info) }
+            val collector = Camera2ReportCollector(CameraCatalog.get(context).camera(cameraId).metadata.getOrThrow(), reporter)
+            val camera2 = collector.collect(cameraId) + CompatibilityTable("Preview · CameraX", listOf("Field", "Value"), listOf(
+                listOf("Dynamic ranges", preview?.dynamicRanges?.joinToString { it.displayName } ?: S.UNKNOWN.label),
+                listOf("General FPS", preview?.frameRates?.joinToString { "[${it.lower}, ${it.upper}]" } ?: S.UNKNOWN.label),
+                listOf("Stabilization", support(previewStabilization))
+            ))
+            val cameraX = listOf(
+                CompatibilityTable("Capabilities", listOf("Field", "Value"), listOf(
+                    listOf("Video stabilization", support(videoStabilization)),
+                    listOf("Preview stabilization", support(previewStabilization)),
+                    listOf("AE boost", support(boost))
+                )),
+                CompatibilityTable("Video codecs", listOf("Codec"), listOf(listOf("Auto")) + videoCodecs.map { listOf(it) }),
+                CompatibilityTable("Audio codecs", listOf("Codec"), listOf(listOf("Auto")) + audioCodecs.map { listOf(it) }),
+                CompatibilityTable("Environment", listOf("Field", "Value"), listOf(
+                    listOf("Device", "${Build.MANUFACTURER} ${Build.MODEL}"),
+                    listOf("Android", "${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}"),
+                    listOf("CameraX", BuildConfig.CAMERAX_VERSION), listOf("App", BuildConfig.VERSION_NAME)
+                ))
+            )
+            val candidates = buildList {
+                for (ratio in RecordingAspectRatio.entries) for (codec in codecs)
+                    for (stabilization in listOf(false, true)) for (resolution in Resolution.entries)
+                        for (color in colors) for (fps in CompatibilityConfiguration.SCAN_FPS) {
+                            add(CaptureConfiguration(fps = fps, aspectRatio = ratio, resolution = resolution,
+                                videoCodec = codec, encoding = color.encoding, bitDepth = color.bitDepth,
+                                isStabilizationEnabled = stabilization))
+                        }
+            }
+            var report = CompatibilityReport(environment = environment, cameraId = cameraId,
+                startedAt = System.currentTimeMillis(), total = candidates.size,
+                videoCodecs = videoCodecs, colors = colors.map { color ->
+                    CompatibilityColor(color.encoding.storageId, color.bitDepth,
+                        "${color.encoding.displayName} ${color.bitDepth}-bit")
+                },
+                cameraX = cameraX, camera2 = camera2)
+            onProgress(report)
+            val results = mutableListOf<CompatibilityCombination>()
+            val qualitySupport = mutableMapOf<String, Boolean?>()
+            for (capture in candidates) {
+                currentCoroutineContext().ensureActive()
+                val config = CompatibilityConfiguration(capture.aspectRatio.storageId, capture.videoCodec,
+                    capture.isStabilizationEnabled, capture.resolution.storageId, capture.encoding.storageId,
+                    capture.bitDepth, capture.fps)
+                val color = VideoColorOption(capture.bitDepth, capture.encoding)
+                val caps = capabilities[config.codec]
+                val supportedColors = colorsByCodec[config.codec]
+                var status = when {
+                    config.codec in unsupportedCodecs -> S.UNSUPPORTED
+                    caps == null || supportedColors == null -> S.UNKNOWN
+                    color !in supportedColors -> S.UNSUPPORTED
+                    else -> S.SUPPORTED
+                }
+                if (caps != null && status == S.SUPPORTED) {
+                    val qualityKey = "${config.codec}|${config.resolution}|${config.encoding}|${config.depth}"
+                    if (!qualitySupport.containsKey(qualityKey)) {
+                        qualitySupport[qualityKey] = query("VideoCapabilities quality($qualityKey)") {
+                            CameraXRecordingConfiguration.isResolutionSupported(caps, capture)
+                        }
+                    }
+                    status = when (qualitySupport[qualityKey]) { true -> S.SUPPORTED; false -> S.UNSUPPORTED; null -> S.UNKNOWN }
+                }
+                if (config.stabilization) {
+                    if (videoStabilization == false || previewStabilization == false) status = S.UNSUPPORTED
+                    else if ((videoStabilization == null || previewStabilization == null) && status != S.UNSUPPORTED) status = S.UNKNOWN
+                }
+                if (status == S.SUPPORTED) {
+                    try {
+                        // Feature groups cannot coexist with the explicit production use-case options.
+                        val session = SessionConfig.Builder(listOf(
+                            CameraXSessionFactory.preview(capture, 0, previewStabilization == true),
+                            CameraXSessionFactory.video(capture, 0)
+                        )).build()
+                        if (!info.isSessionConfigSupported(session) ||
+                            Range(config.fps, config.fps) !in info.getSupportedFrameRateRanges(session)
+                        ) status = S.UNSUPPORTED
+                    } catch (error: Exception) {
+                        if (error is CancellationException) throw error
+                        status = S.UNKNOWN
+                        reporter.report(IssueCode.CAPABILITY_QUERY, "compatibilitySession", error, notify = false)
+                    }
+                }
+                val boostStatus = when {
+                    status == S.UNSUPPORTED || boost == false || !LowLightBoostPolicy.isFpsCompatible(config.fps) -> S.UNSUPPORTED
+                    status == S.UNKNOWN || boost == null -> S.UNKNOWN
+                    else -> S.CONDITIONAL
+                }
+                results += CompatibilityCombination(config, status, boostStatus)
+                if (results.size % 24 == 0) onProgress(report.copy(combinations = results.toList()))
+            }
+            report = report.copy(completedAt = System.currentTimeMillis(), combinations = results.toList())
+            store.write(COMPATIBILITY_REPORT_ID, CompatibilityReportCodec.encode(report))
+            onProgress(report)
+            report
+        }
+
+    private fun support(value: Boolean?): String = when (value) {
+        true -> S.SUPPORTED.label; false -> S.UNSUPPORTED.label; null -> S.UNKNOWN.label
+    }
+}

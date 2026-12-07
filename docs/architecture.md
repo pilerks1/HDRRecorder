@@ -1,13 +1,13 @@
-# HDRRecorder Architecture
+# TenBitRec Architecture
 
-HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/com/pilerks1/hdrrecorder/` (abbreviated below) with three package roots: `ui`, `camera`, and `data`. CameraX owns preview and recording. A Camera2 layer, independent of CameraX, describes the hardware and compiles manual-control requests that CameraX submits through Camera2 interop.
+TenBitRec is one Android module. Kotlin sources start at `app/src/main/java/com/pilerks1/tenbitrec/` (abbreviated below) with three package roots: `ui`, `camera`, and `data`. CameraX owns preview and recording. A Camera2 layer, independent of CameraX, describes the hardware and compiles manual-control requests that CameraX submits through Camera2 interop.
 
 ## Source map
 
 | Responsibility | Location |
 | --- | --- |
 | Activity: permissions, CameraX provider warm-up, Compose host | `MainActivity.kt` |
-| Application: crash handler, `StorageManager`/`ErrorReporter` singletons, CameraX config | `HdrRecorderApplication.kt` |
+| Application: crash handler, `StorageManager`/`ErrorReporter` singletons, CameraX config | `TenBitRecApplication.kt` |
 | Root navigation (private `AppScreen` enum), permission message | `ui/AppContent.kt` |
 | Shared choice row/dropdown used by settings and compatibility | `ui/ChoiceDropdown.kt` |
 | Theme, colors, dimensions, explicit typography | `ui/style/` (`AppTheme`, `UiDimensions`, `UiTextStyles`) |
@@ -42,7 +42,7 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
 
 ## Runtime flow
 
-1. `HdrRecorderApplication` creates `StorageManager` and `ErrorReporter`, installs the crash handler, and preloads preferences off the main thread.
+1. `TenBitRecApplication` creates `StorageManager` and `ErrorReporter`, installs the crash handler, and preloads preferences off the main thread.
 2. `MainActivity` selects a `CameraRuntime` from the intent. If permissions are already granted, it starts the CameraX provider before composition. Then it hosts `AppContent`.
 3. `AppContent` switches between the camera and compatibility screens. `CameraRoute` builds `CameraViewModel` through `createCameraViewModel`, which wires all managers by hand (no DI framework). The ViewModel survives configuration changes, so rotation does not rebuild the camera.
 4. `CameraViewModel` owns `CameraUiState`, event gates, recording actions, collectors, and cleanup ordering. It delegates to four controllers that share its state flow; those that launch coroutines use its `viewModelScope`:
@@ -64,7 +64,7 @@ Main defines the `CameraRuntime` contract and `RealCameraRuntime`. Debug and rel
 The runtime is screen-development infrastructure, not a camera-backend interface.
 
 ```powershell
-adb shell am start -n com.pilerks1.hdrrecorder/.MainActivity --ez ui_testbed true
+adb shell am start -n com.pilerks1.tenbitrec/.MainActivity --ez ui_testbed true
 ```
 
 Launch a fresh process when changing the flag. The testbed shows layout only. Validate camera behavior on the Samsung S24 / Android 17.

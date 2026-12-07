@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">HDRRecorder</string>
+    <string name="app_name">TenBitRec</string>
     <string name="issue_camera_start">Could not start the camera.</string>
     <string name="issue_camera_runtime">The camera reported an error.</string>
     <string name="issue_camera_configuration">The camera could not apply the selected recording settings. The specific cause was not identified.</string>
@@ -9,7 +9,7 @@
     <string name="issue_recording_failed">Recording ended with an error. The video may be incomplete or unavailable.</string>
     <string name="issue_recording_control">Could not change the recording state.</string>
     <string name="issue_storage_access">Could not access the selected recording folder.</string>
-    <string name="issue_storage_fallback">The selected folder could not be used. Recording will use DCIM/HDR-Recorder instead.</string>
+    <string name="issue_storage_fallback">The selected folder could not be used. Recording will use DCIM/TenBitRec instead.</string>
     <string name="issue_storage_cleanup">Could not finish storage cleanup. An unused recording file may remain.</string>
     <string name="issue_preset_operation">Could not complete the preset operation.</string>
     <string name="issue_preset_unreadable">Some presets could not be read and were skipped.</string>
@@ -19,7 +19,7 @@
     <string name="issue_compatibility_cache">The saved compatibility report could not be read.</string>
     <string name="issue_capability_query">Some camera capability information could not be read.</string>
     <string name="issue_telemetry">Some device statistics could not be updated.</string>
-    <string name="issue_crash">HDRRecorder closed unexpectedly. Details are available in Errors and Diagnostics.</string>
+    <string name="issue_crash">TenBitRec closed unexpectedly. Details are available in Errors and Diagnostics.</string>
     <string name="diagnostics_title">Errors and Diagnostics</string>
     <string name="diagnostics_back">Back</string>
     <string name="diagnostics_clear">Clear history</string>
@@ -53,7 +53,7 @@
     <string name="ui_settings">Settings</string>
     <string name="ui_res">RES</string>
     <string name="ui_no_presets">No Presets</string>
-    <string name="ui_storage_default">Default (DCIM/HDR-Recorder)</string>
+    <string name="ui_storage_default">Default (DCIM/TenBitRec)</string>
     <string name="ui_storage_custom_directory">Custom Directory</string>
     <string name="ui_stop">Stop</string>
     <string name="ui_record">Record</string>

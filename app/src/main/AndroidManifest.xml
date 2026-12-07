@@ -11,7 +11,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
 
     <application
-        android:name=".HdrRecorderApplication"
+        android:name=".TenBitRecApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -19,7 +19,7 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
-        android:theme="@style/Theme.HDRRecorder">
+        android:theme="@style/Theme.TenBitRec">
         <!-- Added configChanges to prevent activity restart on rotation -->
         <!-- fullSensor deliberately rotates the camera UI even when the user's rotation lock is on;
              Android 16+ ignores it on large screens, which is acceptable. -->
@@ -28,7 +28,7 @@
             android:exported="true"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
             android:screenOrientation="fullSensor"
-            android:theme="@style/Theme.HDRRecorder"
+            android:theme="@style/Theme.TenBitRec"
             tools:ignore="DiscouragedApi">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

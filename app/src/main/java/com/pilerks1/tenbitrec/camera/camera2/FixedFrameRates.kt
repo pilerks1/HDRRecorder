@@ -1,0 +1,42 @@
+package com.pilerks1.tenbitrec.camera.camera2
+
+import android.util.Range
+import com.pilerks1.tenbitrec.camera.model.NANOS_PER_SECOND
+import kotlin.math.abs
+import kotlin.math.floor
+
+/** Fixed-rate exposure constraints shared by capture policies and UI snapping. */
+object FixedFrameRates {
+    fun fixedFrameRates(validRanges: List<Range<Int>>): List<Int> =
+        validRanges
+            .filter { it.lower == it.upper }
+            .map { it.lower }
+            .distinct()
+            .sorted()
+
+    fun nearestFixedFrameRate(
+        requestedFps: Int,
+        validRanges: List<Range<Int>>
+    ): Int? = fixedFrameRates(validRanges)
+        .minWithOrNull(
+            compareBy<Int> { fps -> abs(fps - requestedFps) }
+                .thenBy { fps -> fps }
+        )
+
+    fun nearestFixedFrameRateForShutter(
+        shutterNanos: Long,
+        validRanges: List<Range<Int>>
+    ): Int? {
+        if (shutterNanos <= 0L) return null
+        val fixedRates = fixedFrameRates(validRanges)
+        if (fixedRates.isEmpty()) return null
+
+        val shutterLimitedFps = NANOS_PER_SECOND.toDouble() / shutterNanos.toDouble()
+        val maximumWholeFps = floor(shutterLimitedFps).toInt().coerceAtLeast(1)
+        val achievableRates = fixedRates.filter { it <= maximumWholeFps }
+        return achievableRates.minWithOrNull(
+            compareBy<Int> { fps -> abs(fps - shutterLimitedFps) }
+                .thenByDescending { fps -> fps }
+        )
+    }
+}

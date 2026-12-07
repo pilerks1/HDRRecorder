@@ -1,12 +1,12 @@
 # Repository Guidelines
 
-HDRRecorder is a single-module Android camera app (Kotlin, Jetpack Compose, CameraX, MVVM) that records HDR video with manual Camera2 controls. Read [docs/architecture.md](docs/architecture.md) for the source map, data flow, and camera-pipeline rules before changing camera, state, or storage code.
+TenBitRec is a single-module Android camera app (Kotlin, Jetpack Compose, CameraX, MVVM) that records HDR video with manual Camera2 controls. Read [docs/architecture.md](docs/architecture.md) for the source map, data flow, and camera-pipeline rules before changing camera, state, or storage code.
 
 ## Project Structure
 
-Production code lives in `app/src/main/java/com/pilerks1/hdrrecorder/` under three package roots plus two root types:
+Production code lives in `app/src/main/java/com/pilerks1/tenbitrec/` under three package roots plus two root types:
 
-- `MainActivity` (permissions, CameraX provider warm-up, Compose host) and `HdrRecorderApplication` (crash handler, `StorageManager`, `ErrorReporter`, CameraX config).
+- `MainActivity` (permissions, CameraX provider warm-up, Compose host) and `TenBitRecApplication` (crash handler, `StorageManager`, `ErrorReporter`, CameraX config).
 - `ui/`: `AppContent.kt` (root navigation, private screen enum, permission message), shared `ChoiceDropdown.kt`, and `style/` (theme, `UiDimensions`, `UiTextStyles`).
   - `ui/camera/`: `CameraRoute`, `CameraScreen`, window effects, and the `CameraRuntime` contract, with `state/`, `controls/` (`panels/`, `slider/`), `preview/`, `layout/`, `stats/`, and `settings/`.
   - `ui/compatibility/` and `ui/diagnostics/`: those screens and their presentation state.
@@ -30,10 +30,10 @@ Run from the repository root (use Android Studio's bundled JDK if Java is not co
 
 minSdk is 30, target/compile SDK is 37. The reference device is a Samsung S24 on Android 17. Do not introduce undocumented or deprecated CameraX APIs.
 
-The UI testbed is a debug-only tool in `app/src/debug/java/com/pilerks1/hdrrecorder/ui/camera/`: `CameraRuntimeProvider.kt` selects it and `UiTestbedCameraRuntime.kt` holds its private simulated data. It renders the real UI without camera hardware. The release provider always returns `RealCameraRuntime`. Keep simulation code out of main/release and keep the `ui_testbed` intent flag:
+The UI testbed is a debug-only tool in `app/src/debug/java/com/pilerks1/tenbitrec/ui/camera/`: `CameraRuntimeProvider.kt` selects it and `UiTestbedCameraRuntime.kt` holds its private simulated data. It renders the real UI without camera hardware. The release provider always returns `RealCameraRuntime`. Keep simulation code out of main/release and keep the `ui_testbed` intent flag:
 
 ```powershell
-adb shell am start -n com.pilerks1.hdrrecorder/.MainActivity --ez ui_testbed true
+adb shell am start -n com.pilerks1.tenbitrec/.MainActivity --ez ui_testbed true
 ```
 
 Launch a fresh process when changing that flag; a normal launch uses hardware. Validate layout with the testbed and real camera behavior on a physical device. Report pending device checks explicitly.

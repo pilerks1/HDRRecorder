@@ -2,7 +2,7 @@
 <!-- Backup rules for Android 11; data_extraction_rules.xml covers Android 12 and higher. -->
 <full-backup-content>
     <!-- Storage-folder URIs are useless without their SAF grants, which are never restored. -->
-    <exclude domain="sharedpref" path="hdr_recorder_prefs.xml" />
+    <exclude domain="sharedpref" path="tenbitrec_prefs.xml" />
     <!-- Compatibility reports describe the original device only. -->
     <exclude domain="file" path="compatibility/" />
 </full-backup-content>

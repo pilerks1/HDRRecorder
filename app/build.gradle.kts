@@ -9,12 +9,12 @@ val appVersionCode = 1
 val appVersionName = "Alpha 1.0"
 
 android {
-    namespace = "com.pilerks1.hdrrecorder"
+    namespace = "com.pilerks1.tenbitrec"
     compileSdk = 37
     compileSdkMinor = 1
 
     defaultConfig {
-        applicationId = "com.pilerks1.hdrrecorder"
+        applicationId = "com.pilerks1.tenbitrec"
         minSdk = 30         // CameraX offers 10-bit HDR only on API 33+; older devices record 8-bit SDR
         targetSdk = 37
         versionCode = appVersionCode

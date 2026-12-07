@@ -25,6 +25,6 @@ dependencyResolutionManagement {
 
 
 
-rootProject.name = "HDRRecorder"
+rootProject.name = "TenBitRec"
 include(":app")
  

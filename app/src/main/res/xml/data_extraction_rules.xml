@@ -3,12 +3,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <!-- Storage-folder URIs are useless without their SAF grants, which are never restored. -->
-        <exclude domain="sharedpref" path="hdr_recorder_prefs.xml" />
+        <exclude domain="sharedpref" path="tenbitrec_prefs.xml" />
         <!-- Compatibility reports describe the original device only. -->
         <exclude domain="file" path="compatibility/" />
     </cloud-backup>
     <device-transfer>
-        <exclude domain="sharedpref" path="hdr_recorder_prefs.xml" />
+        <exclude domain="sharedpref" path="tenbitrec_prefs.xml" />
         <exclude domain="file" path="compatibility/" />
     </device-transfer>
 </data-extraction-rules>
