@@ -33,8 +33,5 @@ enum class VideoEncoding(override val storageId: String, val displayName: String
     HDR10("hdr10", "HDR10"),
     HDR10_PLUS("hdr10_plus", "HDR10+"),
     DOLBY_VISION("dolby_vision", "DV"),
-    UNSPECIFIED("unspecified", "Unspecified");
-
-    val supportsGammaCurveSelection: Boolean
-        get() = this == UNSPECIFIED
+    UNSPECIFIED("unspecified", "Unspecified")
 }

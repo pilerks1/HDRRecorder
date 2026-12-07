@@ -57,8 +57,8 @@ internal class CameraSettingsController(
             is CameraUiEvent.SetAudioBitrate -> if (Bitrate.isValidAudio(event.bitrate)) {
                 updateSettings(requiresHardRebind = true) { it.copy(audioBitrate = event.bitrate) }
             }
-            is CameraUiEvent.SetGammaSettings -> if (uiState.value.encoding.supportsGammaCurveSelection &&
-                (event.settings.mode == GammaMode.AUTO || event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty())) {
+            is CameraUiEvent.SetGammaSettings -> if (
+                event.settings.mode == GammaMode.AUTO || event.settings.mode in uiState.value.cameraCapabilities?.gammaModes.orEmpty()) {
                 updateSettings(requiresHardRebind = false) { state ->
                     state.copy(gammaSettings = event.settings)
                 }

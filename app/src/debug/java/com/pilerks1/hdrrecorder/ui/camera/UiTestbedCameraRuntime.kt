@@ -4,6 +4,7 @@ import android.util.Range
 import android.util.Rational
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraZoomState
+import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostObservation
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRequestState
 import com.pilerks1.hdrrecorder.camera.model.LowLightBoostRuntimeState
@@ -50,6 +51,8 @@ private object UiTestbedCameraData {
         supportsAeLock = true,
         supportsPostRawSensitivityBoost = true,
         supportsLowLightBoost = true,
+        gammaModes = GammaMode.entries - GammaMode.AUTO,
+        maxTonemapCurvePoints = 1024,
         zoomRatioRange = Range(testbedZoomState.minRatio, testbedZoomState.maxRatio)
     )
 }

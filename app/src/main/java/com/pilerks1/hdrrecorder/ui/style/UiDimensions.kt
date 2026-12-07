@@ -1,5 +1,6 @@
 package com.pilerks1.hdrrecorder.ui.style
 
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 
 /** Shared dp values for numeric layout geometry and rendered camera actions. */
@@ -72,6 +73,9 @@ internal object SettingsDimensions {
     val scrollbarWidth = 2.dp
     val scrollbarEdgeGap = 4.dp
     val inputWidth = 100.dp
+    val sliderValueWidth = 80.dp
+    val sliderStartInset = 16.dp
+    val sliderThumbSize = DpSize(4.dp, 32.dp)
     val bitrateVerticalPadding = 4.dp
     val presetButtonHorizontalPadding = 12.dp
     val presetButtonVerticalPadding = 8.dp

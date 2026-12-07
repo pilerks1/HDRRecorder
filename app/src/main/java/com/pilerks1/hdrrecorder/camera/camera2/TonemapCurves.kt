@@ -1,112 +1,169 @@
 package com.pilerks1.hdrrecorder.camera.camera2
 
 import android.hardware.camera2.params.TonemapCurve
+import com.pilerks1.hdrrecorder.camera.model.GammaCurve
+import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import kotlin.math.ln
+import kotlin.math.log2
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * Reference tonemap curve generators (HLG / PQ) plus the custom LUT curve.
- * All curve math lives in the model layer so Camera2 interop has one source
- * for generated and custom tone curves.
+ * Scene-referred BT.709 / HLG / PQ / Apple Log contrast curves. The tonemap input is linear with 1.0 at sensor clip;
+ * [GammaSettings.aeGreyPoint] says where AE put 18% grey, which anchors grey and diffuse white
+ * to their BT.2408 signal levels. PQ adds a peak limit (BT.2390 EETF or hard clip).
  */
 object TonemapCurves {
 
-    private val customTonemapPoints = floatArrayOf(
-        0.000000f, 0.000000f,
-        0.015873f, 0.155813f,
-        0.031746f, 0.261813f,
-        0.047619f, 0.333812f,
-        0.063492f, 0.403813f,
-        0.079365f, 0.463812f,
-        0.095238f, 0.517813f,
-        0.111111f, 0.557813f,
-        0.126984f, 0.591813f,
-        0.142857f, 0.623827f,
-        0.158730f, 0.646195f,
-        0.174603f, 0.666073f,
-        0.190476f, 0.683962f,
-        0.206349f, 0.700222f,
-        0.222222f, 0.715127f,
-        0.238095f, 0.728884f,
-        0.253968f, 0.741658f,
-        0.269841f, 0.753581f,
-        0.285714f, 0.764757f,
-        0.301587f, 0.775277f,
-        0.317460f, 0.785211f,
-        0.333333f, 0.794623f,
-        0.349206f, 0.803564f,
-        0.365079f, 0.812079f,
-        0.380952f, 0.820207f,
-        0.396825f, 0.827982f,
-        0.412698f, 0.835433f,
-        0.428571f, 0.842586f,
-        0.444444f, 0.849463f,
-        0.460317f, 0.856086f,
-        0.476190f, 0.862472f,
-        0.492063f, 0.868638f,
-        0.507937f, 0.874599f,
-        0.523810f, 0.880367f,
-        0.539683f, 0.885955f,
-        0.555556f, 0.891374f,
-        0.571429f, 0.896633f,
-        0.587302f, 0.901742f,
-        0.603175f, 0.906709f,
-        0.619048f, 0.911542f,
-        0.634921f, 0.916248f,
-        0.650794f, 0.920833f,
-        0.666667f, 0.925304f,
-        0.682540f, 0.929665f,
-        0.698413f, 0.933923f,
-        0.714286f, 0.938081f,
-        0.730159f, 0.942145f,
-        0.746032f, 0.946119f,
-        0.761905f, 0.950006f,
-        0.777778f, 0.953811f,
-        0.793651f, 0.957536f,
-        0.809524f, 0.961186f,
-        0.825397f, 0.964762f,
-        0.841270f, 0.968268f,
-        0.857143f, 0.971707f,
-        0.873016f, 0.975081f,
-        0.888889f, 0.978393f,
-        0.904762f, 0.981644f,
-        0.920635f, 0.984837f,
-        0.936508f, 0.987974f,
-        0.952381f, 0.991057f,
-        0.968254f, 0.994088f,
-        0.984127f, 0.997069f,
-        1.000000f, 1.000000f
-    )
+    private const val SCENE_GREY = 0.18
+    /** BT.2408 18% grey in the HLG scene domain (diffuse white E = 0.26496 -> signal 0.75). */
+    private const val HLG_GREY = 0.04769326
+    /** BT.2408 PQ diffuse white. */
+    private const val DIFFUSE_WHITE_NITS = 203.0
+    /** BT.2100 reference OOTF gamma. */
+    private const val OOTF_GAMMA = 1.2
+    private const val PQ_PEAK_NITS = 10_000.0
 
-    // Curves are immutable, so each one is generated once and reused by every request.
-    val custom: TonemapCurve = TonemapCurve(customTonemapPoints, customTonemapPoints, customTonemapPoints)
+    private const val BT709_LINEAR_LIMIT = 0.018
+    private const val BT709_LINEAR_SLOPE = 4.5
+    private const val BT709_ALPHA = 1.099
+    private const val BT709_EXPONENT = 0.45
 
-    /** Reference HLG Curve (OETF). */
-    val hlg: TonemapCurve = run {
-        val a = 0.17883277f
-        val b = 0.28466892f
-        val c = 0.55991073f
-        curve { x -> if (x <= 1.0f / 12.0f) sqrt(3.0f * x) else (a * ln(12.0f * x - b) + c) }
+    // Apple Log Profile white paper (Sept 2023).
+    private const val APPLE_LOG_R0 = -0.05641088
+    private const val APPLE_LOG_RT = 0.01
+    private const val APPLE_LOG_C = 47.28711236
+    private const val APPLE_LOG_BETA = 0.00964052
+    private const val APPLE_LOG_GAMMA = 0.08550479
+    private const val APPLE_LOG_DELTA = 0.69336945
+
+    private const val HLG_A = 0.17883277
+    private const val HLG_B = 0.28466892
+    private const val HLG_C = 0.55991073
+    private const val PQ_M1 = 0.1593017578125
+    private const val PQ_M2 = 78.84375
+    private const val PQ_C1 = 0.8359375
+    private const val PQ_C2 = 18.8515625
+    private const val PQ_C3 = 18.6875
+
+    /** Camera2 minimum for TONEMAP_MAX_CURVE_POINTS; used only if the key is unreported. */
+    private const val FALLBACK_POINTS = 64
+    /** Keeps a misreporting HAL from producing an oversized repeating request. */
+    private const val MAX_POINTS = 1024
+    /** Small input tilt keeps output-spaced points distinct where the curve is flat (clipped). */
+    private const val SKEW_TILT = 0.01
+    private const val BISECTION_STEPS = 40
+
+    // One curve is live at a time; reusing the instance keeps request diffing cheap.
+    @Volatile
+    private var cached: Pair<Pair<GammaSettings, Int>, TonemapCurve>? = null
+
+    fun curve(settings: GammaSettings, maxPoints: Int?): TonemapCurve {
+        val key = settings to (maxPoints?.coerceIn(2, MAX_POINTS) ?: FALLBACK_POINTS)
+        cached?.let { (cachedKey, curve) -> if (cachedKey == key) return curve }
+        val points = sample(key.second, settings.isSkewTonemapPointsEnabled, transfer(settings))
+        return TonemapCurve(points, points, points).also { cached = key to it }
     }
 
-    /** Reference PQ Curve (SMPTE ST 2084 EOTF^-1). */
-    val pq: TonemapCurve = run {
-        val m1 = 0.1593017578125f
-        val m2 = 78.84375f
-        val c1 = 0.8359375f
-        val c2 = 18.8515625f
-        val c3 = 18.6875f
-        curve { linear -> ((c1 + c2 * linear.pow(m1)) / (1.0f + c3 * linear.pow(m1))).pow(m2) }
-    }
-
-    private fun curve(numPoints: Int = 64, transfer: (Float) -> Float): TonemapCurve {
-        val points = FloatArray(numPoints * 2)
-        for (i in 0 until numPoints) {
-            val x = i.toFloat() / (numPoints - 1)
-            points[i * 2] = x
-            points[i * 2 + 1] = transfer(x).coerceIn(0.0f, 1.0f)
+    private fun transfer(settings: GammaSettings): (Double) -> Double {
+        val grey = settings.aeGreyPoint.toDouble()
+        val sceneScale = SCENE_GREY / grey
+        return when (settings.curve) {
+            GammaCurve.BT709 -> ({ input -> bt709Oetf(sceneScale * input) })
+            GammaCurve.HLG -> ({ input -> hlgOetf(input * HLG_GREY / grey) })
+            GammaCurve.APPLE_LOG -> ({ input -> appleLog(sceneScale * input) })
+            GammaCurve.PQ -> {
+                val peak = pqEncode(settings.maxBrightnessNits.toDouble())
+                // PQ is monotonic, so clipping the signal equals clipping nits.
+                val limit: (Double) -> Double = if (settings.isBt2390Enabled) {
+                    bt2390Eetf(pqEncode(ootf(sceneScale)), peak)
+                } else {
+                    { signal -> min(signal, peak) }
+                }
+                ({ input -> limit(pqEncode(ootf(sceneScale * input))) })
+            }
         }
-        return TonemapCurve(points, points, points)
+    }
+
+    /** Scene light relative to diffuse white -> display nits. */
+    private fun ootf(scene: Double): Double = DIFFUSE_WHITE_NITS * scene.pow(OOTF_GAMMA)
+
+    /** BT.709 OETF; SDR clips at diffuse white. */
+    private fun bt709Oetf(scene: Double): Double {
+        val l = scene.coerceIn(0.0, 1.0)
+        return if (l < BT709_LINEAR_LIMIT) BT709_LINEAR_SLOPE * l
+        else BT709_ALPHA * l.pow(BT709_EXPONENT) - (BT709_ALPHA - 1.0)
+    }
+
+    /** Apple Log; black is 0.1505, not 0, and must stay that way for the inverse transform. */
+    private fun appleLog(scene: Double): Double = if (scene < APPLE_LOG_RT) {
+        val offset = scene - APPLE_LOG_R0
+        APPLE_LOG_C * offset * offset
+    } else APPLE_LOG_GAMMA * log2(scene + APPLE_LOG_BETA) + APPLE_LOG_DELTA
+
+    private fun hlgOetf(scene: Double): Double {
+        val e = scene.coerceIn(0.0, 1.0)
+        return if (e <= 1.0 / 12.0) sqrt(3.0 * e) else HLG_A * ln(12.0 * e - HLG_B) + HLG_C
+    }
+
+    /** ST 2084 inverse EOTF; zero is pinned because the formula gives c1^m2 there. */
+    private fun pqEncode(nits: Double): Double {
+        if (nits <= 0.0) return 0.0
+        val y = (nits / PQ_PEAK_NITS).coerceAtMost(1.0).pow(PQ_M1)
+        return ((PQ_C1 + PQ_C2 * y) / (1.0 + PQ_C3 * y)).pow(PQ_M2)
+    }
+
+    /** BT.2390 EETF in the PQ domain, black = 0 (the black-lift step is a no-op). */
+    private fun bt2390Eetf(sourcePeak: Double, targetPeak: Double): (Double) -> Double {
+        val maxLum = targetPeak / sourcePeak
+        val kneeStart = 1.5 * maxLum - 0.5
+        return { signal ->
+            val e1 = signal / sourcePeak
+            val e2 = if (kneeStart >= 1.0 || e1 < kneeStart) e1 else {
+                val t = (e1 - kneeStart) / (1.0 - kneeStart)
+                val t2 = t * t
+                val t3 = t2 * t
+                (2 * t3 - 3 * t2 + 1) * kneeStart + (t3 - 2 * t2 + t) * (1 - kneeStart) + (-2 * t3 + 3 * t2) * maxLum
+            }
+            e2 * sourcePeak
+        }
+    }
+
+    /** Interleaved (Pin, Pout) pairs; Pin always starts at 0 and ends at 1. */
+    private fun sample(count: Int, outputSpaced: Boolean, transfer: (Double) -> Double): FloatArray {
+        val inputs = if (outputSpaced) outputSpacedInputs(count, transfer)
+        else DoubleArray(count) { it.toDouble() / (count - 1) }
+        inputs[0] = 0.0
+        inputs[count - 1] = 1.0
+        val points = FloatArray(count * 2)
+        inputs.forEachIndexed { i, input ->
+            points[i * 2] = input.toFloat()
+            points[i * 2 + 1] = transfer(input).coerceIn(0.0, 1.0).toFloat()
+        }
+        return points
+    }
+
+    /**
+     * Inverts f(p) + tilt·p at evenly spaced outputs between f(0) and the top, so each segment spans
+     * an equal output step. Spanning from f(0) keeps curves with a raised black (Apple Log) distinct.
+     */
+    private fun outputSpacedInputs(count: Int, transfer: (Double) -> Double): DoubleArray {
+        val bottom = transfer(0.0)
+        val tilt = SKEW_TILT * (transfer(1.0) - bottom)
+        val tilted = { input: Double -> transfer(input) + tilt * input }
+        val span = tilted(1.0) - bottom
+        var searchStart = 0.0
+        return DoubleArray(count) { i ->
+            val target = bottom + span * i / (count - 1)
+            var low = searchStart
+            var high = 1.0
+            repeat(BISECTION_STEPS) {
+                val mid = (low + high) / 2
+                if (tilted(mid) < target) low = mid else high = mid
+            }
+            searchStart = low
+            high
+        }
     }
 }

@@ -74,6 +74,10 @@ internal object PresetCodec {
             put("value", value.gammaSettings.value.toDouble())
             put("curve", value.gammaSettings.curve.storageId)
             put("preset", value.gammaSettings.preset.name)
+            put("aeGreyPoint", value.gammaSettings.aeGreyPoint.toDouble())
+            put("maxBrightnessNits", value.gammaSettings.maxBrightnessNits)
+            put("isSkewTonemapPointsEnabled", value.gammaSettings.isSkewTonemapPointsEnabled)
+            put("isBt2390Enabled", value.gammaSettings.isBt2390Enabled)
         })
         put("preview", JSONObject().apply {
             putRange("frameRate", value.previewSettings.frameRate)
@@ -108,7 +112,11 @@ internal object PresetCodec {
             gammaSettings = GammaSettings(
                 GammaMode.valueOf(gamma.getString("mode")), gamma.getDouble("value").toFloat(),
                 requireNotNull(fromStorageId<GammaCurve>(gamma.getString("curve"))),
-                GammaPreset.valueOf(gamma.getString("preset"))
+                GammaPreset.valueOf(gamma.getString("preset")),
+                gamma.getDouble("aeGreyPoint").toFloat(),
+                gamma.getInt("maxBrightnessNits"),
+                gamma.getBoolean("isSkewTonemapPointsEnabled"),
+                gamma.getBoolean("isBt2390Enabled")
             ),
             previewSettings = PreviewSettings(
                 preview.range("frameRate"),

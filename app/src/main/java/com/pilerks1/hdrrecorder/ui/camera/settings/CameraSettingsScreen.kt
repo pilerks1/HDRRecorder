@@ -90,11 +90,9 @@ internal fun CameraSettingsScreen(
                 onEncodingChange = { onEvent(CameraUiEvent.SetEncoding(it)) }
             )
 
-            if (state.encoding.supportsGammaCurveSelection) {
-                SectionDivider()
-                GammaSettingsSection(state.gammaSettings, listOf(GammaMode.AUTO) + state.cameraCapabilities?.gammaModes.orEmpty()) {
-                    onEvent(CameraUiEvent.SetGammaSettings(it))
-                }
+            SectionDivider()
+            GammaSettingsSection(state.gammaSettings, listOf(GammaMode.AUTO) + state.cameraCapabilities?.gammaModes.orEmpty()) {
+                onEvent(CameraUiEvent.SetGammaSettings(it))
             }
 
             SectionDivider()

@@ -78,6 +78,7 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
         }.toMutableList()
         processing += listOf("White balance", modeNames(read(C.CONTROL_AWB_AVAILABLE_MODES)) { listOf("Off", "Auto", "Incandescent", "Fluorescent", "Warm fluorescent", "Daylight", "Cloudy daylight", "Twilight", "Shade").getOrNull(it) ?: it.toString() })
         processing += listOf("Tonemapping", modeNames(read(C.TONEMAP_AVAILABLE_TONE_MAP_MODES)) { value -> GammaMode.entries.firstOrNull { it.camera2Value == value }?.displayName ?: value.toString() })
+        processing += listOf("Tonemap curve points", caps.maxTonemapCurvePoints?.toString().orNotReported())
         return listOf(
             CompatibilityTable("Hardware", listOf("Field", "Value"), hardware),
             CompatibilityTable("Exposure", listOf("Mode", "ISO", "Shutter"), exposure),

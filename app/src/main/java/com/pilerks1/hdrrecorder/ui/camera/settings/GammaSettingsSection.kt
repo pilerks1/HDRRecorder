@@ -31,7 +31,13 @@ import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.GammaPreset
 import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.ui.ChoiceRow
+import com.pilerks1.hdrrecorder.ui.camera.controls.slider.logarithmicScale
 import com.pilerks1.hdrrecorder.ui.style.SettingsDimensions
+import java.math.BigDecimal
+import java.math.MathContext
+import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChange: (GammaSettings) -> Unit) {
@@ -53,11 +59,17 @@ fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChan
         GammaMode.CONTRAST_CURVE -> {
             Spacer(Modifier.height(SettingsDimensions.smallGap))
             ChoiceRow(
-                label = stringResource(R.string.ui_custom_curve),
+                label = stringResource(R.string.ui_gamma_curve),
                 value = settings.curve.displayName,
                 choices = GammaCurve.entries.map { it to it.displayName },
-                onSelect = { onChange(activeSettings.copy(curve = it)) }
+                onSelect = { curve ->
+                    // A new curve starts at its own grey default.
+                    if (curve != settings.curve) {
+                        onChange(activeSettings.copy(curve = curve, aeGreyPoint = curve.defaultAeGreyPoint))
+                    }
+                }
             )
+            ContrastCurveControls(activeSettings, onChange)
         }
         GammaMode.PRESET_CURVE -> {
             Spacer(Modifier.height(SettingsDimensions.smallGap))
@@ -69,6 +81,72 @@ fun GammaSettingsSection(settings: GammaSettings, modes: List<GammaMode>, onChan
             )
         }
         GammaMode.AUTO, GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
+    }
+}
+
+/** Log-scale sliders; values are rounded (3 significant figures / whole nits) and kept in range. */
+private val aeGreyScale = logarithmicScale(
+    lower = GammaSettings.AE_GREY_RANGE.start.toDouble(),
+    upper = GammaSettings.AE_GREY_RANGE.endInclusive.toDouble(),
+    reference = GammaSettings.AE_GREY_RANGE.start.toDouble(),
+    decode = { BigDecimal(it).round(MathContext(3)).toFloat().coerceIn(GammaSettings.AE_GREY_RANGE) },
+    encode = Float::toDouble,
+    format = ::formatPercent
+)
+
+/** Drags within this slider fraction of the curve's default snap to it (about ±4.4%, e.g. 4.57%–4.98%). */
+private const val AE_GREY_DETENT_PROGRESS = 0.012f
+
+private val maxBrightnessScale = logarithmicScale(
+    lower = GammaSettings.MAX_BRIGHTNESS_RANGE.first.toDouble(),
+    upper = GammaSettings.MAX_BRIGHTNESS_RANGE.last.toDouble(),
+    reference = GammaSettings.MAX_BRIGHTNESS_RANGE.first.toDouble(),
+    decode = { it.roundToInt().coerceIn(GammaSettings.MAX_BRIGHTNESS_RANGE) },
+    encode = Int::toDouble,
+    format = Int::toString
+)
+
+/** Grey point as a percentage with 3 significant figures, e.g. 4.77, 12.3, 1.00. */
+private fun formatPercent(fraction: Float): String = String.format(Locale.ROOT, "%.3g", fraction * 100f)
+
+@Composable
+private fun ContrastCurveControls(settings: GammaSettings, onChange: (GammaSettings) -> Unit) {
+    val isPq = settings.curve == GammaCurve.PQ
+    val defaultGrey = settings.curve.defaultAeGreyPoint
+    Spacer(Modifier.height(SettingsDimensions.smallGap))
+    HdrSettingsSliderRow(
+        label = stringResource(R.string.ui_ae_grey_point),
+        valueText = stringResource(R.string.ui_percent_format, formatPercent(settings.aeGreyPoint)),
+        progress = aeGreyScale.progress(settings.aeGreyPoint),
+        onProgressChange = { progress ->
+            val grey = if (abs(progress - aeGreyScale.progress(defaultGrey)) < AE_GREY_DETENT_PROGRESS) {
+                defaultGrey
+            } else aeGreyScale.value(progress)
+            onChange(settings.copy(aeGreyPoint = grey))
+        }
+    )
+    if (isPq) {
+        Spacer(Modifier.height(SettingsDimensions.smallGap))
+        HdrSettingsSliderRow(
+            label = stringResource(R.string.ui_max_brightness),
+            valueText = stringResource(R.string.ui_nits_format, settings.maxBrightnessNits.toString()),
+            progress = maxBrightnessScale.progress(settings.maxBrightnessNits),
+            onProgressChange = { onChange(settings.copy(maxBrightnessNits = maxBrightnessScale.value(it))) }
+        )
+    }
+    Spacer(Modifier.height(SettingsDimensions.smallGap))
+    HdrSettingsSwitchRow(
+        label = stringResource(R.string.ui_skew_tonemap_points),
+        checked = settings.isSkewTonemapPointsEnabled,
+        onCheckedChange = { onChange(settings.copy(isSkewTonemapPointsEnabled = it)) }
+    )
+    if (isPq) {
+        Spacer(Modifier.height(SettingsDimensions.smallGap))
+        HdrSettingsSwitchRow(
+            label = stringResource(R.string.ui_use_bt2390),
+            checked = settings.isBt2390Enabled,
+            onCheckedChange = { onChange(settings.copy(isBt2390Enabled = it)) }
+        )
     }
 }
 

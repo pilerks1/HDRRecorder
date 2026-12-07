@@ -146,7 +146,7 @@ internal class ManualControlsController(
         return DesiredCameraState(
             controls = controls,
             settings = InteropSettings(
-                gamma = state.gammaSettings.takeIf { state.encoding.supportsGammaCurveSelection },
+                gamma = state.gammaSettings,
                 camera2 = state.camera2Settings
             ),
             capabilities = state.cameraCapabilities,

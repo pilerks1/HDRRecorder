@@ -66,7 +66,13 @@
     <string name="ui_gamma">Gamma</string>
     <string name="ui_gamma_value">Gamma Value</string>
     <string name="ui_mode">Mode</string>
-    <string name="ui_custom_curve">Custom Curve</string>
+    <string name="ui_gamma_curve">Gamma Curve</string>
+    <string name="ui_ae_grey_point">AE Grey Point</string>
+    <string name="ui_max_brightness">Max Brightness</string>
+    <string name="ui_skew_tonemap_points">Skew Tonemap Points</string>
+    <string name="ui_use_bt2390">Use BT.2390</string>
+    <string name="ui_percent_format">%1$s%%</string>
+    <string name="ui_nits_format">%1$s nits</string>
     <string name="ui_preset_curve">Preset Curve</string>
     <string name="ui_preset">Preset</string>
     <string name="ui_retry_loading_presets">Retry loading presets</string>

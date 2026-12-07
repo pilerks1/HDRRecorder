@@ -89,7 +89,7 @@ Sensor timestamps and local receipt timestamps use different clocks unless the d
 
 ### Request compilation and submission
 
-`CameraRequestCompiler` implements the current control policies: exposure, focus, white balance, FPS, noise reduction, sharpening, and tonemapping (`TonemapCurves`). Storage, diffing, and submission accept any typed `CaptureRequest.Key<T>`.
+`CameraRequestCompiler` implements the current control policies: exposure, focus, white balance, FPS, noise reduction, sharpening, and tonemapping (`TonemapCurves`). Contrast curves are scene-referred BT.709, HLG, PQ, or Apple Log built from `GammaSettings`: the AE grey point (defaulting per curve to the value that maps sensor clip to the curve's peak) anchors 18% grey, HLG/PQ follow BT.2408 levels, and PQ adds a peak limit (BT.2390 EETF or hard clip). Each curve uses the device's `TONEMAP_MAX_CURVE_POINTS` (64 if unreported, capped at 1024), spaced evenly in input or in output, and a single-entry cache reuses the instance until the settings change. Storage, diffing, and submission accept any typed `CaptureRequest.Key<T>`.
 
 The coordinator compiles one complete desired state. There is no owner/contribution registry. Override values are immutable Camera2 parameters: scalars, `Range`, and cached `TonemapCurve` instances. Mutable arrays, `Rect`, or `Location` values would need an explicit copying policy before they could be added.
 

@@ -130,6 +130,7 @@ object CameraCapabilitiesReader {
             maxAwbRegions = camera2Info[CameraCharacteristics.CONTROL_MAX_REGIONS_AWB] ?: 0,
             afModes = afModes,
             gammaModes = GammaMode.entries.filter { tonemapModes?.contains(it.camera2Value) == true },
+            maxTonemapCurvePoints = camera2Info[CameraCharacteristics.TONEMAP_MAX_CURVE_POINTS],
             zoomRatioRange = camera2Info[CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE]
         )
     }

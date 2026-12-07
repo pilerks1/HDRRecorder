@@ -8,7 +8,6 @@ import com.pilerks1.hdrrecorder.camera.model.Camera2Settings
 import com.pilerks1.hdrrecorder.camera.model.CameraCapabilities
 import com.pilerks1.hdrrecorder.camera.model.CameraControlValues
 import com.pilerks1.hdrrecorder.camera.model.ExposureMode
-import com.pilerks1.hdrrecorder.camera.model.GammaCurve
 import com.pilerks1.hdrrecorder.camera.model.GammaMode
 import com.pilerks1.hdrrecorder.camera.model.GammaSettings
 import com.pilerks1.hdrrecorder.camera.model.NANOS_PER_SECOND
@@ -210,11 +209,10 @@ object CameraRequestCompiler {
         builder.set(CaptureRequest.TONEMAP_MODE, mode.camera2Value)
         when (mode) {
             GammaMode.GAMMA_VALUE -> builder.set(CaptureRequest.TONEMAP_GAMMA, settings.value)
-            GammaMode.CONTRAST_CURVE -> builder.set(CaptureRequest.TONEMAP_CURVE, when (settings.curve) {
-                GammaCurve.HLG -> TonemapCurves.hlg
-                GammaCurve.PQ -> TonemapCurves.pq
-                GammaCurve.CUSTOM -> TonemapCurves.custom
-            })
+            GammaMode.CONTRAST_CURVE -> builder.set(
+                CaptureRequest.TONEMAP_CURVE,
+                TonemapCurves.curve(settings, capabilities?.maxTonemapCurvePoints)
+            )
             GammaMode.PRESET_CURVE -> builder.set(CaptureRequest.TONEMAP_PRESET_CURVE, settings.preset.camera2Value)
             GammaMode.AUTO, GammaMode.FAST, GammaMode.HIGH_QUALITY -> Unit
         }
