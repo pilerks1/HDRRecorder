@@ -36,6 +36,8 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
 
 - Related declarations share a subject file. `CameraUiState.kt` includes `CameraActions` and manual-state helpers. `CameraControlPanel.kt` holds the panel enum and its availability function. `CameraLayoutGeometry.kt` holds the layout specification types. `CaptureSettings.kt` groups the capture, preview, resolution, and aspect-ratio types. `RecordingSettings.kt` groups the recording-option, color, and bitrate types. `GammaSettings.kt` includes the gamma curve. `RecordingSettingsSections.kt` holds the video, color, and audio sections and their shared codec/bitrate rows. `CameraViewModelFactory.kt` holds `createCameraViewModel`. `TelemetryModels.kt` holds all telemetry models. `CameraFrameMetadata.kt` holds `CameraResultReader`.
 - Persisted document formats are `<Type>Codec` objects with `encode`/`decode`: `PresetCodec`, `CompatibilityReportCodec`, and `IssueRecordCodec`. Shared JSON extensions live in `data/storage/DocumentJson.kt`.
+- `CameraUiState` holds the only setting defaults. `defaultPreset()` in `PresetStateMapping.kt` builds the Default preset from them and the factory hands it to `PresetManager`. Preset types declare no defaults.
+- `PresetCodec` requires only the schema version, id, and name. A missing or invalid value takes the Default preset's value; linked values (a manual toggle and its value) fall back together; unknown keys are ignored. Loading or restoring a preset reports replaced field names as `PRESET_UPGRADED`; listing does not. Saving rewrites the whole document, so never reuse a key with a new meaning: add a new key. Device support is reconciled after loading, not in the codec.
 - Values that can be persisted implement `StorageIdentified`. Their `storageId` strings are serialized identifiers and must not change.
 
 ## Runtime flow
@@ -47,7 +49,7 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
    - `CameraBindingController` handles binding and rebinding.
    - `ManualControlsController` handles control changes, using `ManualControlsTransitions`.
    - `CameraSettingsController` handles settings.
-   - `CameraPresetController` handles presets, using `PresetStateMapping`. When the camera screen stops or leaves composition, it stores the live settings in preset form (`PresetManager.saveLastUsed`; recording controls only when Save Recording Options is on) in the preloaded preferences file. The next launch restores them before the first bind, falling back to the last-used preset and then Default. The UI testbed never stores them.
+   - `CameraPresetController` handles presets, using `PresetStateMapping`. When the camera screen stops or leaves composition, it stores the live settings in preset form (`PresetManager.saveLastUsed`; recording controls only when Save Recording Options is on) in the preloaded preferences file. The next launch restores them before the first bind, or Default when they are missing or unreadable. The UI testbed never stores them.
 5. `CameraScreen` renders state and sends `CameraUiEvent`s back. It does not call camera or data APIs directly.
 
 `CameraXSessionManager` binds the use cases that `CameraXSessionFactory` builds, with preview and recorder configuration from `CameraXPreviewConfiguration` and `CameraXRecordingConfiguration`. `CameraXRecordingManager` records to destinations that `RecordingStorageManager` resolves. A repeating-capture callback feeds `CameraResultReader`, which in turn feeds `TelemetryCoordinator` and `CameraControlCoordinator`.

@@ -2,8 +2,13 @@ package com.pilerks1.hdrrecorder.ui.camera.state
 
 import com.pilerks1.hdrrecorder.camera.model.CaptureConfiguration
 import com.pilerks1.hdrrecorder.data.presets.CameraPreset
+import com.pilerks1.hdrrecorder.data.presets.PresetManager
 import com.pilerks1.hdrrecorder.data.presets.PresetRecordingControls
 import com.pilerks1.hdrrecorder.data.presets.PresetSettings
+
+/** The built-in Default preset: the camera state's defaults are the app's only setting defaults. */
+internal fun defaultPreset(): CameraPreset = CameraUiState(saveRecordingOptions = true)
+    .let { it.toPreset(PresetManager.DEFAULT_ID, it.currentPresetName) }
 
 internal fun CameraUiState.toPreset(id: String, name: String) = CameraPreset(
     id = id,

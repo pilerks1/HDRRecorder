@@ -13,10 +13,10 @@ internal object IssueRecordCodec {
         val code = IssueCode.entries.firstOrNull { it.name == json.getString("code") } ?: return null
         return IssueRecord(
             json.getString("id"), code, json.getLong("time"),
-            json.getString("operation").take(100), json.getString("details"), json.optInt("count", 1).coerceAtLeast(1),
-            json.optJSONObject("settings")?.let { settings ->
+            json.getString("operation").take(100), json.getString("details"), json.getInt("count").coerceAtLeast(1),
+            json.getJSONObject("settings").let { settings ->
                 ISSUE_SETTINGS_KEYS.filter { settings.has(it) }.associateWith { settings.getString(it) }
-            }.orEmpty()
+            }
         )
     }
 }

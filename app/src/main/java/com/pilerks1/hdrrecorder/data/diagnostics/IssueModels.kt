@@ -24,6 +24,7 @@ enum class IssueCode(
     STORAGE_CLEANUP(R.string.issue_storage_cleanup, IssueSeverity.WARNING),
     PRESET_OPERATION(R.string.issue_preset_operation),
     PRESET_UNREADABLE(R.string.issue_preset_unreadable, IssueSeverity.WARNING),
+    PRESET_UPGRADED(R.string.issue_preset_upgraded, IssueSeverity.INFO),
     PRESET_FOLDER(R.string.issue_preset_folder, IssueSeverity.WARNING),
     COMPATIBILITY_SCAN(R.string.issue_compatibility_scan),
     COMPATIBILITY_CACHE(R.string.issue_compatibility_cache, IssueSeverity.WARNING),

@@ -30,7 +30,7 @@ internal fun createCameraViewModel(application: Application, cameraRuntime: Came
         statsManager = statsManager,
         telemetryCoordinator = telemetryCoordinator,
         preferencesManager = storageManager.preferences,
-        presetManager = PresetManager(storageManager.presets, storageManager.preferences, reporter),
+        presetManager = PresetManager(storageManager.presets, storageManager.preferences, reporter, defaultPreset()),
         cameraManager = CameraXSessionManager(application, telemetryCoordinator, controlCoordinator, reporter),
         recordingManager = CameraXRecordingManager(application, statsManager, storageManager.recordings, reporter),
         recordingStorage = storageManager.recordings,

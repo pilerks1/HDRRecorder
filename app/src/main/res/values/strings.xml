@@ -13,6 +13,7 @@
     <string name="issue_storage_cleanup">Could not finish storage cleanup. An unused recording file may remain.</string>
     <string name="issue_preset_operation">Could not complete the preset operation.</string>
     <string name="issue_preset_unreadable">Some presets could not be read and were skipped.</string>
+    <string name="issue_preset_upgraded">Some preset settings were missing or no longer valid and were reset to defaults. Save the preset to keep the update.</string>
     <string name="issue_preset_folder">The preset folder is unavailable. The current recording folder was kept.</string>
     <string name="issue_compatibility_scan">Could not complete the compatibility scan.</string>
     <string name="issue_compatibility_cache">The saved compatibility report could not be read.</string>

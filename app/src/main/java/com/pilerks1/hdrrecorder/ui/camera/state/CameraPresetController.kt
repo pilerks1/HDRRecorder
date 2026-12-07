@@ -102,11 +102,14 @@ internal class CameraPresetController(
     fun initializePresets() {
         runPresetOperation {
             // Only the restored settings gate the first bind; the full list loads afterward.
-            // Restores the last session's settings; when they are missing or unreadable, falls back
-            // to the last-used preset, then to Default. The list reports an unreadable preset document.
-            val preset = readOrNull { presetManager.readLastUsed() }
-                ?: preferencesManager.lastPresetId?.let { id -> readOrNull { presetManager.read(id) } }
-                ?: PresetManager.DEFAULT
+            // Restores the last session's settings, or Default when they are missing or unreadable.
+            val preset = try {
+                presetManager.readLastUsed()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            } ?: presetManager.default
             activatePreset(preset)
             refreshPresets()
         }
@@ -123,14 +126,6 @@ internal class CameraPresetController(
         }
     }
 
-    private suspend fun readOrNull(read: suspend () -> CameraPreset?): CameraPreset? = try {
-        read()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
-    }
-
     private suspend fun refreshPresets() {
         presetDocuments = presetManager.list()
         uiState.update { it.copy(presetsList = presetDocuments.map { preset -> preset.name }) }
@@ -138,12 +133,11 @@ internal class CameraPresetController(
 
     private fun selectSavedPreset(preset: CameraPreset) {
         uiState.update { it.copy(currentPresetId = preset.id, currentPresetName = preset.name) }
-        preferencesManager.lastPresetId = preset.id
     }
 
     private suspend fun selectAfterDeletion() {
         if (presetDocuments.any { it.id == uiState.value.currentPresetId }) return
-        activatePreset(PresetManager.DEFAULT)
+        activatePreset(presetManager.default)
     }
 
     /**
