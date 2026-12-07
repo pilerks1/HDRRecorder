@@ -11,10 +11,10 @@ Production code lives in `app/src/main/java/com/pilerks1/hdrrecorder/` under thr
   - `ui/camera/`: `CameraRoute`, `CameraScreen`, window effects, and the `CameraRuntime` contract, with `state/`, `controls/` (`panels/`, `slider/`), `preview/`, `layout/`, `stats/`, and `settings/`.
   - `ui/compatibility/` and `ui/diagnostics/`: those screens and their presentation state.
 - `camera/`:
-  - `model/`: shared capture, recording, control, and zoom models; bitrate validation; `MeasurementFormatting` (formatting and time units).
+  - `model/`: shared capability, capture, recording, control, zoom, metering, gamma, and low-light models; bitrate validation; `MeasurementFormatting` (formatting and time units).
   - `camera2/`: reusable Camera2 metadata, request compilation, overrides, and result reading. Must not import CameraX, Compose, or ViewModels.
   - `camerax/`: CameraX sessions, control submission, configuration, and recording.
-- `data/`: `storage/` (private documents, recording destinations, preferences; no CameraX), `presets/`, `telemetry/`, `compatibility/`, `diagnostics/`. Each package owns its models and `<Type>Codec` serialization.
+- `data/`: `storage/` (private documents, recording destinations, preferences; no CameraX), `presets/`, `telemetry/`, `compatibility/`, `diagnostics/`. Each package owns its models and any `<Type>Codec` serialization.
 - Resources and the manifest are in `app/src/main/res/` and `app/src/main/AndroidManifest.xml`.
 
 Keep responsibilities narrow: UI renders state, ViewModels coordinate work, and engines own platform APIs. Screen controllers in `ui/camera/state/` share the `CameraViewModel` state and scope; do not add parallel state stores, coroutine scopes, or camera writers.
@@ -42,7 +42,7 @@ Launch a fresh process when changing that flag; a normal launch uses hardware. V
 
 - Idiomatic Kotlin, four-space indentation. Types, composables, and files use `PascalCase`; functions and properties use `camelCase`; packages are lowercase without underscores.
 - Name files after their primary type or composable, or a clearly scoped responsibility. Use `Route` for ViewModel/lifecycle integration, `Screen` for rendering, `UiState`/`UiEvent` for presentation contracts, `Controller` for ViewModel-scoped helpers, and `Codec` for persisted formats. Use `CameraX`/`Camera2` prefixes when backend ownership matters.
-- Keep standard camera abbreviations and existing serialized enum identifiers (`storageId`).
+- Keep standard camera abbreviations and existing serialized enum identifiers (`storageId`, or the constant name for enums persisted by name).
 - Avoid new generic `Utils`, `Helpers`, `Shared`, or `Wrapper` files.
 - Prefer immutable state, small focused functions, and descriptive names over clever abstractions.
 - Keep Compose styling consistent with existing controls; do not change established UI structure unless asked. Put dimensions and explicit text styles in the named groups of `UiDimensions`/`UiTextStyles`. Keep runtime measurements, insets, and density conversions beside layout code. Preserve existing values; equal numbers do not imply a shared design decision.

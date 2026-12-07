@@ -23,7 +23,7 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
 | Statistics rail and its presentation model | `ui/camera/stats/` |
 | Settings screen and sections | `ui/camera/settings/` |
 | Compatibility screen/ViewModel; diagnostics host | `ui/compatibility/`, `ui/diagnostics/` |
-| Shared capture, recording, control, zoom, metering, gamma, low-light models; bitrate validation; measurement formatting | `camera/model/` |
+| Shared capability, capture, recording, control, zoom, metering, gamma, low-light, and Camera2-mode models; bitrate validation; measurement formatting | `camera/model/` |
 | Camera2 catalog, capabilities, request compiler/overrides, frame metadata, tonemaps, fixed FPS | `camera/camera2/` |
 | CameraX session, control coordination, request backend, use-case configuration, metering, recording | `camera/camerax/` |
 | Private documents, recording destinations/output, preferences | `data/storage/` |
@@ -36,23 +36,23 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
 
 - Related declarations share a subject file. `CameraUiState.kt` includes `CameraActions` and manual-state helpers. `CameraControlPanel.kt` holds the panel enum and its availability function. `CameraLayoutGeometry.kt` holds the layout specification types. `CaptureSettings.kt` groups the capture, preview, resolution, and aspect-ratio types. `RecordingSettings.kt` groups the recording-option, color, and bitrate types. `GammaSettings.kt` includes the gamma curve. `RecordingSettingsSections.kt` holds the video, color, and audio sections and their shared codec/bitrate rows. `CameraViewModelFactory.kt` holds `createCameraViewModel`. `TelemetryModels.kt` holds all telemetry models. `CameraFrameMetadata.kt` holds `CameraResultReader`.
 - Persisted document formats are `<Type>Codec` objects with `encode`/`decode`: `PresetCodec`, `CompatibilityReportCodec`, and `IssueRecordCodec`. Shared JSON extensions live in `data/storage/DocumentJson.kt`.
-- `CameraUiState` holds the only setting defaults. `defaultPreset()` in `PresetStateMapping.kt` builds the Default preset from them and the factory hands it to `PresetManager`. Preset types declare no defaults.
+- The app's setting defaults are those of `CameraUiState`, including the model defaults it composes (such as `GammaSettings()`). `defaultPreset()` in `PresetStateMapping.kt` builds the Default preset from them, with Save Recording Options on, and the factory hands it to `PresetManager`. Preset types declare no defaults.
 - `PresetCodec` requires only the schema version, id, and name. A missing or invalid value takes the Default preset's value; linked values (a manual toggle and its value) fall back together; unknown keys are ignored. Loading or restoring a preset reports replaced field names as `PRESET_UPGRADED`; listing does not. Saving rewrites the whole document, so never reuse a key with a new meaning: add a new key. Device support is reconciled after loading, not in the codec.
-- Values that can be persisted implement `StorageIdentified`. Their `storageId` strings are serialized identifiers and must not change.
+- Persisted enums that implement `StorageIdentified` are stored by `storageId`. Others, including `GammaMode`, `GammaPreset`, `Camera2Control`, `CompatibilityStatus`, and `IssueCode`, are stored by constant name. Neither form of identifier may change.
 
 ## Runtime flow
 
 1. `HdrRecorderApplication` creates `StorageManager` and `ErrorReporter`, installs the crash handler, and preloads preferences off the main thread.
 2. `MainActivity` selects a `CameraRuntime` from the intent. If permissions are already granted, it starts the CameraX provider before composition. Then it hosts `AppContent`.
 3. `AppContent` switches between the camera and compatibility screens. `CameraRoute` builds `CameraViewModel` through `createCameraViewModel`, which wires all managers by hand (no DI framework). The ViewModel survives configuration changes, so rotation does not rebuild the camera.
-4. `CameraViewModel` owns `CameraUiState`, event gates, recording actions, collectors, and cleanup ordering. It delegates to four controllers that share its state flow and `viewModelScope`:
+4. `CameraViewModel` owns `CameraUiState`, event gates, recording actions, collectors, and cleanup ordering. It delegates to four controllers that share its state flow; those that launch coroutines use its `viewModelScope`:
    - `CameraBindingController` handles binding and rebinding.
    - `ManualControlsController` handles control changes, using `ManualControlsTransitions`.
    - `CameraSettingsController` handles settings.
    - `CameraPresetController` handles presets, using `PresetStateMapping`. When the camera screen stops or leaves composition, it stores the live settings in preset form (`PresetManager.saveLastUsed`; recording controls only when Save Recording Options is on) in the preloaded preferences file. The next launch restores them before the first bind, or Default when they are missing or unreadable. The UI testbed never stores them.
 5. `CameraScreen` renders state and sends `CameraUiEvent`s back. It does not call camera or data APIs directly.
 
-`CameraXSessionManager` binds the use cases that `CameraXSessionFactory` builds, with preview and recorder configuration from `CameraXPreviewConfiguration` and `CameraXRecordingConfiguration`. `CameraXRecordingManager` records to destinations that `RecordingStorageManager` resolves. A repeating-capture callback feeds `CameraResultReader`, which in turn feeds `TelemetryCoordinator` and `CameraControlCoordinator`.
+`CameraXSessionManager` binds the use cases that `CameraXSessionFactory` builds, with preview and recorder configuration from `CameraXPreviewConfiguration` and `CameraXRecordingConfiguration`. `CameraXRecordingManager` records to destinations that `RecordingStorageManager` resolves. A repeating-capture callback hands each frame to `TelemetryCoordinator`, which passes it to `CameraResultReader` and latches accepted frames for presentation. `CameraControlCoordinator` observes the same reader.
 
 ## Build variants and UI testbed
 
@@ -81,7 +81,7 @@ The only `data` code that uses CameraX is `CompatibilityScanner`, by design: its
 
 ### Three sources of truth
 
-- **Hardware description.** `CameraCatalog` reads `CameraCharacteristics` without opening a camera. It caches successful and failed descriptors and invalidates the cache when the CAMERA permission changes. `CameraCapabilitiesReader` projects these descriptors into `CameraCapabilities`. CameraX separately reports low-light availability. `DefaultBackCameraRepository` resolves the default CameraX back camera and builds the zoom inventory from catalog metadata.
+- **Hardware description.** `CameraCatalog` reads `CameraCharacteristics` without opening a camera. It caches only successful reads, so a failed read is retried on the next call, and invalidates the cache when the CAMERA permission changes. `CameraCapabilitiesReader` projects these descriptors into `CameraCapabilities`. CameraX separately reports low-light availability. `DefaultBackCameraRepository` resolves the default CameraX back camera and builds the zoom inventory from catalog metadata.
 - **Requested values.** `CameraRequestOverrides` holds only the values this app requests. It holds no measurements and no complete request. Removing a key releases the app's override for it.
 - **Observed results.** `CameraFrameMetadata` reads a completed capture's request and result from the logical `TotalCaptureResult`. Reported values may differ from requested ones.
 
@@ -91,16 +91,16 @@ Sensor timestamps and local receipt timestamps use different clocks unless the d
 
 ### Request compilation and submission
 
-`CameraRequestCompiler` implements the current control policies: exposure, focus, white balance, FPS, noise reduction, sharpening, and tonemapping (`TonemapCurves`). Contrast curves are scene-referred BT.709, HLG, PQ, or Apple Log built from `GammaSettings`: the AE grey point (defaulting per curve to the value that maps sensor clip to the curve's peak) anchors 18% grey, HLG/PQ follow BT.2408 levels, and PQ adds a peak limit (BT.2390 EETF or hard clip). Each curve uses the device's `TONEMAP_MAX_CURVE_POINTS` (64 if unreported, capped at 1024), spaced evenly in input or in output, and a single-entry cache reuses the instance until the settings change. Storage, diffing, and submission accept any typed `CaptureRequest.Key<T>`.
+`CameraRequestCompiler` implements the current control policies: exposure, focus, white balance, FPS, the `Camera2Control` mode overrides (aberration, distortion, sharpening, hot pixel, noise reduction, shading), and tonemapping (`TonemapCurves`). Contrast curves are scene-referred BT.709, HLG, PQ, or Apple Log built from `GammaSettings`: the AE grey point (defaulting per curve to the value that maps sensor clip to the curve's peak) anchors 18% grey, HLG/PQ follow BT.2408 levels, and PQ adds a peak limit (BT.2390 EETF or hard clip). Each curve uses the device's `TONEMAP_MAX_CURVE_POINTS` (64 if unreported, capped at 1024), spaced evenly in input or in output, and a single-entry cache reuses the instance until the settings change. Override storage and submission accept any typed `CaptureRequest.Key<T>`.
 
 The coordinator compiles one complete desired state. There is no owner/contribution registry. Override values are immutable Camera2 parameters: scalars, `Range`, and cached `TonemapCurve` instances. Mutable arrays, `Rect`, or `Location` values would need an explicit copying policy before they could be added.
 
-`CameraControlCoordinator` serializes override writes and CameraX-native zoom, metering, and low-light operations:
+`CameraControlCoordinator` serializes override writes and CameraX-native metering and low-light operations. Zoom also goes through it, but is sent immediately without waiting for the writer; a newer zoom request supersedes the older one. For override writes:
 
 - It keeps the desired state while a submission is in flight.
 - It coalesces drag updates at a 33 ms cadence and always flushes the final value.
 
-`CameraXRequestBackend` submits only added or changed keys, and clears removed keys, in one `applyCamera2Interop` block. Unchanged settings cause no interop call.
+`CameraXRequestBackend` replaces the whole app-owned key set in one `applyCamera2Interop` block: it clears all capture request options, then sets every current override, because CameraX may reuse a `CameraControl` across binds. A snapshot equal to the last successful one causes no interop call.
 
 Submitting a request does not mean the camera applied it. A failed or canceled submission invalidates the submission cache. The next explicit operation then reconciles the full desired set. There is no unbounded retry loop. Generation checks keep late completions and results from updating a new attachment.
 
@@ -108,13 +108,16 @@ Submitting a request does not mean the camera applied it. A failed or canceled s
 
 `performExposureHandoff` runs inside `CameraControlCoordinator`, under the writer lock with a 2-second timeout. The coordinator owns the writer for the whole handoff. `ExposureHandoff.kt` provides result matching and the exposure and FPS calculations.
 
+Entering manual or priority exposure withdraws low-light boost first. With the Wait To Lock AE setting on (the default):
+
 1. From automatic or priority AE, request an AE lock without changing EV.
 2. Wait for a newer result from the same generation that shows the lock request and a locked AE state. Use that result's exposure values, not a previously displayed sample.
-3. Copy sensitivity, exposure time, frame duration, and any post-RAW boost into the manual request. Disable AE and release the temporary lock in the same submission. Priority handoffs keep AE enabled in the matching priority mode.
+3. Copy the held values into the new request. Full manual takes sensitivity, exposure time, frame duration, and any post-RAW boost, disabling AE and releasing the temporary lock in the same submission. Priority handoffs keep AE enabled in the matching priority mode.
 4. Wait for a result that shows the new request and mode. Only then apply a different user target and confirm the transition.
-5. Returning to Auto releases the manual and priority overrides and waits for automatic, unlocked operation. Never request an AE lock while AE is OFF.
 
-If the device does not advertise AE lock, the best-effort path uses the latest valid exposure result from the same generation. This does not guarantee locked continuity.
+Returning to Auto releases the manual and priority overrides and waits for automatic, unlocked operation. Never request an AE lock while AE is OFF.
+
+Steps 1 and 2 are replaced by the latest exposure result from the same generation when the previous mode was full manual, the device does not advertise AE lock, or Wait To Lock AE is off. This does not guarantee locked continuity. With the setting off, there is also no intermediate handoff (steps 3 and 4): the target is submitted directly and confirmed by a result, and controls that were already manual keep their values.
 
 The transition fails if required exposure metadata is missing. On failure, the coordinator tries to restore Auto and reports whether a camera result confirmed the restore. A completed interop future alone does not count as confirmation.
 
@@ -122,15 +125,17 @@ Focus and CCT/tint keep their own policies and do not use the AE sequence. A fut
 
 ### Results, telemetry, and lifecycle
 
-`CameraResultReader` keeps only the latest frame for the active generation and drops out-of-order frames. Consumers read it at different rates:
+`CameraResultReader` keeps only the latest frame for the active generation and drops out-of-order frames. Camera results and other telemetry are consumed at different rates:
 
 | Consumer | Rate |
 | --- | --- |
-| Exposure handoffs | Every result (unthrottled) |
+| Exposure handoffs, temporary-metering monitor | Every result (unthrottled), only while active |
+| Capture-cadence FPS estimate | Every accepted result while recording (`TelemetryCoordinator`) |
 | Slider telemetry | Every 250 ms (`TelemetryCoordinator`) |
 | Statistics | Every 500 ms (`TelemetryCoordinator`) |
 | Power sampling | Every 500 ms (`StatsManager`) |
 | Thermal forecasts | About every 10 s (`StatsManager`) |
+| Free storage space | On destination change and around recording, and every 2 min while idle; not polled during recording (`StatsManager`) |
 
 Camera timestamps estimate capture cadence. They do not count encoded frames or confirm encoder drops.
 
@@ -138,10 +143,10 @@ Stopping the lifecycle or rebinding ends the current generation and clears live 
 
 ## Settings and compatibility policy
 
-- Compatibility scanning runs when its screen opens. It is advisory and never blocks entry to the camera.
-- Session setup tries the requested configuration as-is. Nothing rejects a frame rate, resolution, stabilization, codec, or color combination in advance.
+- Opening the compatibility screen shows the saved report, marked stale if the device or app environment changed. It scans only when no completed report exists, or when the user refreshes. The report is advisory and never blocks entry to the camera.
+- Session setup tries the requested configuration as-is. Nothing rejects a frame rate, resolution, stabilization, codec, or color combination in advance. The one exception: preview stabilization is requested only where CameraX reports support, while video stabilization is requested as set.
 - When the user changes codec, bit depth, or encoding, automatic selection keeps the setting they just changed and adjusts the others, preserving the most recently changed ones first. Offered color modes come from the reported supported combinations. A combination the device does not advertise may appear grayed out, but stays selectable.
-- Preview settings are never rejected in advance or silently replaced.
+- Preview frame rate and dynamic range are never rejected in advance or silently replaced.
 - When construction, binding, or recording actually fails, the app reports diagnostics and cleans up. Numeric input checks and the recording/lifecycle concurrency gates remain.
 
 ## Future pipelines
