@@ -47,7 +47,7 @@ HDRRecorder is one Android module. Kotlin sources start at `app/src/main/java/co
    - `CameraBindingController` handles binding and rebinding.
    - `ManualControlsController` handles control changes, using `ManualControlsTransitions`.
    - `CameraSettingsController` handles settings.
-   - `CameraPresetController` handles presets, using `PresetStateMapping`.
+   - `CameraPresetController` handles presets, using `PresetStateMapping`. When the camera screen stops or leaves composition, it stores the live settings in preset form (`PresetManager.saveLastUsed`; recording controls only when Save Recording Options is on) in the preloaded preferences file. The next launch restores them before the first bind, falling back to the last-used preset and then Default. The UI testbed never stores them.
 5. `CameraScreen` renders state and sends `CameraUiEvent`s back. It does not call camera or data APIs directly.
 
 `CameraXSessionManager` binds the use cases that `CameraXSessionFactory` builds, with preview and recorder configuration from `CameraXPreviewConfiguration` and `CameraXRecordingConfiguration`. `CameraXRecordingManager` records to destinations that `RecordingStorageManager` resolves. A repeating-capture callback feeds `CameraResultReader`, which in turn feeds `TelemetryCoordinator` and `CameraControlCoordinator`.

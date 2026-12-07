@@ -1,10 +1,13 @@
 package com.pilerks1.hdrrecorder.ui.camera
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -44,6 +47,9 @@ internal fun CameraRoute(
     LaunchedEffect(lifecycleOwner) {
         viewModel.attachCamera(lifecycleOwner)
     }
+    // Leaving the app or this screen is the last reliable save point before the process may be killed.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveLastUsedSettings() }
+    DisposableEffect(viewModel) { onDispose { viewModel.saveLastUsedSettings() } }
 
     // Settings render from the first frame of a reopen request, so the preview never flashes while the
     // request reaches the collected state. A rejected request releases the flag at once.

@@ -2,6 +2,7 @@ package com.pilerks1.hdrrecorder.data.presets
 
 import com.pilerks1.hdrrecorder.data.diagnostics.ErrorReporter
 import com.pilerks1.hdrrecorder.data.diagnostics.IssueCode
+import com.pilerks1.hdrrecorder.data.storage.AppPreferences
 import com.pilerks1.hdrrecorder.data.storage.PrivateDocumentStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +12,11 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /** Owns preset documents and is the only serializer of preset file operations. [DEFAULT] is built in and never stored. */
-class PresetManager(private val store: PrivateDocumentStore, private val reporter: ErrorReporter) {
+class PresetManager(
+    private val store: PrivateDocumentStore,
+    private val preferences: AppPreferences,
+    private val reporter: ErrorReporter
+) {
     private val mutex = Mutex()
 
     suspend fun list(): List<CameraPreset> = listOf(DEFAULT) + mutex.withLock {
@@ -37,6 +42,18 @@ class PresetManager(private val store: PrivateDocumentStore, private val reporte
     }
 
     suspend fun delete(id: String) = mutex.withLock { store.delete(id) }
+
+    /**
+     * The live settings of the last session in preset form: id and name are the selected preset's,
+     * and recording controls are present only when that session had Save Recording Options on.
+     */
+    suspend fun readLastUsed(): CameraPreset? = preferences.lastUsedSettings?.let {
+        withContext(Dispatchers.Default) { PresetCodec.decode(it) }
+    }
+
+    fun saveLastUsed(preset: CameraPreset) {
+        preferences.lastUsedSettings = PresetCodec.encode(preset)
+    }
 
     private suspend fun readDocument(id: String): CameraPreset {
         val json = store.read(id) ?: error("Preset no longer exists")

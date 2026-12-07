@@ -101,21 +101,34 @@ internal class CameraPresetController(
 
     fun initializePresets() {
         runPresetOperation {
-            // Only the restored preset gates the first bind; the full list loads afterward.
-            // Falls back to Default when the last-used preset was deleted or is unreadable;
-            // the list reports an unreadable document.
-            val preset = preferencesManager.lastPresetId?.let { id ->
-                try {
-                    presetManager.read(id)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
-                }
-            } ?: PresetManager.DEFAULT
+            // Only the restored settings gate the first bind; the full list loads afterward.
+            // Restores the last session's settings; when they are missing or unreadable, falls back
+            // to the last-used preset, then to Default. The list reports an unreadable preset document.
+            val preset = readOrNull { presetManager.readLastUsed() }
+                ?: preferencesManager.lastPresetId?.let { id -> readOrNull { presetManager.read(id) } }
+                ?: PresetManager.DEFAULT
             activatePreset(preset)
             refreshPresets()
         }
+    }
+
+    /** Stores the current settings for the next launch, including unsaved changes to the selected preset. */
+    fun saveLastUsedSettings() {
+        val state = uiState.value
+        val id = state.currentPresetId?.takeIf { state.arePresetsInitialized } ?: return
+        try {
+            presetManager.saveLastUsed(state.toPreset(id, state.currentPresetName))
+        } catch (error: Exception) {
+            reporter.report(IssueCode.PRESET_OPERATION, "saveLastUsedSettings", error)
+        }
+    }
+
+    private suspend fun readOrNull(read: suspend () -> CameraPreset?): CameraPreset? = try {
+        read()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun refreshPresets() {

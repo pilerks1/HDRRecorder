@@ -230,6 +230,11 @@ internal class CameraViewModel(
 
     fun onDisplayRotationChanged(rotation: Int) = binding.onDisplayRotationChanged(rotation)
 
+    /** Called when the screen stops; the UI testbed's simulated state never replaces the saved settings. */
+    fun saveLastUsedSettings() {
+        if (cameraRuntime.usesCameraHardware) presets.saveLastUsedSettings()
+    }
+
     fun updateManualControls(updater: (ManualControlsState) -> ManualControlsState) =
         manualControls.updateManualControls(updater)
 
