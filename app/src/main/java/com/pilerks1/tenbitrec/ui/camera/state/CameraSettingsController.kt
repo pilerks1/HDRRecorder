@@ -188,7 +188,10 @@ internal class CameraSettingsController(
         val selected = combinations.filter { matches(it, touched) }.maxWithOrNull(
             compareBy<Pair<String?, VideoColorOption>> { matches(it, remaining[0]) }
                 .thenBy { matches(it, remaining[1]) }
-        ) ?: return
+        ) ?: if (touched == RecordingSetting.CODEC) {
+            // A codec with no reported combination on this camera is still tried as-is.
+            requested.videoCodec to VideoColorOption(requested.videoBitDepth, requested.encoding)
+        } else return
         recordingPriority = listOf(touched) + remaining
         updateSettings(requiresHardRebind = true) {
             it.copy(videoCodec = selected.first, videoBitDepth = selected.second.bitDepth, encoding = selected.second.encoding)

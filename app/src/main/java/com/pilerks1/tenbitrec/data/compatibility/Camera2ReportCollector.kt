@@ -1,6 +1,7 @@
 package com.pilerks1.tenbitrec.data.compatibility
 
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.params.DynamicRangeProfiles
 import android.os.Build
 import android.util.Range
 import com.pilerks1.tenbitrec.camera.camera2.CameraCapabilitiesReader
@@ -84,12 +85,50 @@ internal class Camera2ReportCollector(private val metadata: CameraMetadata, priv
             CompatibilityTable("Exposure", listOf("Mode", "ISO", "Shutter"), exposure),
             CompatibilityTable("Ranges", listOf("Control", "Reported range"), ranges),
             CompatibilityTable("Processing", listOf("Setting", "Reported modes"), processing),
+            CompatibilityTable("Dynamic range profiles", listOf("Profile"), dynamicRangeProfiles()),
             CompatibilityTable("Metering", listOf("Region", "Max regions"), listOf(
                 listOf("AF", read(C.CONTROL_MAX_REGIONS_AF)?.toString().orNotReported()),
                 listOf("AE", read(C.CONTROL_MAX_REGIONS_AE)?.toString().orNotReported()),
                 listOf("AWB", read(C.CONTROL_MAX_REGIONS_AWB)?.toString().orNotReported())
             ))
         )
+    }
+
+    /** Camera2 profiles, including the API 37 SMPTE 2094-50 variants CameraX does not expose. */
+    private fun dynamicRangeProfiles(): List<List<String>> {
+        val profiles = if (Build.VERSION.SDK_INT >= 33) {
+            read(C.REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES)?.supportedProfiles.orEmpty()
+        } else emptySet()
+        return profiles.sorted().map { listOf(dynamicRangeProfileName(it)) }
+            .ifEmpty { listOf(listOf(S.NOT_REPORTED.label)) }
+    }
+
+    private fun dynamicRangeProfileName(profile: Long): String = when (profile) {
+        DynamicRangeProfiles.STANDARD -> "Standard"
+        DynamicRangeProfiles.HLG10 -> "HLG10"
+        DynamicRangeProfiles.HDR10 -> "HDR10"
+        DynamicRangeProfiles.HDR10_PLUS -> "HDR10+"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_REF -> "DV 10-bit ref"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_REF_PO -> "DV 10-bit ref PO"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_OEM -> "DV 10-bit OEM"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_OEM_PO -> "DV 10-bit OEM PO"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_REF -> "DV 8-bit ref"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_REF_PO -> "DV 8-bit ref PO"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_OEM -> "DV 8-bit OEM"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_OEM_PO -> "DV 8-bit OEM PO"
+        DynamicRangeProfiles.STANDARD_SMPTE_2094_50 -> "Standard · 2094-50"
+        DynamicRangeProfiles.HLG10_SMPTE_2094_50 -> "HLG10 · 2094-50"
+        DynamicRangeProfiles.HDR10_SMPTE_2094_50 -> "HDR10 · 2094-50"
+        DynamicRangeProfiles.HDR10_PLUS_SMPTE_2094_50 -> "HDR10+ · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_REF_SMPTE_2094_50 -> "DV 10-bit ref · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_REF_PO_SMPTE_2094_50 -> "DV 10-bit ref PO · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_OEM_SMPTE_2094_50 -> "DV 10-bit OEM · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_10B_HDR_OEM_PO_SMPTE_2094_50 -> "DV 10-bit OEM PO · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_REF_SMPTE_2094_50 -> "DV 8-bit ref · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_REF_PO_SMPTE_2094_50 -> "DV 8-bit ref PO · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_OEM_SMPTE_2094_50 -> "DV 8-bit OEM · 2094-50"
+        DynamicRangeProfiles.DOLBY_VISION_8B_HDR_OEM_PO_SMPTE_2094_50 -> "DV 8-bit OEM PO · 2094-50"
+        else -> profile.toString()
     }
 
     private fun hardwareLevel(level: Int): String = when (level) {

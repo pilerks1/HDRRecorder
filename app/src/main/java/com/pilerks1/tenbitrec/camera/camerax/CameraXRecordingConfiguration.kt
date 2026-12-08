@@ -31,8 +31,9 @@ object CameraXRecordingConfiguration {
         val colors = (listOf<String?>(null) + video).associateWith { mime ->
             colors(videoCapabilities(cameraInfo, mime))
         }
+        // Every device codec is listed; codecs without colors on this camera are grayed, not hidden.
         return RecordingOptions(
-            video.filter { colors[it].orEmpty().isNotEmpty() },
+            video,
             audio,
             colors.filterValues { it.isNotEmpty() }
         )

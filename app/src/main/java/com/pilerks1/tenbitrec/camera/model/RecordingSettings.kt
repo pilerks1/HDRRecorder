@@ -15,7 +15,10 @@ object Bitrate {
 
 data class VideoColorOption(val bitDepth: Int, val encoding: VideoEncoding)
 
-/** Only combinations reported by CameraX, plus Unspecified for each reported depth. */
+/**
+ * All device video codecs; colors are only combinations reported by CameraX, plus Unspecified
+ * for each reported depth. A codec without reported colors has no [colorsByVideoCodec] entry.
+ */
 data class RecordingOptions(
     val videoCodecs: List<String> = emptyList(),
     val audioCodecs: List<String> = emptyList(),
