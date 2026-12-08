@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Questions and feature requests
-    url: https://github.com/pilerks1/HDRRecorder/discussions
+    url: https://github.com/pilerks1/TenBitRec/discussions
     about: Ask how something works or suggest a feature in Discussions.
   - name: Report how TenBitRec works on your device
-    url: https://github.com/pilerks1/HDRRecorder/discussions/categories/device-compatibility
+    url: https://github.com/pilerks1/TenBitRec/discussions/categories/device-compatibility
     about: Share your phone's compatibility report, even if everything works.
