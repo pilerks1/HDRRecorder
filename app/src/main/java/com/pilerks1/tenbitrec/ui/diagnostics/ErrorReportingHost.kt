@@ -80,7 +80,7 @@ fun ErrorReportingHost(
                         title = { Text(stringResource(R.string.diagnostics_title)) },
                         navigationIcon = {
                             IconButton(onClick = onNavigateUp) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.diagnostics_back))
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.ui_back))
                             }
                         },
                         actions = {

@@ -197,10 +197,10 @@ private fun ReportTable(table: CompatibilityTable) {
 }
 
 @Composable
-private fun TableSection(title: String, scroll: ScrollState, rows: @Composable ColumnScope.() -> Unit) {
+private fun TableSection(title: String, scroll: ScrollState, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = CompatibilityDimensions.tableTitleVerticalPadding))
-        Column(Modifier.horizontalScroll(scroll), content = rows)
+        Column(Modifier.horizontalScroll(scroll), content = content)
     }
 }
 

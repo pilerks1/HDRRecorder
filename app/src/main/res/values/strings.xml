@@ -21,7 +21,6 @@
     <string name="issue_telemetry">Some device statistics could not be updated.</string>
     <string name="issue_crash">TenBitRec closed unexpectedly. Details are available in Errors and Diagnostics.</string>
     <string name="diagnostics_title">Errors and Diagnostics</string>
-    <string name="diagnostics_back">Back</string>
     <string name="diagnostics_clear">Clear history</string>
     <string name="diagnostics_empty">No issues recorded.</string>
     <string name="diagnostics_memory_only">History could not be saved. Current reports are available until the app closes.</string>
@@ -126,7 +125,7 @@
     <string name="ui_zoom">Zoom</string>
     <string name="ui_preset_name_required">Enter a preset name</string>
     <string name="ui_preset_name_duplicate">A preset with that name already exists</string>
-    <string name="ui_delete_preset_confirmation">Are you sure you want to delete the preset \'%1$s\'?</string>
+    <string name="ui_delete_preset_confirmation">Are you sure you want to delete the preset ‘%1$s’?</string>
     <string name="ui_capabilities">Capabilities</string>
     <string name="ui_combinations">Combinations</string>
     <string name="ui_camera_report_status">Camera %1$s · %2$s</string>
