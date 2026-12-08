@@ -88,6 +88,8 @@ internal class CameraViewModel(
         reporter = reporter,
         isRecordingBusy = ::isRecordingBusy,
         bindImmediately = binding::bindImmediately,
+        requestRebind = binding::requestRebind,
+        setZoomRatio = cameraManager::setZoomRatio,
         cancelExposureTransition = manualControls::cancelTransition,
         normalizeManualControls = manualControls::normalizeManualControls
     )

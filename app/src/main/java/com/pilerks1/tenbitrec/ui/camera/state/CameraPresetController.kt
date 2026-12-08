@@ -29,6 +29,8 @@ internal class CameraPresetController(
     private val reporter: ErrorReporter,
     private val isRecordingBusy: () -> Boolean,
     private val bindImmediately: () -> Unit,
+    private val requestRebind: () -> Unit,
+    private val setZoomRatio: (Float) -> Unit,
     private val cancelExposureTransition: () -> Unit,
     private val normalizeManualControls: () -> Unit
 ) {
@@ -141,15 +143,17 @@ internal class CameraPresetController(
     }
 
     /**
-     * Binds before checking the preset's folder, which never affects the camera session; the
-     * preset busy gate keeps recording blocked until the check finishes. The first activation
-     * also completes initialization, which the bind requires.
+     * The first activation completes initialization and starts the first bind at once. Later ones
+     * follow the settings rule: rebind after Settings closes, and only if the session changed.
+     * Either way this happens before checking the preset's folder, which never affects the camera
+     * session; the preset busy gate keeps recording blocked until the check finishes.
      */
     private suspend fun activatePreset(preset: CameraPreset) {
+        val isFirstActivation = !uiState.value.arePresetsInitialized
         applyPreset(preset)
         selectSavedPreset(preset)
         uiState.update { it.copy(arePresetsInitialized = true) }
-        bindImmediately()
+        if (isFirstActivation) bindImmediately() else requestRebind()
         applyPresetDestination(preset)
     }
 
@@ -158,7 +162,10 @@ internal class CameraPresetController(
         controlCoordinator.invalidateLowLightBoostRequest()
         uiState.update { it.withPreset(preset).copy(isExposureTransitioning = false) }
         normalizeManualControls()
-        if (!cameraRuntime.usesCameraHardware) {
+        if (cameraRuntime.usesCameraHardware) {
+            // Zoom is live, so a preset that needs no rebind still applies its saved ratio.
+            setZoomRatio(uiState.value.zoomState.ratio)
+        } else {
             uiState.update { it.copy(zoomState = it.zoomState.let { zoom ->
                 zoom.copy(ratio = zoom.ratio.coerceIn(zoom.minRatio, zoom.maxRatio))
             }) }

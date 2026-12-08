@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import com.pilerks1.tenbitrec.camera.camerax.BindOutcome
 import com.pilerks1.tenbitrec.camera.camerax.CameraControlCoordinator
 import com.pilerks1.tenbitrec.camera.camerax.CameraXSessionManager
+import com.pilerks1.tenbitrec.camera.model.CaptureConfiguration
 import com.pilerks1.tenbitrec.ui.camera.CameraRuntime
 import com.pilerks1.tenbitrec.ui.camera.controls.availableControlPanels
 import kotlinx.coroutines.CoroutineScope
@@ -32,6 +33,8 @@ internal class CameraBindingController(
     private var cameraLifecycleOwner: LifecycleOwner? = null
     private var lastDisplayRotation = 0
     private var cameraRebindJob: Job? = null
+    // The newest bind request's configuration; null when the next request must bind regardless.
+    private var requestedConfiguration: CaptureConfiguration? = null
 
     val isRebindPending: Boolean
         get() = cameraRebindJob?.isActive == true || pendingHardRebind
@@ -52,9 +55,9 @@ internal class CameraBindingController(
         val softRebind = pendingSoftRebind
         pendingHardRebind = false
         pendingSoftRebind = false
-        if (hardRebind) {
+        if (hardRebind && sessionChanged()) {
             scheduleCameraRebind(debounce = false)
-        } else if (softRebind) {
+        } else if (hardRebind || softRebind) {
             applyCameraControls()
         }
     }
@@ -68,12 +71,25 @@ internal class CameraBindingController(
         }
     }
 
-    /** Rebinds now (debounced), or after Settings closes when it is open. */
+    /**
+     * Rebinds now (debounced), or after Settings closes when it is open. A change that leaves the
+     * session configuration as last requested (such as a reverted edit) only reapplies controls.
+     */
     fun requestRebind() {
         if (!cameraRuntime.usesCameraHardware) return
-        if (uiState.value.isSettingsSheetVisible) pendingHardRebind = true
-        else scheduleCameraRebind(debounce = true)
+        if (uiState.value.isSettingsSheetVisible) {
+            pendingHardRebind = true
+        } else if (sessionChanged()) {
+            scheduleCameraRebind(debounce = true)
+        } else {
+            cameraRebindJob?.cancel()
+            applyCameraControls()
+        }
     }
+
+    // Zoom is applied live and is never a reason to rebind.
+    private fun sessionChanged(): Boolean = requestedConfiguration?.copy(zoomRatio = 1f) !=
+        uiState.value.toCaptureConfiguration().copy(zoomRatio = 1f)
 
     /**
      * Keeps CameraX aligned with the rotation of the Activity's actual display.
@@ -104,6 +120,8 @@ internal class CameraBindingController(
             })
         }
         cameraLifecycleOwner = lifecycleOwner
+        // A new screen needs a fresh surface request even when the configuration is unchanged.
+        requestedConfiguration = null
         scheduleCameraRebind(debounce = !lifecycleChanged)
     }
 
@@ -126,10 +144,12 @@ internal class CameraBindingController(
                 return
             }
             uiState.update { it.copy(isCameraReady = false) }
+            val configuration = uiState.value.toCaptureConfiguration()
+            requestedConfiguration = configuration
             cameraManager.requestBindWhenReady(
                 lifecycleOwner = lifecycleOwner,
                 onSurfaceRequest = { request -> surfaceRequests.value = request },
-                configuration = uiState.value.toCaptureConfiguration(),
+                configuration = configuration,
                 displayRotation = lastDisplayRotation,
                 onResult = ::onBindResult
             )
@@ -166,13 +186,15 @@ internal class CameraBindingController(
             }
             // The rejected settings never reached the camera; show what is actually bound.
             is BindOutcome.Retained -> {
+                requestedConfiguration = outcome.configuration
                 uiState.update {
                     it.withCaptureConfiguration(outcome.configuration).normalizeLowLightBoost()
                         .copy(isCameraReady = it.zoomState.isReady)
                 }
                 applyCameraControls()
             }
-            BindOutcome.Failed -> Unit // Nothing is bound, so the camera remains unready.
+            // Nothing is bound, so the camera remains unready and the next request binds.
+            BindOutcome.Failed -> requestedConfiguration = null
         }
     }
 
