@@ -2,7 +2,7 @@
 
 TenBitRec is a free and open source professional video recording app for android using cameraX. To take full advantage of the apps features, your phone needs a new android version (android 16+), and your OEM must allow 3rd party apps to access low level camera2 operations. A full compatibility report for your device is available in app.
 
-I am using cameraX as opposed to camera2 for now largely for compatibility reasons to reach as many devices as possible. Google has lately put major commitment into developing cameraX. Major competing apps include MCPro24fps, Blackmagic Camera App, Filmic Pro, and Motioncam, which all use camera2 to my knowledge. 
+I am using cameraX as opposed to camera2 for now largely for compatibility reasons to reach as many devices as possible. Google has lately put major commitment into developing cameraX. Major competing apps include MCPro24fps, Blackmagic Camera App, Filmic Pro, and Motioncam, which all use camera2 to my knowledge.
 
 # Features:
 
