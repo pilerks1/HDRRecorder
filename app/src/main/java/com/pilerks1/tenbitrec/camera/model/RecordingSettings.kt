@@ -2,11 +2,19 @@ package com.pilerks1.tenbitrec.camera.model
 
 /** The authoritative bitrate rules: video in Mbps, audio in kbps; empty text means Auto. */
 object Bitrate {
-    const val MAX_MBPS = 999
+    /** Highest whole Mbps whose bps value fits the Int that CameraX and MediaCodec accept. */
+    const val MAX_MBPS = Int.MAX_VALUE / 1_000_000
+
+    /** Highest whole kbps whose bps value fits the Int that CameraX and MediaCodec accept. */
+    const val MAX_AUDIO_KBPS = Int.MAX_VALUE / 1_000
 
     fun parse(value: String): Int? = value.toIntOrNull()?.takeIf { it in 1..MAX_MBPS }
 
-    fun parseAudio(value: String): Int? = value.toIntOrNull()?.takeIf { it in 1..Int.MAX_VALUE / 1_000 }
+    fun parseAudio(value: String): Int? = value.toIntOrNull()?.takeIf { it in 1..MAX_AUDIO_KBPS }
+
+    /** Digits above [max]: the field keeps them while editing and replaces them with [max] when editing ends. */
+    fun exceeds(value: String, max: Int): Boolean =
+        value.isNotEmpty() && value.all { it.isDigit() } && (value.toIntOrNull() ?: Int.MAX_VALUE) > max
 
     fun isValid(value: String): Boolean = value.isEmpty() || parse(value) != null
 

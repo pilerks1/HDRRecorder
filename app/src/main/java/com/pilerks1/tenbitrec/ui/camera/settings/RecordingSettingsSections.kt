@@ -14,8 +14,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -91,21 +96,35 @@ fun CodecRow(label: String, selected: String?, codecs: List<String>, onSelect: (
 @Composable
 fun RecordingBitrateRow(label: String, value: String, onChange: (String) -> Unit, audio: Boolean = false) {
     val focusManager = LocalFocusManager.current
+    val max = if (audio) Bitrate.MAX_AUDIO_KBPS else Bitrate.MAX_MBPS
+    // Holds an over-maximum entry until editing ends; every valid entry is applied immediately.
+    var text by remember(value) { mutableStateOf(value) }
     Row(Modifier.fillMaxWidth().padding(vertical = SettingsDimensions.bitrateVerticalPadding),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         OutlinedTextField(
-            value = value,
+            value = text,
             onValueChange = { input ->
                 if (input.all { it.isDigit() } &&
-                    (if (audio) Bitrate.isValidAudio(input) else Bitrate.isValid(input))) onChange(input)
+                    (if (audio) Bitrate.isValidAudio(input) else Bitrate.isValid(input))) {
+                    text = input
+                    onChange(input)
+                } else if (Bitrate.exceeds(input, max)) {
+                    text = input
+                }
             },
             placeholder = { Text(stringResource(R.string.ui_auto), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             textStyle = LocalTextStyle.current.copy(textAlign = TextAlign.End),
             singleLine = true,
-            modifier = Modifier.width(SettingsDimensions.inputWidth)
+            // Done clears focus, so this also covers leaving the field any other way.
+            modifier = Modifier.width(SettingsDimensions.inputWidth).onFocusChanged { focus ->
+                if (!focus.isFocused && Bitrate.exceeds(text, max)) {
+                    text = max.toString()
+                    onChange(text)
+                }
+            }
         )
     }
 }
