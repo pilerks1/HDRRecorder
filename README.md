@@ -1,71 +1,88 @@
 # Overview:
 
-This is a 10 bit video recording app for android using the cameraX SDK. Your device must be running a minimum of android 13, support a 10 bit recording stream, and your OEM must allow 3rd party apps to access low level camera2 operations.
+TenBitRec is a free and open source professional video recording app for android using cameraX. To take full advantage of the apps features, your phone needs a new android version (android 16+), and your OEM must allow 3rd party apps to access low level camera2 operations. A full compatibility report for your device is available in app.
 
-There are numerous 3rd party camera apps on google play store or via APK. Many of these pro video apps that truly allow for manual control of the video stream cost money or do not support 10 bit recording, sometimes both. The few that do fail to properly produce a 10 bit stream (incorrect gamma profile, improper encoding, etc), or cost money. I decided to make my own app for free and publish the source code. There is no other free and open source video recording app for 10 bit streams available to my knowledge.
-
-I am using cameraX as opposed to camera2 largely for compatibility reasons to reach as many devices as possible, and simplicity of coding as I am a single developer doing this in free time. Additionally, google has been putting increasingly more resources into cameraX development and documentation, I feel that it is the future, to the point now that google recommends all new camera apps use/migrate to cameraX. The most comparable camera2 apps are Blackmagic Camera App and mcpro24fps.
-
-# Compatibility:
-
-Android 13 is required for many parts of the app, most importantly for producing a 10 bit stream. Google revamped and standardized 10 bit video capture and display in android 13 which makes this app possible.
-
-A basic compatibility check is included in the settings to determine what combinations of resolution and framerate your phone supports. If every table cell shows "none", it is unlikely your phone supports all the necessary low level hardware permissions needed for this app to run.
-
-Samsung:
-
-S24 or newer
-
-Z series untested
-
-A/M series untested (I assume it wont work)
-
-All other brands are untested (Google, Sony, Xiaomi, etc).
+I am using cameraX as opposed to camera2 for now largely for compatibility reasons to reach as many devices as possible. Google has lately put major commitment into developing cameraX. Major competing apps include MCPro24fps, Blackmagic Camera App, Filmic Pro, and Motioncam, which all use camera2 to my knowledge. 
 
 # Features:
 
-FHD/UHD recording resolution
+Settings and camera preview presets
+
+Live reporting of Shutter, ISO, live fps, dropped frames, storage, and thermal information
+
+FHD/QHD/UHD recording resolution
 
 4:3 and 16:9 recording aspect ratios
 
-Shutter Speed, ISO, live framerate, live bitrate, dropped frames, and device thermal reporting
+24/30/60 fps capture
 
-Manual control of shutter speed, ISO, focus, white balance, tint, EV
+Variable framerate adjustment while recording
 
-Target variable FPS range
+Full manual control of zoom, shutter speed, ISO, EV, focus, white balance, tint
 
-Support for hybrid auto exposure, precise cct, night video mode, post raw ISO on supported devices
+Tap to meter and hold to lock 3a system
 
-10 bit recording with ability to select HLG, HDR10+, Dolby
+"Advanced Videography" features such as hybrid auto exposure, precise cct, night video mode, post raw ISO
 
-User selectable bitrate
+8bit and 10bit video recording
+
+H264, H265, AV1, APV video codecs with user selectable bit rate
+
+HLG, HDR10, HDR10+, Dolby Vision encodings
+
+BT.709, HLG, PQ, Apple Log gamma curves with target AE grey point
+
+PQ gamma curve has controllable max brightness and BT.2390 tonemap support
+
+AAC, Opus, Vorbis audio codecs with user selectable bitrate
+
+Preview framerate, dynamic range, material3 UI
+
+Deep camera2 key control, noise reduction, sharpening, etc
 
 User selectable write location, including external USB/SD card
 
+Comprehensive crash reports on device (no telemetry)
+
+# Compatibility:
+
+Android 11 is required to install the app. Android 13 is required to film a 10 bit video stream. Other advanced videography features require a newer version of android.
+
+A comprehensive compatibility check is included in the settings to determine what combinations of resolution, frame rate, bit depth, encoding, etc, your device supports, as well as the Camera2 capabilities the app relies on.
+
+I am a single developer with 1 phone. The app is tested only for Samsung S24. All other devices are untested. I am sure there are numerous bugs on other devices that remain undiscovered.
+
 # Install:
 
-The latest .apk download is available in the releases. A Google playstore listing will be sought once I take the app out of alpha.
+The latest .apk download is available in the releases. A Google playstore listing is coming soon.
+
+# Recording Output:
+
+Videos are saved as MP4 to DCIM/TenBitRec by default. VP8/VP9 recordings with Opus or Vorbis audio are saved as WebM. You can choose a different folder in settings.
+
+# Permissions and Privacy:
+
+The app requests only camera and microphone permissions. A custom save folder is granted through Android's folder picker, so no broad storage permission is needed. The app contains no ads, analytics, or tracking, and does not request internet access.
 
 # Discussion:
 
-If you have questions about a function of the app, a bug report, or a feature request, use the discussions page. Please list your device model if making a bug report.
+Report bugs with the bug report form on the Issues page. For questions about the app or feature requests, use the Discussions page.
+
+If you use a device other than the Samsung S24, please share your device compatibility report in the Device Compatibility discussion category, even if everything works.
 
 # Known Bugs:
 
-Storage path in settings does not update if an external storage device that was previously selected for write is removed
-
-Remaining storage always shows internal storage even if external device is selected for video write
-
-Manual gamma curves (PQ, HLG) do not look correct
+None (help me find some)
 
 # Planned Features:
 
-Multiple lense support
-
-Continuous zoom
-
-Complete settings presets and compatibility screen
+Software defined, GPU shader accelerated custom image processing pipeline (using camera2)
 
 # Development
 
-See [source organization and UI testbed](docs/architecture.md) for the package map, naming rules, and debug testbed launch command. Build/lint and manual-validation guidance is in [AGENTS.md](AGENTS.md). Camera pipeline ownership is described in [camera architecture](docs/camera-architecture.md).
+See [source organization and UI testbed](docs/architecture.md) for the package map, naming rules, and debug testbed launch command. It also covers camera pipeline ownership. Build/lint and manual-validation guidance is in [AGENTS.md](AGENTS.md).
+
+# License
+
+TenBitRec is licensed under the [Mozilla Public License 2.0](LICENSE).
+

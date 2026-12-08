@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in TenBitRec doesn't work or records incorrectly.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. TenBitRec is tested only on a Samsung S24, so details from your device are the most useful part of this report.
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: e.g. Samsung Galaxy S24 (SM-S921B)
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: e.g. Android 16, One UI 8
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: TenBitRec version
+      placeholder: e.g. v0.0.72
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Include steps to reproduce if you can.
+    validations:
+      required: true
+  - type: input
+    id: settings
+    attributes:
+      label: Recording settings
+      description: Anything relevant, such as resolution, FPS, codec, bit depth, encoding, gamma curve, or the preset you used.
+      placeholder: e.g. UHD 30 FPS, HEVC 10-bit HLG, PQ gamma
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: If the app showed an error, open it, tap **Copy diagnostics**, and paste it here.
+      render: text
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Device compatibility report
+      description: Settings → **Check Device Compatibility**. Attach screenshots of the report, especially if the problem involves a specific resolution, frame rate, or HDR format.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: The compatibility report shows my device supports the settings I used.
+        - label: I searched existing issues and didn't find this bug.

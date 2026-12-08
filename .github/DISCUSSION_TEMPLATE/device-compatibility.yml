@@ -1,0 +1,49 @@
+title: "[Device] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Share how TenBitRec works on your phone, even if everything works. Reports from other devices help everyone, because the app is tested only on a Samsung S24. Please title this post with your device model.
+  - type: input
+    id: device
+    attributes:
+      label: Device model
+      placeholder: e.g. Google Pixel 9 Pro
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Android version
+      placeholder: e.g. Android 16
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: TenBitRec version
+      placeholder: e.g. v0.0.72
+    validations:
+      required: true
+  - type: dropdown
+    id: ten-bit
+    attributes:
+      label: Does 10-bit HDR recording work?
+      options:
+        - "Yes"
+        - "No"
+        - Not tested
+    validations:
+      required: true
+  - type: textarea
+    id: working
+    attributes:
+      label: What works and what doesn't
+      description: Manual controls, HDR formats, codecs, frame rates, or anything else you tried.
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Device compatibility report
+      description: Settings → **Check Device Compatibility**. Attach screenshots of the full report.
+    validations:
+      required: true
