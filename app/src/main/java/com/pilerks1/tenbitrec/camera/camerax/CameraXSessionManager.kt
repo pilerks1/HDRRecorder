@@ -142,19 +142,22 @@ class CameraXSessionManager(
     }
 
     /**
-     * Starts CameraX provider initialization and the default camera's metadata reads before the
-     * first bind needs them. The bind awaits the same provider and reuses CameraCatalog's cache;
-     * it repeats any step that failed here and reports that failure itself.
+     * Starts CameraX provider initialization and the default camera's metadata and preview-option
+     * reads before the first bind needs them. The bind awaits the same provider and reuses
+     * CameraCatalog's cache and the discovered preview options; it repeats any step that failed
+     * here and reports that failure itself.
      */
     fun warmUp() {
         scope.launch {
             try {
                 val provider = cameraProvider ?: ProcessCameraProvider.awaitInstance(context).also { cameraProvider = it }
                 val cameraInfo = defaultBackCamera.cameraInfo(provider)
-                withContext(Dispatchers.Default) {
+                val previewOptions = withContext(Dispatchers.Default) {
                     CameraCatalog.get(context).camera(cameraInfo.cameraId)
                     defaultBackCamera.zoomInventory(cameraInfo)
+                    CameraXPreviewConfiguration.queryOptions(cameraInfo)
                 }
+                discoveredPreviewOptions.putIfAbsent(cameraInfo.cameraId, previewOptions)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
             }
